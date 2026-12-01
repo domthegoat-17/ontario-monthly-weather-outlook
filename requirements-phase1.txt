@@ -1,0 +1,7 @@
+# Python 3.14 Windows prebuilt decoder stack
+eccodes==2.50.1
+numpy==2.5.5
+cffi==2.1.1
+attrs==26.1.0
+findlibs==0.1.5
+pycparser==3.12

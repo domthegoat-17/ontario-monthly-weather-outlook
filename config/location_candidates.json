@@ -1,0 +1,94 @@
+{
+  "checked_date": "2026-12-01",
+  "status": "audited_candidates_with_separate_proposed_station_points",
+  "coverage_status": "41 station identifiers audited for 1991-2025 and partial 2026; see evidence/station_year_coverage.csv",
+  "common_unverified_fields": [
+    "dated_within_identifier_relocations",
+    "day_definition_history",
+    "homogeneous_station_joins"
+  ],
+  "normal_inventory_url": "https://climate.weather.gc.ca/climate_normals/station_select_1991_2020_e.html?lstProvince=ON&searchType=stnProv&txtCentralLatMin=&txtCentralLatSec=&txtCentralLongMin=&txtCentralLongSec=",
+  "candidates": [
+    {
+      "location": "Toronto",
+      "reason": "Southern urban and Lake Ontario setting",
+      "normal_location": "TORONTO (CITY)",
+      "selected_station_identifier": null,
+      "research_lead": "Toronto Intl A climate identifier 6158731 appears in an official almanac search result; not selected as a city substitute."
+    },
+    {
+      "location": "Ottawa",
+      "reason": "Eastern Ontario",
+      "normal_location": "OTTAWA (CITY)",
+      "selected_station_identifier": null,
+      "research_lead": "Check airport and CDA/CDA RCS separately. Official archive notices document station substitutions."
+    },
+    {
+      "location": "London",
+      "reason": "Southwestern inland and snowbelt setting",
+      "normal_location": "LONDON",
+      "selected_station_identifier": null,
+      "research_lead": "Check London and London CS separately."
+    },
+    {
+      "location": "Windsor",
+      "reason": "Southwestern Ontario and Lake Erie region",
+      "normal_location": "WINDSOR",
+      "selected_station_identifier": null
+    },
+    {
+      "location": "Barrie",
+      "reason": "Southern snowbelt setting",
+      "normal_location": null,
+      "selected_station_identifier": null,
+      "research_lead": "Egbert is listed in the normals inventory. It is a possible separately labelled regional point, not an approved Barrie substitute."
+    },
+    {
+      "location": "Owen Sound",
+      "reason": "Georgian Bay and Lake Huron influence",
+      "normal_location": null,
+      "selected_station_identifier": null,
+      "research_lead": "Wiarton is listed in the normals inventory. It is a possible separately labelled regional point, not an approved Owen Sound substitute."
+    },
+    {
+      "location": "Sudbury",
+      "reason": "Northeastern interior",
+      "normal_location": "SUDBURY",
+      "selected_station_identifier": null
+    },
+    {
+      "location": "North Bay",
+      "reason": "Northeastern transition and Lake Nipissing setting",
+      "normal_location": "NORTH BAY",
+      "selected_station_identifier": null
+    },
+    {
+      "location": "Sault Ste. Marie",
+      "reason": "Upper Great Lakes influence",
+      "normal_location": "SAULT STE MARIE",
+      "selected_station_identifier": null
+    },
+    {
+      "location": "Timmins",
+      "reason": "Northern inland",
+      "normal_location": "TIMMINS/VICTOR POWER",
+      "selected_station_identifier": null,
+      "research_lead": "Check Timmins Climate independently of airport record."
+    },
+    {
+      "location": "Thunder Bay",
+      "reason": "Northwestern and Lake Superior setting",
+      "normal_location": "THUNDER BAY",
+      "selected_station_identifier": null,
+      "research_lead": "Check Thunder Bay CS independently of airport record."
+    },
+    {
+      "location": "Kenora",
+      "reason": "Western Ontario",
+      "normal_location": "KENORA",
+      "selected_station_identifier": null
+    }
+  ],
+  "audit_station_mapping": "config/audit_stations.json",
+  "proposed_locations": "config/proposed_locations.json"
+}

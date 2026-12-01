@@ -1,0 +1,68 @@
+[
+  {
+    "requested_location": "Toronto",
+    "station_identifier": "6158355",
+    "station_name": "TORONTO CITY",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Ottawa",
+    "station_identifier": "6105978",
+    "station_name": "OTTAWA CDA RCS",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "London",
+    "station_identifier": "6144478",
+    "station_name": "LONDON CS",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Windsor",
+    "station_identifier": "6139530",
+    "station_name": "WINDSOR A",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Barrie",
+    "station_identifier": "6117700",
+    "station_name": "BARRIE-ORO",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Sudbury",
+    "station_identifier": "6068145",
+    "station_name": "SUDBURY CLIMATE",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "North Bay",
+    "station_identifier": "6085695",
+    "station_name": "NORTH BAY AIRPORT",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Sault Ste. Marie",
+    "station_identifier": "6057591",
+    "station_name": "SAULT STE MARIE A",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Timmins",
+    "station_identifier": "6078282",
+    "station_name": "TIMMINS CLIMATE",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Thunder Bay",
+    "station_identifier": "6048268",
+    "station_name": "THUNDER BAY CS",
+    "status": "proposed_observation_point_not_homogenized_series"
+  },
+  {
+    "requested_location": "Kenora",
+    "station_identifier": "6034073",
+    "station_name": "KENORA RCS",
+    "status": "proposed_observation_point_not_homogenized_series"
+  }
+]

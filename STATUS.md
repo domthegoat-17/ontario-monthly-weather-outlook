@@ -1,0 +1,44 @@
+# Ontario monthly outlook status
+
+Updated 2026-12-01. **Phase 1 audit run completed; strict exit checklist remains partial. Stop here. Phase 2 has not started.** Working network access is established with per-command approval. Earlier status is preserved in `docs/STATUS_BEFORE_APPROVED_NETWORK.md` and is no longer the current retrieval verdict.
+
+## Results
+
+- Python 3.14.5 is usable for the Phase 1 decoder stack. Six fully pinned packages installed from prebuilt wheels in the project `.venv`, with no source builds, global packages or GPU dependencies. `pip check` passed. ecCodes 2.50.1 decoded nine real GRIB samples. See `requirements-phase1.txt` and `evidence/dependency_install.json`.
+- Full Ontario inventory retrieved: 1,572 stations. Audited 41 identifiers across all 12 requested locations, including predecessors and alternatives. Retrieved 356,928 unique station-day rows, with no duplicate dates and matching API page totals. Generated 5,904 station-year-variable rows and 70,684 station-month-variable rows. 1991-2025 are full calendar years; 2026 is partial through November 30, with 334 expected days.
+- Temperature, total precipitation, new snowfall and snow depth each have availability, missingness, null/absent counts, trace/estimate counts and flag summaries. Complete 1991-2020 reference months are counted independently by station and variable. Missing snow and summer depth are never treated as zero. No station series were joined.
+- [Station coverage and substitutions](docs/STATION_COVERAGE_AUDIT.md) links the annual and monthly CSVs. [Station transitions](evidence/station_transitions.csv) covers 54 pairs with coordinate/elevation differences, inventory dates and official composite membership. These are not proven relocation dates. Exact within-identifier relocations and day-definition histories remain unresolved.
+- Eleven named current observation points are proposed in `config/proposed_locations.json`. Owen Sound MOE has no recent record; Wiarton was audited as a separately labelled regional possibility and has not been silently substituted. Current points do not inherit predecessor climatology. The 20-complete-month threshold was not relaxed.
+- Real December 2026 CanSIPS temperature and precipitation-rate files each decoded to 40 members on a 360 x 180 grid, 1 degree spacing. Units are K and kg m^-2 s^-1. Nominal reference time is 2026-12-01 00:00 UTC, valid through 2027-01-01 00:00 UTC, end exclusive. Exact publication time remains unknown. An above-normal-temperature probability sample decoded but has zero interval-end fields and generic decoder unit ambiguity. No forecast products were published.
+- Hindcast directories cover 1990-2020, with twelve initialization-month directories per year. Every December year-directory lists eleven variables at leads 0-11. Temperature and precipitation were retrieved and decoded for December 1990, 1991 and 2020, 40 members each. The 1990 archive is real; documented model climatology remains 1991-2020. See [CanSIPS audit](docs/CANSIPS_SAMPLE_AUDIT.md).
+- Official changelog: CanSIPS 3.0.0 was introduced June 2024; 3.1.0 April 2026 is described as a computing-infrastructure adaptation. Sampled hindcasts have 2024 modification dates. Numerical predictors are obtainable and structurally matchable, but exact model/member-version compatibility is not independently established. Candidate training remains disabled pending that mapping and station segment reconciliation. No skill claim is made.
+- Corrected specification and config to **NVIDIA GeForce RTX 4070 Ti SUPER, 16 GB** (observed 16376 MiB). CPU remains the baseline.
+
+## Retrieval and verification
+
+Raw responses are under ignored `data/raw/audit/`, with authoritative manifest `data/raw/audit/manifest.json`. `evidence/retrieval_manifest.json` is a reviewable metadata copy. Entries record URL, retrieval UTC, HTTP status, bytes, hash, headers and attempts. Successful URL cache entries are reused. Five approved batches had hostnames and URL patterns declared before requests. Scripts use 30-second request timeouts, at most two attempts and a 20 MB per-response cap. No full multi-lead hindcast archive was downloaded.
+
+162 successful original responses, 215,610,809 bytes, were verified against lengths and SHA-256 hashes. Wheels are retained in `data/raw/wheels/`. TLS validation stayed enabled. The www.climate.weather.gc.ca alias failed hostname validation; canonical climate.weather.gc.ca archive notices succeeded. The Canada.ca daily technical-documentation request timed out twice; its current original response was not obtained. Do not represent it as newly retrieved or fully verified.
+
+Reproduce offline analyses with the project Python and `scripts/audit_station_coverage.py`, `scripts/decode_cansips_samples.py`, and `scripts/summarize_phase1.py`. Network scripts and URLs are in `scripts/phase1_fetch.py`, `scripts/phase1_batch2.py`, `evidence/batch*_urls.json`, `evidence/station_pages.json` and the manifest. Do not rerun failed requests without an explicit reason.
+
+Existing transport tests passed, 7/7; they test the original probe transport. `pip check` and script compilation passed. New audit checks verified page totals, station IDs, date bounds, duplicate dates, coverage accounting, actual GRIB counts, finite values, hashes and byte counts. These are not scientific validation of homogeneity or forecast skill.
+
+## Phase 1 exit checklist
+
+| Requirement | Status | Evidence or restriction |
+| --- | --- | --- |
+| Environment and isolated runtime | Passed | Pinned prebuilt installation, pip check, real decode |
+| Documentation separate from retrieval and science | Passed with explicit source gap | Reports and manifests; daily technical page timed out |
+| Real Ontario observations and CanSIPS samples | Passed | 356,928 daily records; nine GRIB responses |
+| Per-year four-variable coverage for 12 candidates | Passed | 5,904 annual rows, flags and missingness |
+| Proposed point list justified by availability | Passed as proposal | Eleven current named points; Owen Sound unresolved |
+| Relocation, substitution and day-definition reconciliation | Partial | Official composite/alternative evidence and 54 comparisons; exact history incomplete; no splices |
+| CanSIPS issue/grid/units/validity inspection | Passed for raw ensembles; probability validation partial | Reference and monthly interval decoded; publication unknown; probability end fields invalid |
+| Hindcast feasibility verdict | Completed, conditional | Numerical 1990-2020 archive confirmed; 3.0/3.1 and member-family mapping not fully cleared for training |
+| Specification and hardware correction | Passed | RTX 4070 Ti SUPER, 16 GB; CPU baseline |
+| STATUS and checkpoint commit | STATUS updated; included in Phase 1 checkpoint | Records the completed audit and remaining exit-gate gaps |
+
+**The strict Phase 1 exit gate is not fully passed.** Remaining scientific blockers are dated station/day-definition reconciliation, production-safe probability metadata handling, and exact model/member compatibility for candidate training. No substitute data or unsupported joins were used to manufacture a passed checklist.
+
+Stop after this checkpoint. Later user continuation does not waive these evidence gates. No Phase 2 application, baseline, trained model, dashboard, scheduler or production forecast output was built. Snowfall remains in scope.

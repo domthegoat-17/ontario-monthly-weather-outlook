@@ -1,0 +1,366 @@
+{
+  "version": "1",
+  "pip_version": "26.1.1",
+  "install": [
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/eccodes-2.50.1-cp314-cp314-win_amd64.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "a72c4bed40ca258461aa55dfd2cd1f7bf9c69334ecad1716c9bcedc098e22ae7"
+          },
+          "hash": "sha256=a72c4bed40ca258461aa55dfd2cd1f7bf9c69334ecad1716c9bcedc098e22ae7"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "eccodes",
+        "version": "2.50.1",
+        "dynamic": [
+          "author",
+          "author-email",
+          "classifier",
+          "description",
+          "home-page",
+          "keywords",
+          "license",
+          "license-file",
+          "requires-dist",
+          "summary"
+        ],
+        "summary": "Python interface to the ecCodes GRIB and BUFR decoder/encoder",
+        "description": ".. image:: https://img.shields.io/pypi/v/eccodes.svg\r\n   :target: https://pypi.python.org/pypi/eccodes/\r\n\r\nPython 3 interface to decode and encode GRIB and BUFR files via the\r\n`ECMWF ecCodes library <https://confluence.ecmwf.int/display/ECC/>`_.\r\n\r\nFeatures:\r\n\r\n- reads and writes GRIB 1 and 2 files,\r\n- reads and writes BUFR 3 and 4 files,\r\n- supports all modern versions of Python and PyPy3,\r\n- works on most *Linux* distributions and *MacOS*, the *ecCodes* C-library\r\n  is the only system dependency,\r\n- PyPI package can be installed without compiling,\r\n  at the cost of being twice as slow as the original *ecCodes* module,\r\n- an optional compile step makes the code as fast as the original module\r\n  but it needs the recommended (the most up-to-date) version of *ecCodes*.\r\n\r\nLimitations:\r\n\r\n- Microsoft Windows support is untested.\r\n\r\n\r\nInstallation\r\n============\r\n\r\n**From version 2.43.0, the ecCodes Python bindings on PyPi will depend\r\non the PyPi package 'eccodeslib' on Linux and MacOS. This package provides\r\nthe binary ecCodes library. On Windows, the ecCodes Python bindings will\r\ncontinue to directly provide the ecCodes binary library without a dependency\r\non eccodeslib. See below for details.**\r\n\r\nInstallation from PyPI\r\n----------------------\r\n\r\nThe package can be installed from PyPI with::\r\n\r\n    $ pip install eccodes\r\n\r\nThis installation will, by default, include the ecCodes binary library (either\r\nsupplied by the 'eccodes' package on Windows, or via the 'eccodeslib' package\r\non Linux and MacOS), meaning that no external ecCodes binary library is\r\nrequired.\r\n\r\n\r\nBypassing the provided binary library\r\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n\r\nLinux and MacOS\r\n+++++++++++++++\r\n\r\nIf you have an external ecCodes binary library that you wish to use, consult the documentation\r\nof the `findlibs <https://github.com/ecmwf/findlibs>`_ package, which is used by the ecCodes Python bindings to\r\nlocate the binary library. This allows the use of environment variables\r\nto refine the search algorithm.\r\n\r\n\r\nWindows\r\n+++++++\r\n\r\nIf you have an external ecCodes binary library that you wish to use, set the\r\nfollowing environment variable before you import eccodes::\r\n\r\n    $ export ECCODES_PYTHON_USE_FINDLIBS=1\r\n\r\nIf this is set, the ecCodes' Python bindings will use the `findlibs <https://github.com/ecmwf/findlibs>`_ package\r\nto locate the binary library.\r\n\r\nYou may also install a version of ecCodes' Python interface that does not\r\ninclude a binary library at all, in which case the findlibs mechanism will\r\nbe used as before::\r\n\r\n    $ pip install eccodes --no-binary eccodes\r\n\r\nSee also 'Debugging the library search', below.\r\n\r\n\r\nInstallation from conda\r\n-----------------------\r\n\r\necCodes' Python bindings can be installed from the `conda-forge <https://conda-forge.org/>`_ channel with::\r\n\r\n    $ conda install -c conda-forge python-eccodes\r\n\r\nThis will install the Python bindings (`python-eccodes`) and also the ecCodes\r\nbinary library (`eccodes`) on which they depend.\r\n\r\n\r\nSystem dependencies\r\n-------------------\r\n\r\nThe Python module depends on the ECMWF *ecCodes* binary library.\r\nFrom version 2.37.0, this library is supplied with the Python\r\nmodule on both PyPi and conda, as described above. If you wish\r\nto install and use a separate binary library (see above), it must\r\nbe installed on the system and accessible as a shared library.\r\n\r\nOn a MacOS with HomeBrew use::\r\n\r\n    $ brew install eccodes\r\n\r\nOr if you manage binary packages with *Conda* but use Python bindings from elsewhere, use::\r\n\r\n    $ conda install -c conda-forge eccodes\r\n\r\nAs an alternative you may install the official source distribution\r\nby following the instructions at\r\nhttps://confluence.ecmwf.int/display/ECC/ecCodes+installation\r\n\r\nYou may run a simple selfcheck command to ensure that your system is set\r\nup correctly::\r\n\r\n    $ python -m eccodes selfcheck\r\n    Found: ecCodes v2.42.0.\r\n    Your system is ready.\r\n\r\n\r\nDebugging the library search\r\n----------------------------\r\n\r\nIn order to gain insights into the search for the binary library, set\r\nthe following environment variable before importing eccodes::\r\n\r\n    $ export ECCODES_PYTHON_TRACE_LIB_SEARCH=1\r\n\r\n\r\nUsage\r\n-----\r\n\r\nSee examples of how to use the high-level BUFR interface: `BUFR_Tour.md <highlevel/_bufr/BUFR_Tour.md>`_\r\nand `BUFR_Snippets.md <highlevel/_bufr/BUFR_Snippets.md>`_.\r\n\r\nRefer to the *ecCodes* `documentation pages <https://confluence.ecmwf.int/display/ECC/Documentation>`_\r\nfor usage.\r\n\r\n\r\nExperimental features\r\n=====================\r\n\r\nFast bindings\r\n-------------\r\n\r\nTo test the much faster *CFFI* API level, out-of-line mode you need the\r\n*ecCodes* header files.\r\nThen you need to clone the repo in the same folder as your *ecCodes*\r\nsource tree, make a ``pip`` development install and custom compile\r\nthe binary bindings::\r\n\r\n    $ git clone https://github.com/ecmwf/eccodes-python\r\n    $ cd eccodes-python\r\n    $ pip install -e .\r\n    $ python builder.py\r\n\r\nTo revert back to ABI level, in-line mode just remove the compiled bindings::\r\n\r\n    $ rm gribapi/_bindings.*\r\n\r\n\r\nProject resources\r\n=================\r\n\r\n============= =========================================================\r\nDevelopment   https://github.com/ecmwf/eccodes-python\r\nDownload      https://pypi.org/project/eccodes\r\n============= =========================================================\r\n\r\n\r\nContributing\r\n============\r\n\r\nThe main repository is hosted on GitHub,\r\ntesting, bug reports and contributions are highly welcomed and appreciated:\r\n\r\nhttps://github.com/ecmwf/eccodes-python\r\n\r\nPlease see the CONTRIBUTING.rst document for the best way to help.\r\n\r\nMaintainers:\r\n\r\n- `Shahram Najm <https://github.com/shahramn>`_ - `ECMWF <https://ecmwf.int>`_\r\n- `Eugen Betke <https://github.com/joobog>`_ - `ECMWF <https://ecmwf.int>`_\r\n\r\nContributors:\r\n\r\n- `Iain Russell <https://github.com/iainrussell>`_ - `ECMWF <https://ecmwf.int>`_\r\n- `Alessandro Amici <https://github.com/alexamici>`_ - `B-Open <https://bopen.eu>`_\r\n\r\nSee also the list of other `contributors <https://github.com/ecmwf/eccodes-python/contributors>`_\r\nwho participated in this project.\r\n\r\n.. |copy|   unicode:: U+000A9 .. COPYRIGHT SIGN\r\n\r\nLicense\r\n=======\r\n\r\n|copy| Copyright 2017- ECMWF.\r\n\r\nThis software is licensed under the terms of the Apache Licence Version 2.0\r\nwhich can be obtained at http://www.apache.org/licenses/LICENSE-2.0.\r\n\r\nIn applying this licence, ECMWF does not waive the privileges and immunities\r\ngranted to it by virtue of its status as an intergovernmental organisation nor\r\ndoes it submit to any jurisdiction.\r\n\r\nChangelog for eccodes-python\r\n============================\r\n\r\n2.47.0 (2026-04-21)\r\n--------------------\r\n\r\n- Bump pygments from 2.15.0 to 2.20.0 in /ci (#164)\r\n- Bump requests from 2.32.4 to 2.33.0 in /ci (#163)\r\n\r\n2.46.0 (2026-02-24)\r\n--------------------\r\n\r\n- ECC-2219: High-level BUFR interface: set method not working for data keys\r\n- ECC-2220: Fix inadvertent string truncation in uncompressed BUFR messages\r\n- Fix path to BUFR md files\r\n- Add support for Python version 3.14\r\n\r\n2.45.0 (2025-01-16)\r\n--------------------\r\n\r\n- GitHub issue 372: Option \"--no-binary\" does not work\r\n  See: `#372 <https://github.com/ecmwf/eccodes/issues/372>`_.\r\n- GitHub issue 145: test run fails\r\n  See: `#145 <https://github.com/ecmwf/eccodes/issues/145>`_.\r\n\r\n2.44.0 (2025-10-03)\r\n--------------------\r\n\r\n- ECC-2102: Improved high-level interface for BUFR\r\n- ECC-2108: Implement a way of switching off error output to stderr\r\n- GitHub pull request #129: Update MemoryReader to read more than one field\r\n\r\n\r\n2.43.0 (2025-07-24)\r\n--------------------\r\n\r\n- ECC-2106: Use eccodeslib instead of own-built binaries\r\n\r\n\r\n2.42.0 (2025-06-25)\r\n--------------------\r\n\r\n- ECC-2081: Allow memoryview as input to codes_new_from_message\r\n- ECC-2086: GRIB: getting the bitmap using up all the memory\r\n- ECC-2072: high-level 'get' function should return default value if key is not implemented\r\n\r\n\r\n2.41.0 (2025-04-10)\r\n--------------------\r\n\r\n- ECC-2034: GRIB encoding: Data quality checks via the API\r\n- GitHub pull request #124: Add basic BUFR support (high-level interface)\r\n\r\n\r\n2.40.1 (2025-03-17)\r\n--------------------\r\n\r\n- Update version to be the same as the ecCodes library\r\n\r\n\r\n2.40.0 (2025-02-12)\r\n--------------------\r\n\r\n- Update version to be the same as the ecCodes library\r\n\r\n\r\n2.39.2 (2025-01-27)\r\n--------------------\r\n\r\n- GitHub pull request #109: Allow setting of array in highlevel.Message.set\r\n- Add support for Python version 3.13\r\n\r\n\r\n2.39.1 (2024-12-10)\r\n--------------------\r\n\r\n- Build wheel with thread-safety enabled\r\n\r\n2.39.0 (2024-11-25)\r\n--------------------\r\n\r\n- ECC-1972: Support Windows with binary wheel\r\n- Update to artifact actions v4\r\n\r\n2.38.3 (2024-10-17)\r\n--------------------\r\n\r\n- Update version to be the same as the ecCodes library\r\n\r\n2.38.1 (2024-09-26)\r\n--------------------\r\n\r\n- ECC-1923: ecCodes binary wheel can affect floating-point computations in Python\r\n\r\n\r\n2.38.0 (2024-09-25)\r\n--------------------\r\n\r\n- ECC-1790: Add codes_get_offset\r\n- ECC-1899: API function to allow setting debug level\r\n- Function to query library features\r\n\r\n2.37.0 (2024-09-09)\r\n-------------------\r\n\r\n- bundle ecCodes binary library with the PyPi distribution, for Linux and MacOS\r\n\r\n\r\n1.7.1 (2024-06-19)\r\n--------------------\r\n\r\n- `np.Infinity` was removed in the NumPy 2.0 release\r\n\r\n1.7.0 (2024-02-26)\r\n--------------------\r\n\r\n- ECC-1761: Add function to extract message offsets and sizes\r\n- ECC-1742: Add function to clone only the meta-data of a message\r\n\r\n1.6.1 (2023-10-02)\r\n--------------------\r\n\r\n- ECC-1693: Update minimum recommended version\r\n- Fix flake8 warning E721\r\n\r\n1.6.0 (2023-07-11)\r\n--------------------\r\n\r\n- ECC-1630: Get API version as an integer\r\n- ECC-1622: Drop Python version 3.7\r\n- ECC-1601: GRIB: Support data values array decoded in single-precision\r\n- ECC-1611: Add function to determine if a BUFR key is a coordinate descriptor\r\n\r\n1.5.2 (2023-04-04)\r\n--------------------\r\n\r\n- Add support for Python versions 3.10 and 3.11\r\n- ECC-1555: 2D numpy array incorrectly handled\r\n- ECC-1539: Use the 'warnings' library for selfcheck\r\n- ECC-1538: Add support for CODES_TYPE_BYTES\r\n- ECC-1524: Check values in High-level Message.set function should retrieve based on value type\r\n- ECC-1527: Handle floats in high-level Message.set function check values\r\n\r\n\r\n1.5.1 (2023-01-25)\r\n--------------------\r\n\r\n- ECC-1446: Data file era5-levels-members.grib not included in released tar file\r\n- ECC-1460: Cannot import eccodes on M1 MacBook Pro\r\n- ECC-1505: High-level Message.set function should allow dictionary and check result\r\n\r\n1.5.0 (2022-08-25)\r\n--------------------\r\n\r\n- ECC-1404: Add the grib_get_gaussian_latitudes() function\r\n- ECC-1405: Add new function: codes_any_new_from_samples\r\n- ECC-1415: Implement a higher-level Python interface (still experimental)\r\n- ECC-1429: Remove the file 'eccodes/messages.py'\r\n- GitHub pull request #62: add pypi badge\r\n\r\n1.4.2 (2022-05-20)\r\n--------------------\r\n\r\n- ECC-1389: Drop Python version 3.5 and 3.6\r\n- ECC-1390: NameError: name 'GribInternalError' is not defined\r\n- Add test for GRIB bitmap\r\n\r\n\r\n1.4.1 (2022-03-03)\r\n--------------------\r\n\r\n- ECC-1351: Support numpy.int64 in codes_set() and codes_set_long()\r\n- ECC-1317: Data file tiggelam_cnmc_sfc.grib2 not included in released tar file\r\n\r\n\r\n1.4.0 (2021-12-03)\r\n--------------------\r\n\r\n- ECC-1234: Remove the experimental high-level interface\r\n- ECC-1282: Add codes_dump()\r\n\r\n\r\n1.3.4 (2021-08-27)\r\n--------------------\r\n\r\n- Update documentation\r\n\r\n\r\n1.3.3 (2021-06-21)\r\n--------------------\r\n\r\n- ECC-1246: UnicodeDecodeError when parsing BUFR file\r\n\r\n\r\n1.3.2 (2021-04-16)\r\n--------------------\r\n\r\n- Restore the experimental high-level interface\r\n\r\n\r\n1.3.1 (2021-04-16)\r\n--------------------\r\n\r\n- Fix the recommended version\r\n\r\n\r\n1.3.0 (2021-04-09)\r\n--------------------\r\n\r\n- ECC-1231: Remove the experimental high-level interface\r\n- Added the \"findlibs\" module\r\n- Fix tests/test_high_level_api.py when MEMFS enabled\r\n- ECC-1226: Python3 bindings: Typo causes AttributeError when calling codes_index_get_double\r\n\r\n\r\n1.2.0 (2021-03-23)\r\n--------------------\r\n\r\n- Added test for multi-field GRIBs\r\n- Fix deprecation warning: `np.float` is a deprecated alias for the builtin `float`\r\n- Experimental feature: grib_nearest_find\r\n\r\n\r\n1.1.0 (2021-01-20)\r\n--------------------\r\n\r\n- ECC-1171: Performance: Python bindings: remove assert statements\r\n- ECC-1161: Python3 bindings: Do not raise exception on first failed attempt\r\n- ECC-1176: Python3 bindings: float32 recognised as int instead of float\r\n- GitHub pull request #41: Remove the apparent support for Python 2\r\n- GitHub pull request #44: Fix CFFI crash on windows\r\n- GitHub pull request #42: Add unit testing with GitHub actions (linux, macos and windows)\r\n\r\n\r\n1.0.0 (2020-10-14)\r\n--------------------\r\n\r\n- ECC-1143: CMake: Migration to ecbuild v3.4\r\n- ECC-1133: C API: Propagate const char* for codes_index_new_from_file and codes_index_select_string\r\n\r\n\r\n0.9.9 (2020-08-04)\r\n-------------------\r\n\r\n- Support for ecmwflibs. An additional way to find ECMWF libraries (if available)\r\n- ECC-1140: Segfault from invalid pointer reference in grib_set_double_array()\r\n\r\n\r\n0.9.8 (2020-06-26)\r\n-------------------\r\n\r\n- ECC-1110: Removed obsolete function codes_close_file()\r\n- Provide missing argument to exceptions\r\n- Fix codes_set_definitions_path() typo\r\n- Fix grib_get_double_element(). Missing last argument\r\n- Add more tests to increase coverage\r\n- GitHub pull request #15: Add .__next__() method to eccodes.CodesFile class\r\n- ECC-1113: Python3 bindings under Windows: codes_get_long_array returns incorrect values\r\n- ECC-1108: Python3 bindings under Windows: use of handle causes crash\r\n- ECC-1121: Segfault when closing GribFile if messages are closed manually\r\n\r\n\r\n0.9.6 (2020-03-10)\r\n-------------------\r\n\r\n- Update Copyright notices\r\n- Function-argument type checks: Improve error message\r\n- Fix C function calls for codes_gribex_mode_on/codes_gribex_mode_off\r\n\r\n\r\n0.9.5 (2020-01-15)\r\n-------------------\r\n\r\n- ECC-1029: Function-argument type-checking should be disabled by default.\r\n            To enable these checks, export ECCODES_PYTHON_ENABLE_TYPE_CHECKS=1\r\n- ECC-1032: Added codes_samples_path() and codes_definition_path()\r\n- ECC-1042: Python3 interface writes integer arrays incorrectly\r\n- ECC-794: Python3 interface: Expose the grib_get_data function\r\n\r\n\r\n0.9.4 (2019-11-27)\r\n------------------\r\n\r\n- Added new function: codes_get_version_info\r\n- ECC-753: Expose the codes_grib_nearest_find_multiple function in Python\r\n- ECC-1007: Python3 interface for eccodes cannot write large arrays\r\n\r\n\r\n0.9.3 (2019-10-04)\r\n------------------\r\n\r\n- New exception added: FunctionalityNotEnabledError\r\n- BUFR decoding: support for multi-element constant arrays (ECC-428)\r\n\r\n\r\n0.9.2 (2019-07-09)\r\n------------------\r\n\r\n- All ecCodes tests now pass\r\n- Simplify the xx_new_from_file calls\r\n- Fix for grib_set_string_array\r\n- Use ECCODES_DIR to locate the library\r\n- Remove the new-style high-level interface. It is still available in\r\n  `cfgrib <https://github.com/ecmwf/cfgrib>`_.\r\n\r\n0.9.1 (2019-06-06)\r\n------------------\r\n\r\n- ``codes_get_long_array`` and ``codes_get_double_array`` now return a ``np.ndarray``.\r\n  See: `#3 <https://github.com/ecmwf/eccodes-python/issues/3>`_.\r\n\r\n\r\n0.9.0 (2019-05-07)\r\n------------------\r\n\r\n- Declare the project as **Beta**.\r\n\r\n\r\n0.8.0 (2019-04-08)\r\n------------------\r\n\r\n- First public release.\r\n",
+        "keywords": [
+          "ecCodes",
+          "GRIB",
+          "BUFR"
+        ],
+        "home_page": "https://github.com/ecmwf/eccodes-python",
+        "author": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
+        "author_email": "software.support@ecmwf.int",
+        "license": "Apache License Version 2.0",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Development Status :: 4 - Beta",
+          "Intended Audience :: Developers",
+          "License :: OSI Approved :: Apache Software License",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Programming Language :: Python :: Implementation :: PyPy",
+          "Operating System :: OS Independent"
+        ],
+        "requires_dist": [
+          "numpy",
+          "attrs",
+          "cffi",
+          "findlibs"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/numpy-2.5.5-cp314-cp314-win_amd64.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710"
+          },
+          "hash": "sha256=20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "numpy",
+        "version": "2.5.5",
+        "summary": "Fundamental package for array computing in Python",
+        "description": "<h1 align=\"center\">\n<img src=\"https://raw.githubusercontent.com/numpy/numpy/main/branding/logo/primary/numpylogo.svg\" width=\"300\">\n</h1><br>\n\n\n[![Powered by NumFOCUS](https://img.shields.io/badge/powered%20by-NumFOCUS-orange.svg?style=flat&colorA=E1523D&colorB=007D8A)](\nhttps://numfocus.org)\n[![PyPI Downloads](https://img.shields.io/pypi/dm/numpy.svg?label=PyPI%20downloads)](\nhttps://pypi.org/project/numpy/)\n[![Conda Downloads](https://img.shields.io/conda/dn/conda-forge/numpy.svg?label=Conda%20downloads)](\nhttps://anaconda.org/conda-forge/numpy)\n[![Stack Overflow](https://img.shields.io/badge/stackoverflow-Ask%20questions-blue.svg)](\nhttps://stackoverflow.com/questions/tagged/numpy)\n[![Nature Paper](https://img.shields.io/badge/DOI-10.1038%2Fs41586--020--2649--2-blue)](\nhttps://doi.org/10.1038/s41586-020-2649-2)\n[![LFX Health Score](https://insights.linuxfoundation.org/api/badge/health-score?project=numpy)](https://insights.linuxfoundation.org/project/numpy)\n[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/numpy/numpy/badge)](https://securityscorecards.dev/viewer/?uri=github.com/numpy/numpy)\n[![Typing](https://img.shields.io/pypi/types/numpy)](https://pypi.org/project/numpy/)\n\n\nNumPy is the fundamental package for scientific computing with Python.\n\n- **Website:** https://numpy.org\n- **Documentation:** https://numpy.org/doc\n- **Mailing list:** https://mail.python.org/mailman/listinfo/numpy-discussion\n- **Source code:** https://github.com/numpy/numpy\n- **Contributing:** https://numpy.org/devdocs/dev/index.html\n- **Bug reports:** https://github.com/numpy/numpy/issues\n- **Report a security vulnerability:** https://github.com/numpy/numpy/security/policy (via Tidelift)\n\nIt provides:\n\n- a powerful N-dimensional array object\n- sophisticated (broadcasting) functions\n- tools for integrating C/C++ and Fortran code\n- useful linear algebra, Fourier transform, and random number capabilities\n\nTesting:\n\nNumPy requires `pytest` and `hypothesis`.  Tests can then be run after installation with:\n\n    python -c \"import numpy, sys; sys.exit(numpy.test() is False)\"\n\nCode of Conduct\n----------------------\n\nNumPy is a community-driven open source project developed by a diverse group of\n[contributors](https://numpy.org/teams/). The NumPy leadership has made a strong\ncommitment to creating an open, inclusive, and positive community. Please read the\n[NumPy Code of Conduct](https://numpy.org/code-of-conduct/) for guidance on how to interact\nwith others in a way that makes our community thrive.\n\nCall for Contributions\n----------------------\n\nThe NumPy project welcomes your expertise and enthusiasm!\n\nSmall improvements or fixes are always appreciated. If you are considering larger contributions\nto the source code, please contact us through the [mailing\nlist](https://mail.python.org/mailman/listinfo/numpy-discussion) first.\n\nWriting code isn’t the only way to contribute to NumPy. You can also:\n- review pull requests\n- help us stay on top of new and old issues\n- develop tutorials, presentations, and other educational materials\n- maintain and improve [our website](https://github.com/numpy/numpy.org)\n- develop graphic design for our brand assets and promotional materials\n- translate website content\n- help with outreach and onboard new contributors\n- write grant proposals and help with other fundraising efforts\n\nFor more information about the ways you can contribute to NumPy, visit [our website](https://numpy.org/contribute/). \nIf you’re unsure where to start or how your skills fit in, reach out! You can\nask on the mailing list or here, on GitHub, by opening a new issue or leaving a\ncomment on a relevant issue that is already open.\n\nOur preferred channels of communication are all public, but if you’d like to\nspeak to us in private first, contact our community coordinators at\nnumpy-team@googlegroups.com or on Slack (write numpy-team@googlegroups.com for\nan invitation).\n\nWe also have a biweekly community call, details of which are announced on the\nmailing list. You are very welcome to join.\n\nIf you are new to contributing to open source, [this\nguide](https://opensource.guide/how-to-contribute/) helps explain why, what,\nand how to successfully get involved.\n",
+        "description_content_type": "text/markdown",
+        "author": "Travis E. Oliphant et al.",
+        "maintainer_email": "NumPy Developers <numpy-discussion@python.org>",
+        "license_expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+        "license_file": [
+          "LICENSE.txt",
+          "numpy/_core/include/numpy/libdivide/LICENSE.txt",
+          "numpy/_core/src/common/pythoncapi-compat/COPYING",
+          "numpy/_core/src/highway/LICENSE",
+          "numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+          "numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+          "numpy/_core/src/umath/svml/LICENSE",
+          "numpy/fft/pocketfft/LICENSE.md",
+          "numpy/linalg/lapack_lite/LICENSE.txt",
+          "numpy/ma/LICENSE",
+          "numpy/random/LICENSE.md",
+          "numpy/random/src/distributions/LICENSE.md",
+          "numpy/random/src/mt19937/LICENSE.md",
+          "numpy/random/src/pcg64/LICENSE.md",
+          "numpy/random/src/philox/LICENSE.md",
+          "numpy/random/src/sfc64/LICENSE.md",
+          "numpy/random/src/splitmix64/LICENSE.md"
+        ],
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Intended Audience :: Science/Research",
+          "Intended Audience :: Developers",
+          "Programming Language :: C",
+          "Programming Language :: Python",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15",
+          "Programming Language :: Python :: 3 :: Only",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Topic :: Software Development",
+          "Topic :: Scientific/Engineering",
+          "Typing :: Typed",
+          "Operating System :: Microsoft :: Windows",
+          "Operating System :: POSIX",
+          "Operating System :: Unix",
+          "Operating System :: MacOS"
+        ],
+        "requires_python": ">=3.12",
+        "project_url": [
+          "homepage, https://numpy.org",
+          "documentation, https://numpy.org/doc/",
+          "source, https://github.com/numpy/numpy",
+          "download, https://pypi.org/project/numpy/#files",
+          "tracker, https://github.com/numpy/numpy/issues",
+          "release notes, https://numpy.org/doc/stable/release"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/cffi-2.1.1-cp314-cp314-win_amd64.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48"
+          },
+          "hash": "sha256=3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "cffi",
+        "version": "2.1.1",
+        "dynamic": [
+          "license-file"
+        ],
+        "summary": "Foreign Function Interface for Python calling C code.",
+        "description": "[![GitHub Actions Status](https://github.com/python-cffi/cffi/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/python-cffi/cffi/actions/workflows/ci.yaml?query=branch%3Amain++)\r\n[![PyPI version](https://img.shields.io/pypi/v/cffi.svg)](https://pypi.org/project/cffi)\r\n[![Read the Docs](https://img.shields.io/badge/docs-latest-blue.svg)][Documentation]\r\n\r\n\r\nCFFI\r\n====\r\n\r\nForeign Function Interface for Python calling C code.\r\n\r\nPlease see the [Documentation] or uncompiled in the `doc/` subdirectory.\r\n\r\nDownload\r\n--------\r\n\r\n[Download page](https://github.com/python-cffi/cffi/releases)\r\n\r\nSource Code\r\n-----------\r\n\r\nSource code is publicly available on\r\n[GitHub](https://github.com/python-cffi/cffi).\r\n\r\nContact\r\n-------\r\n\r\n[Mailing list](https://groups.google.com/forum/#!forum/python-cffi)\r\n\r\nTesting/development tips\r\n------------------------\r\n\r\nAfter `git clone` or `wget && tar`, we will get a directory called `cffi` or `cffi-x.x.x`. We call it `repo-directory`. To run tests under CPython, run the following in the `repo-directory`:\r\n\r\n    pip install pytest\r\n    pip install -e .  # editable install of CFFI for local development\r\n    pytest src/c/ testing/\r\n\r\n[Documentation]: http://cffi.readthedocs.org/\r\n",
+        "description_content_type": "text/markdown",
+        "author": "Armin Rigo, Maciej Fijalkowski",
+        "maintainer": "Matt Davis, Matt Clay",
+        "license_expression": "MIT-0",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Programming Language :: Python",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15",
+          "Programming Language :: Python :: Free Threading :: 2 - Beta",
+          "Programming Language :: Python :: Implementation :: CPython"
+        ],
+        "requires_dist": [
+          "pycparser; implementation_name != \"PyPy\""
+        ],
+        "requires_python": ">=3.10",
+        "project_url": [
+          "Documentation, https://cffi.readthedocs.io/",
+          "Changelog, https://cffi.readthedocs.io/en/latest/whatsnew.html",
+          "Download, https://github.com/python-cffi/cffi/releases",
+          "Contact, https://groups.google.com/forum/#!forum/python-cffi",
+          "Source Code, https://github.com/python-cffi/cffi",
+          "Issue Tracker, https://github.com/python-cffi/cffi/issues"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/attrs-26.1.0-py3-none-any.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+          },
+          "hash": "sha256=c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "attrs",
+        "version": "26.1.0",
+        "summary": "Classes Without Boilerplate",
+        "description": "<p align=\"center\">\n  <a href=\"https://www.attrs.org/\">\n    <img src=\"https://raw.githubusercontent.com/python-attrs/attrs/main/docs/_static/attrs_logo.svg\" width=\"35%\" alt=\"attrs\" />\n  </a>\n</p>\n\n\n*attrs* is the Python package that will bring back the **joy** of **writing classes** by relieving you from the drudgery of implementing object protocols (aka [dunder methods](https://www.attrs.org/en/latest/glossary.html#term-dunder-methods)).\nTrusted by NASA for [Mars missions since 2020](https://github.com/readme/featured/nasa-ingenuity-helicopter)!\n\nIts main goal is to help you to write **concise** and **correct** software without slowing down your code.\n\n\n## Sponsors\n\n*attrs* would not be possible without our [amazing sponsors](https://github.com/sponsors/hynek).\nEspecially those generously supporting us at the *The Organization* tier and higher:\n\n<!-- sponsor-break-begin -->\n\n<p align=\"center\">\n\n<!-- [[[cog\nimport pathlib, tomllib\n\nfor sponsor in tomllib.loads(pathlib.Path(\"pyproject.toml\").read_text())[\"tool\"][\"sponcon\"][\"sponsors\"]:\n      print(f'<a href=\"{sponsor[\"url\"]}\"><img title=\"{sponsor[\"title\"]}\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/{sponsor[\"img\"]}\" width=\"190\" /></a>')\n]]] -->\n<a href=\"https://www.variomedia.de/\"><img title=\"Variomedia AG\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/Variomedia.svg\" width=\"190\" /></a>\n<a href=\"https://tidelift.com/?utm_source=lifter&utm_medium=referral&utm_campaign=hynek\"><img title=\"Tidelift\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/Tidelift.svg\" width=\"190\" /></a>\n<a href=\"https://kraken.tech/\"><img title=\"Kraken Tech\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/Kraken.svg\" width=\"190\" /></a>\n<a href=\"https://privacy-solutions.org/\"><img title=\"Privacy Solutions\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/Privacy-Solutions.svg\" width=\"190\" /></a>\n<a href=\"https://filepreviews.io/\"><img title=\"FilePreviews\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/FilePreviews.svg\" width=\"190\" /></a>\n<a href=\"https://www.testmuai.com/?utm_medium=sponsor&utm_source=structlog\"><img title=\"TestMu AI\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/TestMu-AI.svg\" width=\"190\" /></a>\n<a href=\"https://polar.sh/\"><img title=\"Polar\" src=\"https://www.attrs.org/en/26.1.0/_static/sponsors/Polar.svg\" width=\"190\" /></a>\n<!-- [[[end]]] -->\n\n</p>\n\n<!-- sponsor-break-end -->\n\n<p align=\"center\">\n   <strong>Please consider <a href=\"https://github.com/sponsors/hynek\">joining them</a> to help make <em>attrs</em>’s maintenance more sustainable!</strong>\n</p>\n\n<!-- teaser-end -->\n\n## Example\n\n*attrs* gives you a class decorator and a way to declaratively define the attributes on that class:\n\n<!-- code-begin -->\n\n```pycon\n>>> from attrs import asdict, define, make_class, Factory\n\n>>> @define\n... class SomeClass:\n...     a_number: int = 42\n...     list_of_numbers: list[int] = Factory(list)\n...\n...     def hard_math(self, another_number):\n...         return self.a_number + sum(self.list_of_numbers) * another_number\n\n\n>>> sc = SomeClass(1, [1, 2, 3])\n>>> sc\nSomeClass(a_number=1, list_of_numbers=[1, 2, 3])\n\n>>> sc.hard_math(3)\n19\n>>> sc == SomeClass(1, [1, 2, 3])\nTrue\n>>> sc != SomeClass(2, [3, 2, 1])\nTrue\n\n>>> asdict(sc)\n{'a_number': 1, 'list_of_numbers': [1, 2, 3]}\n\n>>> SomeClass()\nSomeClass(a_number=42, list_of_numbers=[])\n\n>>> C = make_class(\"C\", [\"a\", \"b\"])\n>>> C(\"foo\", \"bar\")\nC(a='foo', b='bar')\n```\n\nAfter *declaring* your attributes, *attrs* gives you:\n\n- a concise and explicit overview of the class's attributes,\n- a nice human-readable `__repr__`,\n- equality-checking methods,\n- an initializer,\n- and much more,\n\n*without* writing dull boilerplate code again and again and *without* runtime performance penalties.\n\n---\n\nThis example uses *attrs*'s modern APIs that have been introduced in version 20.1.0, and the *attrs* package import name that has been added in version 21.3.0.\nThe classic APIs (`@attr.s`, `attr.ib`, plus their serious-business aliases) and the `attr` package import name will remain **indefinitely**.\n\nCheck out [*On The Core API Names*](https://www.attrs.org/en/latest/names.html) for an in-depth explanation!\n\n\n### Hate Type Annotations!?\n\nNo problem!\nTypes are entirely **optional** with *attrs*.\nSimply assign `attrs.field()` to the attributes instead of annotating them with types:\n\n```python\nfrom attrs import define, field\n\n@define\nclass SomeClass:\n    a_number = field(default=42)\n    list_of_numbers = field(factory=list)\n```\n\n\n## Data Classes\n\nOn the tin, *attrs* might remind you of `dataclasses` (and indeed, `dataclasses` [are a descendant](https://hynek.me/articles/import-attrs/) of *attrs*).\nIn practice it does a lot more and is more flexible.\nFor instance, it allows you to define [special handling of NumPy arrays for equality checks](https://www.attrs.org/en/stable/comparison.html#customization), allows more ways to [plug into the initialization process](https://www.attrs.org/en/stable/init.html#hooking-yourself-into-initialization), has a replacement for `__init_subclass__`, and allows for stepping through the generated methods using a debugger.\n\nFor more details, please refer to our [comparison page](https://www.attrs.org/en/stable/why.html#data-classes), but generally speaking, we are more likely to commit crimes against nature to make things work that one would expect to work, but that are quite complicated in practice.\n\n\n## Project Information\n\n- [**Changelog**](https://www.attrs.org/en/stable/changelog.html)\n- [**Documentation**](https://www.attrs.org/)\n- [**PyPI**](https://pypi.org/project/attrs/)\n- [**Source Code**](https://github.com/python-attrs/attrs)\n- [**Contributing**](https://github.com/python-attrs/attrs/blob/main/.github/CONTRIBUTING.md)\n- [**Third-party Extensions**](https://github.com/python-attrs/attrs/wiki/Extensions-to-attrs)\n- **Get Help**: use the `python-attrs` tag on [Stack Overflow](https://stackoverflow.com/questions/tagged/python-attrs)\n\n\n### *attrs* for Enterprise\n\nAvailable as part of the [Tidelift Subscription](https://tidelift.com/?utm_source=lifter&utm_medium=referral&utm_campaign=hynek).\n\nThe maintainers of *attrs* and thousands of other packages are working with Tidelift to deliver commercial support and maintenance for the open source packages you use to build your applications.\nSave time, reduce risk, and improve code health, while paying the maintainers of the exact packages you use.\n\n## Release Information\n\n### Backwards-incompatible Changes\n\n- Field aliases are now resolved *before* calling `field_transformer`, so transformers receive fully populated `Attribute` objects with usable `alias` values instead of `None`.\n  The new `Attribute.alias_is_default` flag indicates whether the alias was auto-generated (`True`) or explicitly set by the user (`False`).\n  [#1509](https://github.com/python-attrs/attrs/issues/1509)\n\n\n### Changes\n\n- Fix type annotations for `attrs.validators.optional()`, so it no longer rejects tuples with more than one validator.\n  [#1496](https://github.com/python-attrs/attrs/issues/1496)\n- The `attrs.validators.disabled()` contextmanager can now be nested.\n  [#1513](https://github.com/python-attrs/attrs/issues/1513)\n- Frozen classes can set `on_setattr=attrs.setters.NO_OP` in addition to `None`.\n  [#1515](https://github.com/python-attrs/attrs/issues/1515)\n- It's now possible to pass *attrs* **instances** in addition to *attrs* **classes** to `attrs.fields()`.\n  [#1529](https://github.com/python-attrs/attrs/issues/1529)\n\n\n\n---\n\n[Full changelog →](https://www.attrs.org/en/stable/changelog.html)\n",
+        "description_content_type": "text/markdown",
+        "keywords": [
+          "attribute",
+          "boilerplate",
+          "class"
+        ],
+        "author_email": "Hynek Schlawack <hs@ox.cx>",
+        "license_expression": "MIT",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Programming Language :: Python :: 3.9",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Programming Language :: Python :: Implementation :: PyPy",
+          "Typing :: Typed"
+        ],
+        "requires_python": ">=3.9",
+        "project_url": [
+          "Documentation, https://www.attrs.org/",
+          "Changelog, https://www.attrs.org/en/stable/changelog.html",
+          "GitHub, https://github.com/python-attrs/attrs",
+          "Funding, https://github.com/sponsors/hynek",
+          "Tidelift, https://tidelift.com/subscription/pkg/pypi-attrs?utm_source=pypi-attrs&utm_medium=pypi"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/findlibs-0.1.5-py3-none-any.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "48088b276ea3699422fb3921934db05f9eddfb3cd3fb689c39f5127a97350661"
+          },
+          "hash": "sha256=48088b276ea3699422fb3921934db05f9eddfb3cd3fb689c39f5127a97350661"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "findlibs",
+        "version": "0.1.5",
+        "dynamic": [
+          "license-file"
+        ],
+        "summary": "A package to search for shared libraries on various platforms",
+        "description": "# findlibs\n\nA Python package that searches for shared libraries on various platforms.\n\n\n## Usage\n\n```python\nimport findlibs\nlib = findlibs.find(\"eccodes\")\n\n# If package name differs from library name use:\nlib = findlibs.find(lib_name=\"odccore\", pkg_name=\"odc\")\n```\n\n## Installation\n\n```bash\npip install findlibs\n```\n\n## Testing\n\n```bash\ngit clone https://github.com/ecmwf/findlibs\ncd findlibs\npip install -e \".[test]\"\npytest\n```\n\n## find\n\nThe module only contains the `find()` function.\n\n```python\ndef find(lib_name, pkg_name=None)\n```\n\nReturns the path to the selected library, or None if not found.\n\n**Arguments**:\n\n- `lib_name` _str_ - Library name without the `lib` prefix. The name of the library to find is formed using `lib_name` and a platform specific suffix (by default \".so\"). E.g. when `lib_name` is \"eccodes\" the library name will be \"libeccodes.so\" on Linux and \"libeccodes.dylib\" on macOS.\n- `pkg_name` _str, optional_ - Package name if it differs from the library name.\n\n  \n**Returns**:\n\n  str or None: Path to selected library\n\nThe **algorithm** to find the library is as follows:\n\n- First, tries to find the library in an installed python module package\n  with the given name, e.g. eccodeslib, eckitlib. Disable this search\n  option by setting environment variable `FINDLIBS_DISABLE_PACKAGE=yes`.\n\n- Next, tries the `lib` and `lib64` directories under `sys.prefix` and `$CONDA_PREFIX`. Disable this search option by setting environment variable `FINDLIBS_DISABLE_PYTHON=yes`.\n\n- Next, tries the `lib` and `lib64` directories under the paths defined by the `pkg_name + \"_HOME\"` and `pkg_name + \"_DIR\"` environment variables. Both lowercase and uppercase versions are tested. E.g. if `pkg_name` is \"eccodes\" it will check the paths defined by `$eccodes_dir`, `$eccodes_home`, `$ECCODES_DIR` and `$ECCODES_HOME`. Disable this search option by setting environment variable `FINDLIBS_DISABLE_HOME=yes`.\n\n- Next, tries to load the search paths from the user defined `~/.findlibs` or `~/.config/findlibs/findlibs.conf` INI configuration files. Then for all the user defined search paths, the `lib` and `lib64` subdirectories are tried. \n\n    Please note that only one of these files can exist. The configuration file can contain multiple search paths, but no relative paths or paths to files are allowed. The file can even be completely empty or can contain no paths at all. The file format is as follows:\n\n    ```\n    [Paths]\n    /path/to/lib_directory\n    ```\n  Disable this search option by setting environment variable `FINDLIBS_DISABLE_CONFIG_PATHS=yes`.\n\n- Next, tries the directories defined by the `$LD_LIBRARY_PATH` and `$DYLD_LIBRARY_PATH` environment variables. Disable this search option by setting environment variable `FINDLIBS_DISABLE_LD_PATH=yes`.\n\n- Next, tries the `lib` and `lib64` directories under the following paths \"/\", \"/usr/\", \"/usr/local/\", \"/opt/\", \"/opt/homebrew/\" and \"~/.local/\". Disable this search option by setting environment variable `FINDLIBS_DISABLE_SYS=yes`.\n\n- Finally, tries calling the `ctypes.util.find_library` function. Disable this search option by setting environment variable `FINDLIBS_DISABLE_CTYPES_UTIL=yes`.\n",
+        "description_content_type": "text/markdown",
+        "keywords": [
+          "tool"
+        ],
+        "author_email": "\"European Centre for Medium-Range Weather Forecasts (ECMWF)\" <software@ecmwf.int>",
+        "license": "Apache License Version 2.0",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Development Status :: 3 - Alpha",
+          "Intended Audience :: Developers",
+          "License :: OSI Approved :: Apache Software License",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Operating System :: OS Independent"
+        ],
+        "requires_dist": [
+          "pytest; extra == \"test\"",
+          "pyfakefs; extra == \"test\""
+        ],
+        "requires_python": ">=3.11",
+        "project_url": [
+          "homepage, https://github.com/ecmwf/findlibs"
+        ],
+        "provides_extra": [
+          "test"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "file:///C:/Users/Dominic/Desktop/AWF%20%28adaptive%20weather%20forcasting%29/data/raw/wheels/pycparser-3.12-py3-none-any.whl",
+        "archive_info": {
+          "hashes": {
+            "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+          },
+          "hash": "sha256=a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "pycparser",
+        "version": "3.12",
+        "dynamic": [
+          "license-file"
+        ],
+        "summary": "C parser in Python",
+        "description": "=========\npycparser\n=========\n\n\n.. image:: https://github.com/eliben/pycparser/workflows/pycparser-tests/badge.svg\n  :align: center\n  :target: https://github.com/eliben/pycparser/actions\n\n----\n\n.. contents::\n    :backlinks: none\n\n.. sectnum::\n\nIntroduction\n============\n\nWhat is pycparser?\n------------------\n\n**pycparser** is a parser for the C language, written in pure Python. It is a\nmodule designed to be easily integrated into applications that need to parse\nC source code.\n\nWhat is it good for?\n--------------------\n\nAnything that needs C code to be parsed. The following are some uses for\n**pycparser**, taken from real user reports:\n\n* C code obfuscator\n* Front-end for various specialized C compilers\n* Static code checker\n* Automatic unit-test discovery\n* Adding specialized extensions to the C language\n\nOne of the most popular uses of **pycparser** is in the `cffi\n<https://cffi.readthedocs.io/en/latest/>`_ library, which uses it to parse the\ndeclarations of C functions and types in order to auto-generate FFIs.\n\n**pycparser** is unique in the sense that it's written in pure Python - a very\nhigh level language that's easy to experiment with and tweak. To people familiar\nwith Lex and Yacc, **pycparser**'s code will be simple to understand. It also\nhas no external dependencies (except for a Python interpreter), making it very\nsimple to install and deploy.\n\nWhich version of C does pycparser support?\n------------------------------------------\n\n**pycparser** aims to support the full C11 language, including earlier\nrevisions like C99.\n\nC23 support is conditional on a ``dialect=\"c23\"`` setting, since this revision\nintroduces new keywords like ``bool`` that would conflict with existing C code\nif not handled properly.\n\n**pycparser** supports very few GCC extensions, but it's fairly easy to set\nthings up so that it parses code with a lot of GCC-isms successfully. See the\n`FAQ <https://github.com/eliben/pycparser/wiki/FAQ>`_ for more details.\n\nWhat grammar does pycparser follow?\n-----------------------------------\n\n**pycparser** very closely follows the C grammar provided in Annex A of the C99\nstandard (ISO/IEC 9899).\n\nHow is pycparser licensed?\n--------------------------\n\n`BSD license <https://github.com/eliben/pycparser/blob/main/LICENSE>`_.\n\nContact details\n---------------\n\nFor reporting problems with **pycparser** or submitting feature requests, please\nopen an `issue <https://github.com/eliben/pycparser/issues>`_, or submit a\npull request.\n\n\nInstalling\n==========\n\nPrerequisites\n-------------\n\n**pycparser** is being tested with modern versions of Python on\nLinux, macOS and Windows. See `the CI dashboard <https://github.com/eliben/pycparser/actions/workflows/ci.yml>`__\nfor details.\n\n**pycparser** has no external dependencies.\n\nInstallation process\n--------------------\n\nThe recommended way to install **pycparser** is with ``pip``::\n\n    > pip install pycparser\n\nUsing\n=====\n\nInteraction with the C preprocessor\n-----------------------------------\n\nIn order to be compilable, C code must be preprocessed by the C preprocessor -\n``cpp``. A compatible ``cpp`` handles preprocessing directives like ``#include`` and\n``#define``, removes comments, and performs other minor tasks that prepare the C\ncode for compilation.\n\nFor all but the most trivial snippets of C code **pycparser**, like a C\ncompiler, must receive preprocessed C code in order to function correctly. If\nyou import the top-level ``parse_file`` function from the **pycparser** package,\nit will interact with ``cpp`` for you, as long as it's in your PATH, or you\nprovide a path to it.\n\nNote also that you can use ``gcc -E`` or ``clang -E`` instead of ``cpp``. See\nthe ``using_gcc_E_libc.py`` example for more details. Windows users can download\nand install a binary build of Clang for Windows `from this website\n<http://llvm.org/releases/download.html>`_.\n\nWhat about the standard C library headers?\n------------------------------------------\n\nC code almost always ``#include``\\s various header files from the standard C\nlibrary, like ``stdio.h``. While (with some effort) **pycparser** can be made to\nparse the standard headers from any C compiler, it's much simpler to use the\nprovided \"fake\" standard includes for C11 in ``utils/fake_libc_include``. These\nare standard C header files that contain only the bare necessities to allow\nvalid parsing of the files that use them. As a bonus, since they're minimal, it\ncan significantly improve the performance of parsing large C files.\n\nThe key point to understand here is that **pycparser** doesn't really care about\nthe semantics of types. It only needs to know whether some token encountered in\nthe source is a previously defined type. This is essential in order to be able\nto parse C correctly.\n\nSee `this blog post\n<https://eli.thegreenplace.net/2015/on-parsing-c-type-declarations-and-fake-headers>`_\nfor more details.\n\nNote that the fake headers are not included in the ``pip`` package nor installed\nvia the package build (`#224 <https://github.com/eliben/pycparser/issues/224>`_).\n\nBasic usage\n-----------\n\nTake a look at the |examples|_ directory of the distribution for a few examples\nof using **pycparser**. These should be enough to get you started. Please note\nthat most realistic C code samples would require running the C preprocessor\nbefore passing the code to **pycparser**; see the previous sections for more\ndetails.\n\nFor example, to parse C23 source with a preprocessor that supports ``-std=c23``::\n\n    from pycparser import CParser, parse_file\n\n    ast = parse_file(\n        \"example.c\",\n        use_cpp=True,\n        cpp_args=[\"-std=c23\"],\n        parser=CParser(dialect=\"c23\"),\n    )\n\nThe parser's dialect does not configure the external preprocessor; select its\nlanguage mode separately through ``cpp_args``.\n\n.. |examples| replace:: ``examples``\n.. _examples: examples\n\n\nAdvanced usage\n--------------\n\nThe public interface of **pycparser** is well documented with comments in\n``pycparser/c_parser.py``. For a detailed overview of the various AST nodes\ncreated by the parser, see ``pycparser/_c_ast.cfg``.\n\nThe root node is a ``FileAST``, whose ``ext`` attribute is a list of top-level\ndeclarations and function definitions. Explore nodes through their named fields,\nand use ``show()`` on a subtree to inspect just that part of the AST::\n\n    from pycparser import CParser\n\n    ast = CParser().parse(\"int x; int f(void) { return x; }\")\n    print(len(ast.ext))  # 2\n    func = ast.ext[1]\n    func.body.show()\n\nFor generic exploration, call ``children()`` to get a tuple of ``(field_name,\nchild_node)`` pairs for the immediate children. The tuple supports length and\nindexing directly::\n\n    children = func.children()\n    print(len(children))  # 2: decl and body\n    name, child = children[0]\n    print(name)  # decl\n    child.show()\n\nIterating over a node directly (``for child in node``) yields just the child\nnodes, without their names. For a guided walkthrough, see\n`examples/explore_ast.py <examples/explore_ast.py>`_; for recursive traversal,\nsee the ``NodeVisitor`` example in `examples/func_defs.py <examples/func_defs.py>`_.\n\nThere's also a `FAQ available here <https://github.com/eliben/pycparser/wiki/FAQ>`_.\nIn any case, you can always drop me an `email <eliben@gmail.com>`_ for help.\n\n\nModifying\n=========\n\nThere are a few points to keep in mind when modifying **pycparser**:\n\n* The code for **pycparser**'s AST nodes is automatically generated from a\n  configuration file - ``_c_ast.cfg``, by ``_ast_gen.py``. If you modify the AST\n  configuration or the generator, run ``make regen-ast`` from the repository\n  root to re-generate ``pycparser/c_ast.py`` and run ``make format``.\n* Read the docstring in the constructor of the ``CParser`` class for details\n  on configuration and compatibility arguments.\n\n\nPackage contents\n================\n\nOnce you unzip the ``pycparser`` package, you'll see the following files and\ndirectories:\n\nREADME.rst:\n  This README file.\n\nLICENSE:\n  The pycparser license\n\nsetup.py:\n  Legacy installation script (build metadata lives in ``pyproject.toml``).\n\npyproject.toml:\n  Package metadata and build configuration.\n\nexamples/:\n  A directory with some examples of using **pycparser**\n\npycparser/:\n  The **pycparser** module source code.\n\ntests/:\n  Unit tests.\n\nutils/fake_libc_include:\n  Minimal standard C library include files that should allow to parse any C code.\n  Note that these headers now include C11 code, so they may not work when the\n  preprocessor is configured to an earlier C standard (like ``-std=c99``).\n\nutils/internal/:\n  Internal utilities for my own use. You probably don't need them.\n\n\nContributors\n============\n\nSome people have contributed to **pycparser** by opening issues on bugs they've\nfound and/or submitting patches. The list of contributors is in the CONTRIBUTORS\nfile in the source distribution. After **pycparser** moved to Github I stopped\nupdating this list because Github does a much better job at tracking\ncontributions.\n",
+        "description_content_type": "text/x-rst",
+        "author_email": "Eli Bendersky <eliben@gmail.com>",
+        "maintainer_email": "Eli Bendersky <eliben@gmail.com>",
+        "license_expression": "BSD-3-Clause",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15"
+        ],
+        "requires_python": ">=3.11",
+        "project_url": [
+          "Homepage, https://github.com/eliben/pycparser"
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.14.5",
+    "os_name": "nt",
+    "platform_machine": "AMD64",
+    "platform_release": "11",
+    "platform_system": "Windows",
+    "platform_version": "10.0.26200",
+    "python_full_version": "3.14.5",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.14",
+    "sys_platform": "win32"
+  }
+}

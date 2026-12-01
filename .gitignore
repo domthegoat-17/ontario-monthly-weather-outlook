@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+outputs/
+logs/
+*.grib
+*.grib2
+*.nc
+*.parquet
+*.pkl
+*.joblib
+
