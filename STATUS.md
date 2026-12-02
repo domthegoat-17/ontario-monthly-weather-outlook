@@ -1,5 +1,25 @@
 # Ontario monthly outlook status
 
+## Paused during Phase 2 implementation, 2026-12-02
+
+Git save checkpoint: user requested saving and pushing the current work. Combined command `.\.venv\Scripts\python.exe -m unittest discover -s tests -q` passed 32 tests, 0 failures (one synthetic HTTPError cleanup warning). `git diff --check` passed. Full pipeline verification remains outstanding. This checkpoint saves incomplete Phase 2 code, not a completed phase. No Git remote is configured, so a remote URL is required before pushing. Raw archives, generated outputs and environment files remain excluded.
+
+User authorized Phase 2 and agent delegation, then requested reduced token costs and a stop at 25% remaining usage. Account usage percentage is not exposed to this session. All three agents reported usage-limit failures during integration review, so work stopped conservatively. The earlier Phase 1 checkpoint below is historical. Phase 2 is incomplete and has not been committed as a completed phase.
+
+Uncommitted implementation: `awf/observations.py`, `awf/cansips.py`, `awf/storage.py`, `awf/pipeline.py`, associated tests, `docs/PHASE2_STATION_GATES.md`, CanSIPS addendum and `evidence/phase2_climatology_checks.json`. Component tests reported 6 observation, 5 decoder and 11 storage passes. Root has not yet run the combined suite or the full pipeline. No Phase 2 outputs or successful end-to-end update are claimed.
+
+Resume priorities:
+
+1. Inspect actual working tree before editing. Agents made partial review fixes before hitting limits. Pipeline failure handling now preserves prior output on any source error, including changed targets; verify this with tests.
+2. Fix as-of semantics: current configuration predates archived retrieval, so do not label retrospective reconstructions as historically available forecasts. Completed-month products need archived-diagnostic labels. Validate decoded initialization against configured month. Preserve limitations and timestamps in CSV as well as JSON.
+3. Confirm identical source bytes retain stable original provenance, with refresh-check timestamps outside weather content. A multi-file patch attempted this in storage but failed on a later pipeline context; inspect storage for partial application. Do not assume the remaining changes applied.
+4. Configure the eleven current points and separate historical baseline identifiers. Keep current climatology unavailable where coverage fails, no historical-site transfer, no candidate training and no fabricated probabilities.
+5. Run combined tests, real cached end-to-end update, bounded official refresh, two identical logical updates and outage preservation. Request network escalation if sandbox denies access. Update source contribution logging, exports and documentation; only then checkpoint Phase 2.
+
+The named "caveman git" skill was not found in installed skills/plugins. User can provide its link. No substitute skill was invented. No further agents should be spawned merely to resume; user requested lower costs.
+
+Last commands: `git status --short`, reads of pipeline/storage, and an attempted `apply_patch` that failed context matching in pipeline. No combined test command executed after that failed patch.
+
 Updated 2026-12-02. **Phase 1 audit run completed; strict exit checklist remains partial. Stop here. Phase 2 has not started.** Working network access is established with per-command approval. Earlier status is preserved in `docs/STATUS_BEFORE_APPROVED_NETWORK.md` and is no longer the current retrieval verdict.
 
 ## Revised prompt checkpoint, 2026-12-02
