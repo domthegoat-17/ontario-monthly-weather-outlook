@@ -50,7 +50,7 @@ For the official outlook, publish only quantities supported by decoded numerical
 
 Planned stages: A retrieve/cache, B validate/normalize, C construct features, D baseline/inference, E evaluate/calibrate/promote, F publish/export. Production inference never retrains a candidate. Training/evaluation modules and the interface remain separate.
 
-Planned directories: `data/raw`, `data/normalized`, `outputs/<schema_version>/<run_id>`, `experiments`, `models`, `logs`. Only code, configurations, small audit evidence and deliberately synthetic test fixtures enter Git. Keep test fixtures outside real-data directories.
+Planned directories: `data/raw`, `data/normalized`, `outputs/<schema_version>/<run_id>`, `experiments`, `models`, `logs`. Only code, configurations, small audit evidence and small test fixtures enter Git. Verified real fixtures must retain provenance and attribution; synthetic fixtures must be explicitly identified and used only in tests. Keep test fixtures outside production data directories.
 
 Each normalized record needs source ID and URL, raw hash, retrieval UTC, source initialization and issue/publication UTC where known, original local timestamps, valid start/end, station identifier/segment or grid cell, units, quality flags, missingness/provisional state, transformation version, model version and run ID. Distinguish `unknown_finality` from explicit source provisional flags. Include station history and method changes as metadata, not learned forecast signals by accident.
 
@@ -87,3 +87,15 @@ Scheduling installer must support dry-run, inspect and remove. Do not register w
 Phase 1: real Ontario station-year coverage, justified location selection, inspected monthly forecast sample, defensible hindcast feasibility verdict, audit/specification/STATUS and commit; then stop for user continuation. Current evidence does not pass this gate.
 
 Phase 2: real baseline and official outputs, archived forecast, separate MTD, two identical logical updates, versioned exports and scientific/operational tests. Phase 3: rolling-origin results and conditional bounded candidate with documented promotion decision. Phase 4: real-data interface, locking, tested outage preservation, twice-clean full update, scheduling support and the user's ten-heading final report. Write STATUS and commit at every phase boundary.
+
+## Revised requirements accepted 2026-12-02
+
+After explicit continuation from the Phase 1 checkpoint, proceed through Phases 2, 3 and 4 automatically unless a stated stop condition applies. Evidence gates still apply. Prioritize real baseline outputs, provenance, operational safety and evaluation before interface polish. Candidate modelling, snowfall amounts, advanced interface, remaining-month blending and GPU use are conditional stretch work. Keep snowfall visible as climatological or unavailable when numeric predictions are unsupported.
+
+Provide a small verified, attributed offline fixture in `tests/fixtures/`. Future offline dashboard mode must prominently say archived sample, preserve its actual dates, avoid network requests, and never present the fixture as current weather. Synthetic failure fixtures remain test-only. Phase 4 must measure pytest and offline dashboard startup against the requested 60-second target with dependencies already installed, and document installation separately. Commit a screenshot of the actual working sample dashboard after it exists, not a fabricated forecast mockup.
+
+Code uses MIT licensing; ECCC data retain their source terms and attribution. Include attribution and the ECCC licence link in the final README and dashboard footer.
+
+Phase 4 style specification: dark compact rounded hub layout without window chrome; near-black blue-tinted background (estimated #0f0f14), dark cards (#1c1c22), subtle borders (#2a2a32), 6-8 px corners. Violet/pink gradient (#8b5cf6 to #e879a8) only for active navigation, primary buttons and title; optional lighter title (#a78bfa to #c084fc). Off-white labels, muted inactive text, offline system sans-serif fonts. Sidebar tabs: Overview, Temperature, Precipitation, Snowfall, Performance, Data and Sources. Stack content rows with labels left and values right, with summary rows for last update, status and issue time. Data categories use a separate blue/gray/orange palette with text; intervals have labels; model badges have distinct text and shape. Check contrast. If Streamlit is selected, use `.streamlit/config.toml` plus minimal gradient CSS.
+
+At Phase 4, copy the style specification to `docs/UI_STYLE.md` and sample exact colours from `docs/ui_reference/blendhub.png`. That reference file was absent on 2026-12-02; the colours above remain estimates. Do not claim sampling until the reference exists. The final report must use the ten headings supplied by the user, including explicit scheduling installation status.

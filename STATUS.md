@@ -1,8 +1,28 @@
 # Ontario monthly outlook status
 
-Updated 2026-12-01. **Phase 1 audit run completed; strict exit checklist remains partial. Stop here. Phase 2 has not started.** Working network access is established with per-command approval. Earlier status is preserved in `docs/STATUS_BEFORE_APPROVED_NETWORK.md` and is no longer the current retrieval verdict.
+Updated 2026-12-02. **Phase 1 audit run completed; strict exit checklist remains partial. Stop here. Phase 2 has not started.** Working network access is established with per-command approval. Earlier status is preserved in `docs/STATUS_BEFORE_APPROVED_NETWORK.md` and is no longer the current retrieval verdict.
+
+## Revised prompt checkpoint, 2026-12-02
+
+Accepted the revised four-phase prompt and explicit authorization to split work across agents. Parallel reviews covered CanSIPS documentation, station-reference eligibility and a verified offline fixture. No Phase 2 implementation was authorized by this prompt: it repeats the hard stop and requires a later explicit continuation.
+
+- [Station decision review](docs/PHASE1_STATION_DECISION.md): all eleven current proposed points have fewer than 20 complete 1991-2020 Decembers for each audited variable. Eight historical station identifiers meet the temperature coverage threshold and ten meet precipitation/snowfall coverage, but cannot be silently attached to current points. Ottawa CDA has 29 complete reference Decembers for each main target and is the preferred next station-history review.
+- [CanSIPS addendum](docs/CANSIPS_SAMPLE_AUDIT.md): official documentation now resolves member-family ordering. The migration notice confirms the 2026 infrastructure change but does not establish exact hindcast compatibility. Candidate training stays disabled. Probability interval repair and category checks remain unimplemented.
+- The daily technical page is readable via the web tool. Its general observing-day rules do not establish dated station histories. Original-byte retrieval remains separate and was not repeated.
+- Added MIT code licensing and [ECCC attribution](DATA_ATTRIBUTION.md), keeping data terms separate. Revised specification records offline demo, pytest/startup timing, actual output screenshot, dashboard styling and final report requirements. `docs/ui_reference/blendhub.png` is absent, so exact colour sampling remains pending Phase 4. No dashboard screenshot or startup claim is made.
+- Existing transport tests were rerun: 7 passed, 0 failed. `pip check` passed. No packages installed, scheduled tasks registered or snowfall dropped.
+
+Recommended sequence after this checkpoint: first resolve or explicitly retain unavailable station-reference outputs and production probability metadata; preserve training as conditional. Only after required gates and user continuation, build Phase 2 ingestion, historical climatology at eligible named sites, official outlook, MTD separation and idempotent exports. Phases 3 and 4 then proceed automatically subject to the stated stop conditions. No need for a user decision to fabricate or relax a scientific threshold.
+
+Commands run in this revision included `Get-Content AGENTS.md`, `Get-Content docs/PROJECT_SPECIFICATION.md`, `Get-Content config/proposed_locations.json`, `Get-Content docs/STATION_COVERAGE_AUDIT.md`, `git status --short`, `Test-Path docs/ui_reference/blendhub.png`, `rg --files tests`, `git log -1 --oneline`, `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`, `.\.venv\Scripts\python.exe -m pip check`, and `git diff --stat`. Web-tool documentation checks and exact source links are in the updated audit reports. Final fixture and checkpoint verification are recorded below when complete.
 
 ## Results
+
+### Final revision checks, 2026-12-02
+
+Added 31 unchanged Toronto City December 2020 daily features in `tests/fixtures/toronto_city_2020_12.json` (19,896 bytes). Provenance includes original response URL, retrieval timestamp and SHA-256, plus extract hash. Original cached bytes were verified before extraction. Missing snowfall remains null. `.gitattributes` preserves the hashed fixture bytes across checkout platforms. This is an offline historical sample, not a current forecast or a complete dashboard demo.
+
+Fixture generation command: `.\.venv\Scripts\python.exe scripts\build_observation_fixture.py`. Final test command: `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`, 10 passed, 0 failed. `pytest` and offline dashboard startup remain later-phase acceptance checks; neither is claimed here. Additional checks: `.\.venv\Scripts\python.exe -m pip check` and `git diff --check`. Checkpoint stages only the named code, reports, licensing and small fixtures, leaving raw weather archives out of Git.
 
 - Python 3.14.5 is usable for the Phase 1 decoder stack. Six fully pinned packages installed from prebuilt wheels in the project `.venv`, with no source builds, global packages or GPU dependencies. `pip check` passed. ecCodes 2.50.1 decoded nine real GRIB samples. See `requirements-phase1.txt` and `evidence/dependency_install.json`.
 - Full Ontario inventory retrieved: 1,572 stations. Audited 41 identifiers across all 12 requested locations, including predecessors and alternatives. Retrieved 356,928 unique station-day rows, with no duplicate dates and matching API page totals. Generated 5,904 station-year-variable rows and 70,684 station-month-variable rows. 1991-2025 are full calendar years; 2026 is partial through November 30, with 334 expected days.

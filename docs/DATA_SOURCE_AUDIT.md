@@ -1,6 +1,14 @@
-# Current audit update, 2026-12-01
+# Current audit update, 2026-12-02
 
 The historical blocked-access report below is superseded by [station coverage](STATION_COVERAGE_AUDIT.md), [decoded CanSIPS evidence](CANSIPS_SAMPLE_AUDIT.md), and the current [STATUS](../STATUS.md). Approved network batches succeeded. 41 station identifiers and nine GRIB samples were retrieved. Documentation, retrieval and scientific validation remain separate.
+
+Documentation follow-up on 2026-12-02: the [daily technical page](https://www.canada.ca/en/environment-climate-change/services/climate-change/canadian-centre-climate-services/display-download/technical-documentation-daily-data.html) was readable through the web tool. It describes hourly-derived automatic daily data from May 14, 2018, different observing-day conventions and historical inspection reports as the source for station-specific observation times. This verifies general documentation, not dated histories for the selected stations. The original HTTP response is still absent from the local retrieval manifest; earlier transport timeouts remain accurately recorded.
+
+The [CanSIPS file documentation](https://eccc-msc.github.io/open-data/msc-data/nwp_cansips/readme_cansips-datamart_en/) explicitly identifies record-family order and probability units. See the updated CanSIPS audit for remaining sample-validation requirements. Source documentation does not by itself repair invalid encoded probability dates.
+
+Current variable verdict: temperature and precipitation observations and numerical forecast/hindcast samples are obtainable. No proposed current point meets the 20-complete-December temperature reference threshold on its own. Historical identifiers must remain separately labelled until segment reconciliation is justified. Snowfall has variable-specific historical coverage but sparse recent availability; retain a climatological or unavailable output, with no precipitation-to-snow conversion. SWE is absent from the inspected schemas, not proven absent from all ECCC sources.
+
+The [data attribution notice](../DATA_ATTRIBUTION.md) records the official licence checked on 2026-12-02. The sections below preserve the earlier blocked-access audit and must not be read as current retrieval verdicts.
 
 ---
 

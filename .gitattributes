@@ -1,0 +1,2 @@
+# Preserve hashed fixture bytes across Windows and Unix checkouts.
+tests/fixtures/toronto_city_2020_12.json -text

@@ -36,7 +36,7 @@ See `evidence/hindcast_inventory.csv` for 341 year-variable checks. Directory pr
 
 Temperature and precipitation-rate December lead-zero files were actually retrieved and decoded for 1990, 1991 and 2020. All six contain 40 members, the same native grid, Kelvin temperature or kg m^-2 s^-1 precipitation, reference December 1 of the historical year and interval end January 1 of the following year. Thus historical numerical data are demonstrably obtainable. 1990 is real archive content, whereas 1991-2020 remains the documented model-climatology reference period. There is no need to force those two ranges to be identical.
 
-## Matching and scientific feasibility
+## Matching and scientific feasibility (2026-12-01 assessment)
 
 The [official changelog](https://eccc-msc.github.io/open-data/msc-data/nwp_cansips/changelog_cansips_en/) records version 3.0.0 on June 11, 2024, with CanESM5.1 and GEM-NEMO 5.2 and 40 members. It records version 3.1.0 on April 14, 2026 as adaptation to new computing infrastructure. The sampled hindcasts have July 2024 modification dates; the current forecast is from December 2026. The public documentation describes corresponding forecasts and hindcasts. This supports a shared model-family interpretation, but does not independently prove bitwise or scientific equivalence of 3.0 and 3.1, or identify the two model families within each member field. GRIB generating-process identifier 99 does not encode that version distinction.
 
@@ -45,3 +45,26 @@ Verdict: historical temperature and precipitation predictors are obtainable, wit
 ## Dependency result
 
 Python 3.14.5 in the project `.venv` successfully installed only prebuilt wheels: eccodes 2.50.1, numpy 2.5.5, cffi 2.1.1, attrs 26.1.0, findlibs 0.1.5 and pycparser 3.12. ecCodes reports API version 2.50.1 and decoded all nine samples. The native Windows ecCodes wheel includes its required library; the Linux-only eccodeslib package was not installed. Wheel hashes matched PyPI metadata. Installation used `--no-index --only-binary=:all:` from the cached wheel directory, with full transitive pins. No alternate Python version is needed for this tested Phase 1 stack. Phase 2 dependencies are not implicitly approved or verified.
+
+## Documentation follow-up, 2026-12-02
+
+This addendum supersedes the earlier statement that member-family mapping is unknown. It records web-rendered official documentation, not newly archived GRIB bytes or scientific validation.
+
+The [GRIB format documentation](https://eccc-msc.github.io/open-data/msc-data/nwp_cansips/readme_cansips-datamart_en/#internal-structure-of-the-files) explicitly maps both forecast and hindcast members:
+
+| Member identifiers | Model family | Documented initialization group |
+| --- | --- | --- |
+| 1-10 | GEM5.2-NEMO | Last day of month |
+| 11-20 | GEM5.2-NEMO | Four days before last day |
+| 21-30 | CanESM5 | Last day of month |
+| 31-40 | CanESM5 | Four days before last day |
+
+This resolves the documented member-family dependency for the sampled unique identifiers 1-40. Preserve the nominal GRIB reference timestamp separately; this grouping does not establish a public release instant.
+
+The same documentation specifies tercile probabilities on a 0-100 percent scale and identifies monthly leads in filenames. These semantics support interpreting the sampled product as a monthly above-normal probability, but do not repair its zero interval-end fields. A production decoder still requires an explicit, tested provider-specific interval rule, category cross-checks and a packing-error bound. Generic temperature-unit metadata must not trigger a Kelvin conversion of probability values. No probability output is approved by this review.
+
+The [CanSIPS changelog](https://eccc-msc.github.io/open-data/msc-data/nwp_cansips/changelog_cansips_en/) links the 3.1.0 change to the [multi-system migration notice](https://eccc-msc.github.io/open-data/msc-data/changelog_multisystems_en/). Following its [official implementation notice](https://dd.weather.gc.ca/doc/genots/2026/04/13/NOCN03_CWAO_131600___07178) confirms an infrastructure migration starting April 14, 2026 at 12 UTC. The notice does not specifically certify numerical equivalence of the downloaded 2024 hindcasts and 2026 forecasts. Shared model families are documented; exact version compatibility remains conditional. Bitwise equality is not a scientific requirement, but any material configuration differences must be understood before a training/promotion claim.
+
+Bounded review covered the current format page, CanSIPS changelog, linked migration page and implementation notice, plus official-domain searches for probability encoding and version compatibility. No further inference is substituted for the unresolved metadata. No new source requests through the project fetcher, dependencies, forecasts or training were performed.
+
+Updated feasibility verdict: temperature and precipitation hindcasts are obtainable and have a documented member-family mapping. Candidate training remains disabled pending station segment reconciliation and sufficient evidence on forecast/hindcast version compatibility. Snowfall remains unsupported by the sampled numerical predictors. Production probability metadata handling remains an independent implementation and validation gate.

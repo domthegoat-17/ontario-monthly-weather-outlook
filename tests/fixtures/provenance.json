@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "fixture_kind": "historical_observations_not_live_weather",
+  "synthetic": false,
+  "fixture_file": "toronto_city_2020_12.json",
+  "fixture_sha256": "aeeeec8886a54289e3ad5b3bcb5bd2de14cca41d77083c677ab85e67ad6ab9c8",
+  "fixture_bytes": 19896,
+  "source": {
+    "url": "https://api.weather.gc.ca/collections/climate-daily/items?CLIMATE_IDENTIFIER=6158355&datetime=1991-01-01%2F2026-11-30&limit=10000&f=json&properties=CLIMATE_IDENTIFIER%2CSTATION_NAME%2CLOCAL_DATE%2CMEAN_TEMPERATURE%2CMEAN_TEMPERATURE_FLAG%2CTOTAL_PRECIPITATION%2CTOTAL_PRECIPITATION_FLAG%2CTOTAL_SNOW%2CTOTAL_SNOW_FLAG%2CSNOW_ON_GROUND%2CSNOW_ON_GROUND_FLAG",
+    "final_url": "https://api.weather.gc.ca/collections/climate-daily/items?CLIMATE_IDENTIFIER=6158355&datetime=1991-01-01%2F2026-11-30&limit=10000&f=json&properties=CLIMATE_IDENTIFIER%2CSTATION_NAME%2CLOCAL_DATE%2CMEAN_TEMPERATURE%2CMEAN_TEMPERATURE_FLAG%2CTOTAL_PRECIPITATION%2CTOTAL_PRECIPITATION_FLAG%2CTOTAL_SNOW%2CTOTAL_SNOW_FLAG%2CSNOW_ON_GROUND%2CSNOW_ON_GROUND_FLAG",
+    "retrieved_at_utc": "2026-12-01T06:45:31.377485+00:00",
+    "http_status": 200,
+    "bytes": 3776213,
+    "sha256": "df4d75d1ce0c6576178f9b858782863004a8edf83955ce38bdc7b43edf03bdec"
+  },
+  "extraction": "Select unchanged GeoJSON features whose LOCAL_DATE starts with 2020-12-; sort by LOCAL_DATE. Container metadata is newly constructed. No values, flags, coordinates or dates are modified.",
+  "station_identifier": "6158355",
+  "record_count": 31,
+  "source_issue_time": null,
+  "finality": "unknown_finality",
+  "units": {
+    "MEAN_TEMPERATURE": "degC",
+    "TOTAL_PRECIPITATION": "mm",
+    "TOTAL_SNOW": "cm",
+    "SNOW_ON_GROUND": "cm"
+  },
+  "attribution": "Data Source: Environment and Climate Change Canada",
+  "licence_url": "https://eccc-msc.github.io/open-data/licence/readme_en/"
+}
