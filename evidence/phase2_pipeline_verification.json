@@ -1,0 +1,36 @@
+{
+  "as_of": "2026-12-05T00:00:00+00:00",
+  "changed_target_outage_preserved": true,
+  "csv_rows_checked": 150,
+  "current_points": 11,
+  "hashes": {
+    "csv": "2365df2a8dc6257390d4cf09968e2630f0503717fc5f37053e5fc0b032391740",
+    "json": "ce6fb54419f13254e734ec7e27ecc18724fc27ef764c47a624691a76e51b9ce8"
+  },
+  "identical_cached_updates": true,
+  "limitations": [
+    "Raw model ensembles are uncalibrated native-grid diagnostics, not locally validated predictions",
+    "Station relocation and observing-day histories remain unverified; no station joins",
+    "Publication times unknown; retrospective as-of availability is not established",
+    "Historical climatology is descriptive, not evidence of station homogeneity or forecast skill"
+  ],
+  "products": [
+    {
+      "actual_member_count": 40,
+      "initialization_time": "2026-12-01T00:00:00+00:00",
+      "valid_end": "2027-01-01T00:00:00+00:00",
+      "valid_start": "2026-12-01T00:00:00+00:00",
+      "variable": "monthly_mean_temperature"
+    },
+    {
+      "actual_member_count": 40,
+      "initialization_time": "2026-12-01T00:00:00+00:00",
+      "valid_end": "2027-01-01T00:00:00+00:00",
+      "valid_start": "2026-12-01T00:00:00+00:00",
+      "variable": "monthly_total_precipitation"
+    }
+  ],
+  "run_id": "e4c6fadb744ac1e5f760",
+  "same_target_outage_preserved": true,
+  "separate_historical_sites": 10
+}

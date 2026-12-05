@@ -57,6 +57,17 @@ class StorageTests(unittest.TestCase):
         manifest = json.loads(self.store.manifest_path.read_text())
         self.assertEqual(len(manifest["revisions"][URL]), 2)
 
+    def test_identical_refresh_retains_provenance_and_logs_check_separately(self):
+        self.opener.open.side_effect = [Response(), Response()]
+        first = self.store.fetch(URL)
+        second = self.store.fetch(URL, refresh=True)
+        self.assertEqual(first, second)
+        manifest = json.loads(self.store.manifest_path.read_text())
+        self.assertEqual(len(manifest["revisions"][URL]), 1)
+        checks = list((self.root / "logs/refresh_checks").glob("*.json"))
+        self.assertEqual(len(checks), 1)
+        self.assertEqual(json.loads(checks[0].read_text())["sha256"], first[1]["sha256"])
+
     def test_failed_refresh_preserves_manifest_and_last_valid_data(self):
         self.opener.open.return_value = Response()
         original = self.store.fetch(URL)
@@ -67,6 +78,20 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.opener.open.call_count, 3)
         self.assertEqual(self.store.manifest_path.read_bytes(), manifest)
         self.assertEqual(self.store.fetch(URL, offline=True), original)
+
+    def test_observation_response_clock_does_not_change_logical_provenance(self):
+        url = "https://api.weather.gc.ca/collections/climate-daily/items?test-only"
+        page = {"type": "FeatureCollection", "features": [], "timeStamp": "first"}
+        self.opener.open.side_effect = [Response(json.dumps(page).encode(), url=url),
+            Response(json.dumps(dict(page, timeStamp="second")).encode(), url=url),
+            Response(json.dumps(dict(page, numberMatched=1)).encode(), url=url)]
+        first = self.store.fetch(url)
+        second = self.store.fetch(url, refresh=True)
+        self.assertNotEqual(first[1]["sha256"], second[1]["sha256"])
+        self.assertEqual(self.store.stable_observation_source(*second), first)
+        changed = self.store.fetch(url, refresh=True)
+        self.assertEqual(self.store.stable_observation_source(*changed), changed)
+        self.assertEqual(len(self.store._manifest()["revisions"][url]), 3)
 
     def test_corrupt_cache_is_rejected_without_replacement(self):
         self.opener.open.return_value = Response()

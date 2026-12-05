@@ -2,7 +2,7 @@
 
 A Python project for monthly weather outlooks at selected Ontario stations, using ECCC observations and CanSIPS forecasts.
 
-Work in progress. Source audits and individual processing modules are in place. The update pipeline still needs integration testing. There is no dashboard yet.
+Work in progress. The pipeline produces real observation summaries, separate historical-site baselines and uncalibrated CanSIPS diagnostics. Scientific evidence gates remain partial. There is no dashboard yet.
 
 ## Setup
 
@@ -25,13 +25,18 @@ Tests include a small, verified Toronto City observation sample from December 20
 
 Configuration lives in `config/project.json`. Proposed stations are listed in `config/proposed_locations.json`. The initial target is December 2026.
 
-The update command is under development:
+Run a bounded official-source update, or replay an existing local cache:
 
 ```powershell
-.\.venv\Scripts\python.exe -m awf.pipeline --help
+.\.venv\Scripts\python.exe -m awf.pipeline
+.\.venv\Scripts\python.exe -m awf.pipeline --offline --as-of 2026-12-05T00:00:00+00:00
 ```
 
-A fresh clone does not include the full audit cache required by the current pipeline. End-to-end run instructions will follow once integration checks pass. See [STATUS.md](STATUS.md) for remaining work.
+A fresh clone does not include the full audit cache required by this pipeline. Offline replay requires the exact request URLs to have been cached. `outputs/latest.json` points to the JSON and CSV pair; read `outputs/health.json` alongside it for refresh failures and requested-target mismatches. A failed update preserves the previous pair and its original target.
+
+`--as-of` controls the observation date cutoff, with a conservative two-day lag. It does not reconstruct what data were published at that historical instant. Outputs explicitly carry unverified publication availability and diagnostic labels. No forecast skill is claimed. Source response timestamps can change without observations changing; every raw revision is archived, while equivalent observation pages retain original provenance. Refresh checks are logged separately.
+
+See [STATUS.md](STATUS.md) and [pipeline verification evidence](evidence/phase2_pipeline_verification.json) for progress and limitations.
 
 ## Data
 

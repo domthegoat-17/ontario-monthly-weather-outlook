@@ -15,7 +15,7 @@ from urllib.parse import urlencode, urljoin, urlparse
 
 from . import __version__
 from .cansips import decode_ensemble
-from .observations import normalize_features, monthly_summary, climatology
+from .observations import normalize_features, monthly_summary, climatology, UNITS
 from .storage import Store, RetrievalError, CacheMiss, run_lock, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +86,8 @@ def collect_recent(store, station, start, stop, offline):
             raise ValueError("Cyclic observation pagination")
         seen.add(url)
         body, source = get_source(store, url, offline=offline, refresh=not offline)
+        if store is not None:
+            body, source = store.stable_observation_source(body, source)
         page = validate_page(body, station)
         if expected is None:
             expected = page.get("numberMatched")
@@ -142,27 +144,39 @@ def station_history(store, root, station, pages):
 
 def flat_rows(result):
     common = {"schema_version": SCHEMA, "run_id": result["run_id"], "target_month": result["target_month"],
-              "as_of": result["as_of"], "model_version": result["model_version"]}
+              "as_of": result["as_of"], "model_version": result["model_version"],
+              "product_type": result["product_type"],
+              "availability_status": result["availability_status"],
+              "observation_cutoff": result["observation_cutoff"],
+              "reference_period": json.dumps(result["display_reference_period"], sort_keys=True),
+              "limitations": json.dumps(result["limitations"]),
+              "source_catalogue": json.dumps(result["sources"], sort_keys=True)}
     rows = []
     for station in result["locations"]:
         base = dict(common, station_identifier=station["station_identifier"], station_name=station["station_name"])
         for kind in ("observed", "climatology"):
             for variable, values in station[kind].get("variables", {}).items():
                 rows.append(dict(base, product=kind, variable=variable,
-                                 status="baseline" if kind == "climatology" else "observed_unknown_finality",
+                                 status=values["status"],
+                                 units=UNITS[variable],
                                  value=values.get("mean") if kind == "climatology" else values.get("value"),
                                  details=json.dumps(values, sort_keys=True)))
         for product in result["official_products"]:
             point = next((p for p in product["stations"] if p["station_identifier"] == station["station_identifier"]), None)
             if point:
                 rows.append(dict(base, product="raw_model_ensemble", variable=product["variable"], status="baseline",
+                                 units=product["units"],
                                  value=point["mean"], details=json.dumps({"point": point, "units": product["units"],
+                                     "initialization_time": product["initialization_time"],
+                                     "publication_time": product["publication_time"],
+                                     "limitation": product["limitation"],
                                      "source": product["source"], "valid_start": product["valid_start"],
                                      "valid_end": product["valid_end"], "native_grid": product["native_grid"]}, sort_keys=True)))
     for history in result["historical_site_baselines"]:
         for variable, values in history["climatology"].get("variables", {}).items():
             rows.append(dict(common, station_identifier=history["station_identifier"], station_name=history["station_name"],
-                             product="separate_historical_site_climatology", variable=variable, status="baseline",
+                             product="separate_historical_site_climatology", variable=variable, status=values["status"],
+                             units=UNITS[variable],
                              value=values.get("mean"), details=json.dumps(values, sort_keys=True)))
     return rows
 
@@ -224,6 +238,8 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
     errors, sources, locations, historical = [], {}, [], []
     ref = config["display_reference_period"]
     historical_ids = config.get("historical_baseline_station_ids", [])
+    if set(historical_ids) & {s["station_identifier"] for s in stations}:
+        raise ValueError("Historical baseline sites must be separate from current points")
     for sid in dict.fromkeys([s["station_identifier"] for s in stations] + historical_ids):
         records, origin = station_history(store, root, sid, pages)
         for source in origin:
@@ -262,6 +278,9 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
             body, source = get_source(store, url, offline, refresh=not offline)
             sources[source["sha256"]] = source
             product = decode_ensemble(root / source["path"], source, stations, year, month)
+            if (datetime.fromisoformat(product["initialization_time"]).date() != init
+                    or product["lead_months"] != lead):
+                raise ValueError("Decoded initialization or lead differs from configuration")
             products.append(product)
     except (RetrievalError, ValueError, KeyError) as exc:
         errors.append({"source": "cansips", "error": str(exc)})
@@ -278,14 +297,21 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
         return {"run_id": latest["run_id"] if latest else None, "preserved": latest is not None, "health": health}
     result = {"schema_version": SCHEMA, "model_version": __version__, "target_month": first.strftime("%Y-%m"),
               "as_of": stamp.isoformat(), "observation_cutoff": str(through),
+              "display_reference_period": ref,
               "observation_cutoff_note": "Conservative two-day reporting lag; source local dates retained; finality unknown",
-              "product_type": "completed_month_summary" if stamp.date() > last else "in_month_outlook" if stamp.date() >= first else "pre_month_outlook",
+              "product_type": "completed_month_archived_diagnostic" if now.date() > last else "in_month_diagnostic" if stamp.date() >= first else "pre_month_diagnostic",
+              "availability_status": "historical_publication_availability_unverified",
               "locations": locations, "historical_site_baselines": historical, "official_products": products,
               "category_probabilities": {"status": "unavailable", "reason": "Encoded probability interval metadata gate unresolved"},
               "snowfall_outlook": {"status": "unavailable", "reason": "No verified snowfall predictor; historical site baselines retained separately"},
               "sources": list(sources.values()), "source_errors": errors,
               "execution_mode": "offline_cached" if offline else "source_refresh",
-              "source_weighting": {"mode": "logging_only", "weights": None, "interface_version": 1},
+              "source_weighting": {"mode": "logging_only", "weights": None, "interface_version": 1,
+                  "contributions": [{"variable": p["variable"], "source_sha256": p["source"]["sha256"],
+                      "initialization_time": p["initialization_time"], "publication_time": p["publication_time"],
+                      "lead_months": p["lead_months"], "valid_start": p["valid_start"], "valid_end": p["valid_end"],
+                      "model_version": p["model_version"], "quality": "uncalibrated_native_grid",
+                      "blending_status": "disabled_pending_matched_temporal_evaluation"} for p in products]},
               "attribution": "Data Source: Environment and Climate Change Canada",
               "limitations": ["Raw model ensembles are uncalibrated native-grid diagnostics, not locally validated predictions",
                               "Station relocation and observing-day histories remain unverified; no station joins",

@@ -127,8 +127,11 @@ class Store:
         source = dict(source, sha256=digest, bytes=len(body), path=path.relative_to(self.root).as_posix())
         manifest = self._manifest()
         history = manifest["revisions"].setdefault(source["url"], [])
-        if not any(item["sha256"] == digest for item in history):
+        original = next((item for item in history if item["sha256"] == digest), None)
+        if original is None:
             history.append(source.copy())
+        else:
+            source = original.copy()
         manifest["latest"][source["url"]] = source
         write_json(self.manifest_path, manifest)
         return body, source
@@ -191,7 +194,12 @@ class Store:
                         raise RetrievalError("Source returned an empty response")
                 source = {"url": url, "final_url": final_url, "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
                           "http_status": status, "headers": headers}
-                return self._archive(body, source)
+                archived = self._archive(body, source)
+                check_id = hashlib.sha256(url.encode()).hexdigest()
+                write_json(self.root / "logs/refresh_checks" / (check_id + ".json"),
+                           {"url": url, "checked_at_utc": source["retrieved_at_utc"],
+                            "sha256": archived[1]["sha256"], "http_status": status})
+                return archived
             except urllib.error.HTTPError as error:
                 if attempt == 0 and error.code in TRANSIENT_HTTP:
                     error.close()
@@ -208,3 +216,24 @@ class Store:
             except (OSError, ValueError) as error:
                 raise RetrievalError(f"Source request or archive failed for {url}: {error}") from error
         raise RetrievalError(f"Source request failed for {url}")
+
+    def stable_observation_source(self, body, source):
+        """Reuse provenance only when GeoJSON differs solely in response timeStamp.
+
+        All raw revisions stay archived. Measurement, flag, link and schema changes
+        remain substantive; the source returned here describes its own original bytes.
+        """
+        parsed = urllib.parse.urlsplit(source["url"])
+        if parsed.hostname != "api.weather.gc.ca" or parsed.path != "/collections/climate-daily/items":
+            return body, source
+        current = json.loads(body)
+        if current.get("type") != "FeatureCollection":
+            return body, source
+        current.pop("timeStamp", None)
+        for previous in self._manifest()["revisions"].get(source["url"], []):
+            prior_body = self._verified(previous)
+            prior = json.loads(prior_body)
+            prior.pop("timeStamp", None)
+            if prior == current:
+                return prior_body, previous
+        return body, source

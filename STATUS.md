@@ -1,6 +1,6 @@
 ﻿# Project status
 
-Updated 2026-12-02. Phase 2 is partly implemented. Development is paused.
+Updated 2026-12-05. Development resumed at the user's request. The Phase 2 operational checkpoint is implemented; scientific evidence gates remain partial.
 
 ## Completed
 
@@ -10,6 +10,11 @@ Updated 2026-12-02. Phase 2 is partly implemented. Development is paused.
 - Added observation validation, monthly summaries, climatology, ensemble decoding and cached retrieval modules.
 - Added a verified 31-day Toronto City fixture with source metadata and hashes.
 - Saved the incomplete implementation in commit `11a09ba` and pushed it to GitHub.
+- Retrieved December 1-3 observations at all eleven current points and decoded December 2026 temperature and precipitation ensembles, 40 members each.
+- Configured ten historical baseline sites separately from current points. No site joins or transferred anomalies.
+- Added initialization/lead checks, diagnostic availability labels, CSV units/reference periods/limitations, and source-contribution logging.
+- Preserved original provenance for identical bytes and observation pages differing only in response timeStamp. All raw revisions remain archived; refresh checks live in logs.
+- Added integration tests for pagination, duplicate rejection, export repeatability and outage preservation across target changes.
 
 ## Checks
 
@@ -18,18 +23,17 @@ Updated 2026-12-02. Phase 2 is partly implemented. Development is paused.
 git diff --check
 ```
 
-Last test run: 32 passed, 0 failed. One cleanup warning came from a mocked HTTP error. The raw-GRIB test skips when the local archive is absent. Full pipeline verification remains outstanding.
+Last test run: 37 passed, 0 failed. One cleanup warning came from a mocked HTTP error. The raw-GRIB test skips when the local archive is absent. Local real-data replay and outage checks are recorded in `evidence/phase2_pipeline_verification.json`.
+
+Two live refreshes produced the same run ID `e56c07fc9e4949d6e294`. Final cached replay produced `e4c6fadb744ac1e5f760`, with identical CSV/JSON hashes across repeated updates. Same-target and changed-target outage checks preserved the previous files, and 150 CSV rows passed metadata checks. Latest health was restored to `cached` after the simulated outages. The modes have distinct run IDs by design.
 
 ## Remaining Phase 2 work
 
-1. Correct as-of handling. Retrieval dates do not establish historical publication availability. Completed-month products need archived-diagnostic labels.
-2. Check decoded initialization against configuration. Include timestamps and scientific limitations in both CSV and JSON.
-3. Keep source provenance stable when identical bytes are fetched again; log refresh-check times separately.
-4. Configure current points and separate historical baseline sites. Verify pagination, duplicates and failed-update handling.
-5. Run a bounded official refresh, two identical logical updates and an outage test. Confirm the previous result survives, including when the requested target changes.
-6. Finish exports and source-contribution logging, then commit the Phase 2 checkpoint.
+1. Resolve dated station moves and observation-day histories before treating baselines as homogeneous reference series or computing current-site anomalies.
+2. Establish historical publication availability and compatible model versions before retrospective forecast evaluation or candidate training.
+3. Resolve encoded probability interval metadata before publishing official category probabilities.
 
-Inspect the working implementation before editing. Some review fixes landed before the pause; the combined pipeline has not been exercised. No completed Phase 2 output is claimed.
+Successful retrieval and software checks do not clear the Phase 1 scientific gates. The combined pipeline has run, but its products are descriptive baselines and uncalibrated diagnostics. No scientifically validated forecast or completed Phase 3 is claimed.
 
 ## Data restrictions
 

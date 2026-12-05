@@ -108,3 +108,21 @@ git diff --check
 ```
 
 Final hash/length verification covered all 162 successful raw responses. Offline audit assertions checked all 41 station histories and decoded 321 GRIB messages (eight 40-member files plus one probability message). Raw-data retrieval is distinct from station homogeneity, model-version matching and forecast-skill validation. No Phase 2 work ran.
+
+## Phase 2 operational verification, 2026-12-05
+
+The user requested resumed development. The first bounded refresh encountered sandbox socket restrictions (WinError 10013), then succeeded with approved network access. No dependencies were installed.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+.\.venv\Scripts\python.exe -m awf.pipeline --as-of 2026-12-05T00:00:00+00:00
+.\.venv\Scripts\python.exe -m awf.pipeline --as-of 2026-12-05T00:00:00+00:00
+.\.venv\Scripts\python.exe scripts/verify_pipeline.py 2026-12-05T00:00:00+00:00
+git diff --check
+```
+
+The final two live refreshes returned the identical run ID `e56c07fc9e4949d6e294`, with health `ok` and no source errors. Checks began at 16:32:19 and 16:33:10 UTC. Eleven current points each reported three usable temperature and precipitation days through December 3. Both CanSIPS monthly products contain 40 members initialized December 1, valid through January 1, 2027 (exclusive).
+
+Earlier live refreshes revealed changing GeoJSON `timeStamp` fields with otherwise identical pages. The fix archives every response and reuses original provenance only for semantically identical pages after excluding that one response-clock field. Actual weather/flag/schema/link changes remain substantive. Identical binary downloads retain their first retrieval provenance, with refresh-check timestamps logged separately.
+
+The offline verifier runs two identical cached updates, same-target and changed-target outages, then restores cached health. It compares CSV/JSON hashes and checks exported metadata. Results are in `evidence/phase2_pipeline_verification.json`. Offline and live execution modes deliberately have different run IDs. These are software and retrieval checks, not scientific forecast validation. Station histories, historical publication availability, probability interval metadata and exact model-version matching remain unresolved.

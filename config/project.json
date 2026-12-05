@@ -1,9 +1,12 @@
 {
   "schema_version": "0.1.0",
-  "phase": 1,
+  "phase": 2,
   "target_year": 2026,
   "target_month": 12,
-  "forecast_issue_at": "2026-12-01T05:00:00+00:00",
+  "forecast_issue_at": null,
+  "forecast_initialization_month": "2026-12",
+  "minimum_reference_years": 20,
+  "historical_baseline_station_ids": ["6158350", "6105976", "6144475", "6139520", "6139525", "6119500", "6068150", "6085700", "6057592", "6034075"],
   "issue_note": "Requested application as-of time, not a verified CanSIPS publication time.",
   "presentation_timezone": "America/Toronto",
   "display_reference_period": {
