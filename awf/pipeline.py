@@ -205,8 +205,8 @@ def publish(root, result):
     return result
 
 
-def update(root, config, offline=False, as_of=None, simulate_outage=False):
-    now = datetime.now(timezone.utc)
+def resolve_timing(config, as_of, now):
+    """Validate the application timestamp, target month and CanSIPS lead."""
     stamp = datetime.fromisoformat(as_of or config.get("forecast_issue_at") or now.isoformat())
     if stamp.tzinfo is None:
         raise ValueError("Application as-of timestamp must include timezone")
@@ -224,22 +224,33 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
         raise ValueError("Forecast initialization is after application as-of")
     # A conservative two-day lag avoids implying station-specific day boundaries are known.
     through = min(last, stamp.date() - timedelta(days=2))
+    return {"stamp": stamp, "year": year, "month": month, "first": first, "last": last,
+            "init": init, "lead": lead, "through": through}
+
+
+def load_stations(root, config):
+    """Return audited station metadata and the configured current points."""
     metadata = {s["climate_identifier"]: s for s in read_json(root / "evidence/station_metadata.json")}
     selected = read_json(root / config.get("proposed_locations_file", "config/proposed_locations.json"))
-    stations = [dict(s, latitude=metadata[s["station_identifier"]]["latitude"],
-                     longitude=metadata[s["station_identifier"]]["longitude"]) for s in selected]
-    if not stations or len({s["station_identifier"] for s in stations}) != len(stations):
+    if not selected or len({s["station_identifier"] for s in selected}) != len(selected):
         raise ValueError("Location list must be nonempty and unique")
-    for s in stations:
+    for s in selected:
         if s["station_identifier"] not in metadata:
             raise ValueError("Station has no audited metadata")
-    store = Store(root)
+    stations = [dict(s, latitude=metadata[s["station_identifier"]]["latitude"],
+                     longitude=metadata[s["station_identifier"]]["longitude"]) for s in selected]
+    return metadata, stations
+
+
+def station_entries(root, store, config, metadata, stations, timing, offline, simulate_outage, sources, errors):
+    """Build current-point and separate historical-site entries without joins."""
+    first, through, year, month = timing["first"], timing["through"], timing["year"], timing["month"]
     pages = read_json(root / "evidence/station_pages.json")
-    errors, sources, locations, historical = [], {}, [], []
     ref = config["display_reference_period"]
     historical_ids = config.get("historical_baseline_station_ids", [])
     if set(historical_ids) & {s["station_identifier"] for s in stations}:
         raise ValueError("Historical baseline sites must be separate from current points")
+    locations, historical = [], []
     for sid in dict.fromkeys([s["station_identifier"] for s in stations] + historical_ids):
         records, origin = station_history(store, root, sid, pages)
         for source in origin:
@@ -266,6 +277,12 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
             entry["temperature_anomaly"] = {"value": None, "reason": "Station reference and history gates unresolved"}
             entry["remaining_month"] = {"status": "unavailable", "reason": "No validated remaining-period method"}
             locations.append(entry)
+    return locations, historical
+
+
+def official_products(root, store, stations, timing, offline, simulate_outage, sources, errors):
+    """Decode the configured raw CanSIPS ensembles, recording any failure as an error."""
+    init, lead, year, month = timing["init"], timing["lead"], timing["year"], timing["month"]
     products = []
     directory = f"https://dd.weather.gc.ca/today/model_cansips/100km/forecast/{init.year:04}/{init.month:02}/"
     try:
@@ -284,43 +301,66 @@ def update(root, config, offline=False, as_of=None, simulate_outage=False):
             products.append(product)
     except (RetrievalError, ValueError, KeyError) as exc:
         errors.append({"source": "cansips", "error": str(exc)})
+    return products
+
+
+def preserve_previous(root, first, now, errors):
+    """Record a failed update without replacing any published output."""
     latest_path = root / "outputs/latest.json"
     latest = read_json(latest_path) if latest_path.exists() else None
     same_target = latest is not None and latest["target_month"] == first.strftime("%Y-%m")
+    health = {"status": "stale" if same_target else "degraded", "checked_at": now.isoformat(),
+              "last_valid_run": latest["run_id"] if latest else None,
+              "last_valid_target": latest["target_month"] if latest else None,
+              "requested_target": first.strftime("%Y-%m"), "errors": errors,
+              "message": "Failed update was not published. Any previous output retains its original target; read this health file with the output pointer"}
+    write_json(root / "outputs/health.json", health)
+    return {"run_id": latest["run_id"] if latest else None, "preserved": latest is not None, "health": health}
+
+
+def build_result(config, timing, now, offline, locations, historical, products, sources, errors):
+    """Assemble the publishable result. Key content determines the run ID."""
+    first, last, stamp = timing["first"], timing["last"], timing["stamp"]
+    return {"schema_version": SCHEMA, "model_version": __version__, "target_month": first.strftime("%Y-%m"),
+            "as_of": stamp.isoformat(), "observation_cutoff": str(timing["through"]),
+            "display_reference_period": config["display_reference_period"],
+            "observation_cutoff_note": "Conservative two-day reporting lag; source local dates retained; finality unknown",
+            "product_type": "completed_month_archived_diagnostic" if now.date() > last else "in_month_diagnostic" if stamp.date() >= first else "pre_month_diagnostic",
+            "availability_status": "historical_publication_availability_unverified",
+            "locations": locations, "historical_site_baselines": historical, "official_products": products,
+            "category_probabilities": {"status": "unavailable", "reason": "Encoded probability interval metadata gate unresolved"},
+            "snowfall_outlook": {"status": "unavailable", "reason": "No verified snowfall predictor; historical site baselines retained separately"},
+            "sources": list(sources.values()), "source_errors": errors,
+            "execution_mode": "offline_cached" if offline else "source_refresh",
+            "source_weighting": {"mode": "logging_only", "weights": None, "interface_version": 1,
+                "contributions": [{"variable": p["variable"], "source_sha256": p["source"]["sha256"],
+                    "initialization_time": p["initialization_time"], "publication_time": p["publication_time"],
+                    "lead_months": p["lead_months"], "valid_start": p["valid_start"], "valid_end": p["valid_end"],
+                    "model_version": p["model_version"], "quality": "uncalibrated_native_grid",
+                    "blending_status": "disabled_pending_matched_temporal_evaluation"} for p in products]},
+            "attribution": "Data Source: Environment and Climate Change Canada",
+            "limitations": ["Raw model ensembles are uncalibrated native-grid diagnostics, not locally validated predictions",
+                            "Station relocation and observing-day histories remain unverified; no station joins",
+                            "Publication times unknown; retrospective as-of availability is not established",
+                            "Historical climatology is descriptive, not evidence of station homogeneity or forecast skill"]}
+
+
+def update(root, config, offline=False, as_of=None, simulate_outage=False):
+    now = datetime.now(timezone.utc)
+    timing = resolve_timing(config, as_of, now)
+    metadata, stations = load_stations(root, config)
+    store = Store(root)
+    errors, sources = [], {}
+    locations, historical = station_entries(root, store, config, metadata, stations, timing,
+                                            offline, simulate_outage, sources, errors)
+    products = official_products(root, store, stations, timing, offline, simulate_outage, sources, errors)
     if errors:
-        health = {"status": "stale" if same_target else "degraded", "checked_at": now.isoformat(),
-                  "last_valid_run": latest["run_id"] if latest else None,
-                  "last_valid_target": latest["target_month"] if latest else None,
-                  "requested_target": first.strftime("%Y-%m"), "errors": errors,
-                  "message": "Failed update was not published. Any previous output retains its original target; read this health file with the output pointer"}
-        write_json(root / "outputs/health.json", health)
-        return {"run_id": latest["run_id"] if latest else None, "preserved": latest is not None, "health": health}
-    result = {"schema_version": SCHEMA, "model_version": __version__, "target_month": first.strftime("%Y-%m"),
-              "as_of": stamp.isoformat(), "observation_cutoff": str(through),
-              "display_reference_period": ref,
-              "observation_cutoff_note": "Conservative two-day reporting lag; source local dates retained; finality unknown",
-              "product_type": "completed_month_archived_diagnostic" if now.date() > last else "in_month_diagnostic" if stamp.date() >= first else "pre_month_diagnostic",
-              "availability_status": "historical_publication_availability_unverified",
-              "locations": locations, "historical_site_baselines": historical, "official_products": products,
-              "category_probabilities": {"status": "unavailable", "reason": "Encoded probability interval metadata gate unresolved"},
-              "snowfall_outlook": {"status": "unavailable", "reason": "No verified snowfall predictor; historical site baselines retained separately"},
-              "sources": list(sources.values()), "source_errors": errors,
-              "execution_mode": "offline_cached" if offline else "source_refresh",
-              "source_weighting": {"mode": "logging_only", "weights": None, "interface_version": 1,
-                  "contributions": [{"variable": p["variable"], "source_sha256": p["source"]["sha256"],
-                      "initialization_time": p["initialization_time"], "publication_time": p["publication_time"],
-                      "lead_months": p["lead_months"], "valid_start": p["valid_start"], "valid_end": p["valid_end"],
-                      "model_version": p["model_version"], "quality": "uncalibrated_native_grid",
-                      "blending_status": "disabled_pending_matched_temporal_evaluation"} for p in products]},
-              "attribution": "Data Source: Environment and Climate Change Canada",
-              "limitations": ["Raw model ensembles are uncalibrated native-grid diagnostics, not locally validated predictions",
-                              "Station relocation and observing-day histories remain unverified; no station joins",
-                              "Publication times unknown; retrospective as-of availability is not established",
-                              "Historical climatology is descriptive, not evidence of station homogeneity or forecast skill"]}
+        return preserve_previous(root, timing["first"], now, errors)
+    result = build_result(config, timing, now, offline, locations, historical, products, sources, errors)
     published = publish(root, result)
-    health = {"status": "degraded" if errors else "cached" if offline else "ok", "checked_at": now.isoformat(),
-              "last_valid_run": published["run_id"] if products and not errors else None,
-              "errors": errors, "requested_target": first.strftime("%Y-%m")}
+    health = {"status": "cached" if offline else "ok", "checked_at": now.isoformat(),
+              "last_valid_run": published["run_id"] if products else None,
+              "errors": errors, "requested_target": timing["first"].strftime("%Y-%m")}
     write_json(root / "outputs/health.json", health)
     return {"run_id": published["run_id"], "preserved": False, "health": health}
 
