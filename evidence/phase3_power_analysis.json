@@ -1,0 +1,143 @@
+{
+  "assumptions": {
+    "effective_sample": "target months x station factor N/(1+(N-1)rho) x (1-phi)/(1+phi), rho measured mean inter-station anomaly correlation, phi measured lag-1 autocorrelation",
+    "rolling_origin": "Specification requires at least 15 prior eligible years before a held-out year",
+    "skill_basis": "Assumed, not measured: published winter monthly temperature skill over mid-latitude continental interiors is commonly quoted near 0.2-0.4; precipitation lower. No hindcast skill was measured here",
+    "test": "Fisher z, two-sided alpha 0.05, power 0.80",
+    "true_skill_correlations_considered": [
+      0.2,
+      0.3,
+      0.4
+    ]
+  },
+  "decision": {
+    "adequacy_rule": "Held-out temperature design must detect a true correlation of 0.3 at 80 percent power, after the specification's 15-year rolling-origin burn-in",
+    "candidate_investigation": "not_run",
+    "power_adequate_for_candidate": false,
+    "promotion": "not_promoted; baseline preserved",
+    "reasons": [
+      "December only: the best station has 16 paired Decembers, so the 15-year burn-in leaves 1 held-out year ([2020]); no test is possible",
+      "All initialization months pooled: held-out years [2015, 2016, 2017, 2018, 2019, 2020] give 71 target months and 38.9 effective cases; minimum detectable temperature correlation 0.44, above the assumed 0.2-0.4 skill",
+      "Hindcast GRIB files, the only training data for a correction, were not approved for download, so no correction could be fitted in any case",
+      "The 28-month operational v3 tier is verification only and cannot support rolling-origin training"
+    ],
+    "verification_tier_power": "Pooled hindcast verification without training would use 234 target months (127.3 effective cases) and detect temperature correlation 0.25; this is adequate for a weak-claim hindcast skill statement",
+    "what_would_change_it": "Approval to download lead-0 hindcasts for all initialization months 2000-2020 (about 500 files, 1.9 GB) would allow measured pooled hindcast skill. It would not make the candidate's held-out test adequately powered for temperature"
+  },
+  "hindcast_inventory_months_with_temperature_and_precipitation": 372,
+  "variables": {
+    "precipitation": {
+      "designs": {
+        "hindcast_all_months_pooled__candidate_held_out_after_rolling_origin": {
+          "ci_half_width_at_r_0_3": 0.15103054828656484,
+          "effective_independent_cases": 140.6,
+          "held_out_years": [
+            2016,
+            2017,
+            2018,
+            2019,
+            2020
+          ],
+          "mean_stations_per_month": 6.47,
+          "minimum_detectable_correlation": 0.23440771271250144,
+          "target_months": 60
+        },
+        "hindcast_all_months_pooled__verification_all_paired": {
+          "ci_half_width_at_r_0_3": 0.08256648078633522,
+          "effective_independent_cases": 467.8,
+          "held_out_years": null,
+          "mean_stations_per_month": 4.86,
+          "minimum_detectable_correlation": 0.12922772769929436,
+          "target_months": 222
+        },
+        "hindcast_december_only__candidate_held_out_after_rolling_origin": {
+          "ci_half_width_at_r_0_3": 0.999992814386627,
+          "effective_independent_cases": 3.1,
+          "held_out_years": [
+            2020
+          ],
+          "mean_stations_per_month": 10.0,
+          "minimum_detectable_correlation": 0.9999999745028719,
+          "target_months": 1
+        },
+        "hindcast_december_only__verification_all_paired": {
+          "ci_half_width_at_r_0_3": 0.25973835118702215,
+          "effective_independent_cases": 48.3,
+          "held_out_years": null,
+          "mean_stations_per_month": 5.16,
+          "minimum_detectable_correlation": 0.39392513741038354,
+          "target_months": 19
+        },
+        "operational_v3_retrospective_tier": {
+          "ci_half_width_at_r_0_3": 0.20575414165109296,
+          "effective_independent_cases": 76.3,
+          "minimum_detectable_correlation": 0.31611430097885834,
+          "note": "Verification only; far too short for rolling-origin training",
+          "target_months": 28
+        }
+      },
+      "lag1_month_autocorrelation": 0.09813157155735078,
+      "mean_inter_station_anomaly_correlation_all_months": 0.2317090723320866,
+      "mean_inter_station_anomaly_correlation_december": 0.24788936382753415,
+      "station_pairs_all_months": 55,
+      "station_pairs_december": 14
+    },
+    "temperature": {
+      "designs": {
+        "hindcast_all_months_pooled__candidate_held_out_after_rolling_origin": {
+          "ci_half_width_at_r_0_3": 0.29021542543473305,
+          "effective_independent_cases": 38.9,
+          "held_out_years": [
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020
+          ],
+          "mean_stations_per_month": 6.69,
+          "minimum_detectable_correlation": 0.43640271229504135,
+          "target_months": 71
+        },
+        "hindcast_all_months_pooled__verification_all_paired": {
+          "ci_half_width_at_r_0_3": 0.15878397525408794,
+          "effective_independent_cases": 127.3,
+          "held_out_years": null,
+          "mean_stations_per_month": 5.38,
+          "minimum_detectable_correlation": 0.24613239062808043,
+          "target_months": 234
+        },
+        "hindcast_december_only__candidate_held_out_after_rolling_origin": {
+          "ci_half_width_at_r_0_3": null,
+          "effective_independent_cases": 1.1,
+          "held_out_years": [
+            2020
+          ],
+          "mean_stations_per_month": 10.0,
+          "minimum_detectable_correlation": null,
+          "target_months": 1
+        },
+        "hindcast_december_only__verification_all_paired": {
+          "ci_half_width_at_r_0_3": 0.38776066996238756,
+          "effective_independent_cases": 22.2,
+          "held_out_years": null,
+          "mean_stations_per_month": 5.3,
+          "minimum_detectable_correlation": 0.5641051187525844,
+          "target_months": 20
+        },
+        "operational_v3_retrospective_tier": {
+          "ci_half_width_at_r_0_3": 0.46936694353628405,
+          "effective_independent_cases": 15.5,
+          "minimum_detectable_correlation": 0.6600028549430521,
+          "note": "Verification only; far too short for rolling-origin training",
+          "target_months": 28
+        }
+      },
+      "lag1_month_autocorrelation": 0.35433190127689307,
+      "mean_inter_station_anomaly_correlation_all_months": 0.8481264005047502,
+      "mean_inter_station_anomaly_correlation_december": 0.8762406202262175,
+      "station_pairs_all_months": 55,
+      "station_pairs_december": 13
+    }
+  }
+}

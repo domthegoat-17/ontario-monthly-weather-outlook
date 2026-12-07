@@ -1,27 +1,51 @@
 {
   "schema_version": "0.1.0",
-  "phase": 2,
+  "phase": 3,
   "target_year": 2026,
   "target_month": 12,
   "forecast_issue_at": null,
   "forecast_initialization_month": "2026-12",
-  "minimum_reference_years": 20,
-  "historical_baseline_station_ids": ["6158350", "6105976", "6144475", "6139520", "6139525", "6119500", "6068150", "6085700", "6057592", "6034075"],
+  "historical_baseline_station_ids": [
+    "6158350",
+    "6105976",
+    "6144475",
+    "6139520",
+    "6139525",
+    "6119500",
+    "6068150",
+    "6085700",
+    "6057592",
+    "6034075"
+  ],
   "issue_note": "Requested application as-of time, not a verified CanSIPS publication time.",
   "presentation_timezone": "America/Toronto",
-  "display_reference_period": {
-    "start_year": 1991,
-    "end_year": 2020
+  "reference_periods": {
+    "decision": "User-approved 2026-12-07: separate periods per track, minimum 20 years, no missing days. Recorded in docs/PHASE3_VERIFICATION_SCOPE.md.",
+    "current_points": {
+      "start_year": 1996,
+      "end_year": 2025,
+      "minimum_reference_years": 20,
+      "missing_day_tolerance": 0,
+      "justification": "All eleven current points begin daily records between 2000 and 2018, so 1991-2020 yields no eligible station. 1996-2025 is the most recent 30-year window of complete Decembers, spans every current point record start, and keeps ten years of slack above the 20-year minimum. Measured outcome with the pipeline's own completeness rule: December mean temperature at Thunder Bay CS only (20 complete years); every other current-point variable is unavailable and reports its measured count."
+    },
+    "historical_sites": {
+      "start_year": 1991,
+      "end_year": 2020,
+      "minimum_reference_years": 20,
+      "missing_day_tolerance": 0,
+      "justification": "Historical sites were largely decommissioned after 2000; 1991-2020 is the period they cover (8 of 10 for temperature, 10 of 10 for precipitation and snowfall). They remain descriptive baselines, never transferred to current points."
+    }
   },
   "audit_start_year": 1991,
   "audit_end_year": 2026,
-  "reference_status": "proposed_pending_station_coverage",
+  "reference_status": "per_track_periods_user_approved_2026-12-07",
   "locations_file": "config/location_candidates.json",
   "selected_locations": [],
-  "snowfall_scope": "retained_pending_coverage_audit",
+  "snowfall_scope": "retained_as_measured_unavailability_panel_user_approved_2026-12-07",
   "candidate_model": {
     "enabled": false,
-    "reason": "Historical numerical predictors obtained; exact model/member version mapping and station-segment reconciliation remain conditional."
+    "promotion": "not_promoted",
+    "reason": "Phase 3 power analysis (evidence/phase3_power_analysis.json): held-out temperature design cannot detect correlation 0.3 after the 15-year rolling origin, and hindcast training files were not approved. Baseline preserved."
   },
   "network": {
     "timeout_seconds": 20,

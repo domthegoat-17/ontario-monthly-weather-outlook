@@ -44,7 +44,8 @@ def main():
         for row in rows:
             assert row["run_id"] == result["run_id"]
             assert row["availability_status"] == result["availability_status"]
-            assert json.loads(row["reference_period"]) == result["display_reference_period"]
+            track = "historical_sites" if row["product"] == "separate_historical_site_climatology" else "current_points"
+            assert json.loads(row["reference_period"]) == result["reference_periods"][track]
             assert row["units"]
             if row["product"] == "raw_model_ensemble":
                 details = json.loads(row["details"])
@@ -55,6 +56,11 @@ def main():
                   "changed_target_outage_preserved": True, "current_points": len(result["locations"]),
                   "csv_rows_checked": len(rows),
                   "separate_historical_sites": len(result["historical_site_baselines"]),
+                  "reference_periods": {k: [v["start_year"], v["end_year"]] for k, v in result["reference_periods"].items()
+                                        if isinstance(v, dict)},
+                  "current_point_climatology_baselines": sorted(
+                      f'{loc["station_identifier"]}:{var}' for loc in result["locations"]
+                      for var, item in loc["climatology"]["variables"].items() if item["status"] == "baseline"),
                   "products": [{k: p[k] for k in ("variable", "initialization_time", "valid_start", "valid_end", "actual_member_count")}
                                for p in result["official_products"]],
                   "limitations": result["limitations"]}

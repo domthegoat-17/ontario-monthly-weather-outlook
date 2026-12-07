@@ -126,3 +126,20 @@ The final two live refreshes returned the identical run ID `e56c07fc9e4949d6e294
 Earlier live refreshes revealed changing GeoJSON `timeStamp` fields with otherwise identical pages. The fix archives every response and reuses original provenance only for semantically identical pages after excluding that one response-clock field. Actual weather/flag/schema/link changes remain substantive. Identical binary downloads retain their first retrieval provenance, with refresh-check timestamps logged separately.
 
 The offline verifier runs two identical cached updates, same-target and changed-target outages, then restores cached health. It compares CSV/JSON hashes and checks exported metadata. Results are in `evidence/phase2_pipeline_verification.json`. Offline and live execution modes deliberately have different run IDs. These are software and retrieval checks, not scientific forecast validation. Station histories, historical publication availability, probability interval metadata and exact model-version matching remain unresolved.
+
+## Phase 3 verification session, 2026-12-07
+
+User-approved network scope: CanSIPS directory listings for all initialization months, plus lead-0 temperature and precipitation files for operational initializations 2024-07 to 2026-11. No hindcast GRIB and no live station-history bootstrap were fetched.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/analyze_reference_feasibility.py
+.\.venv\Scripts\python.exe -m awf.pipeline --offline --as-of 2026-12-05T00:00:00+00:00
+.\.venv\Scripts\python.exe scripts/expand_cansips_inventory.py
+.\.venv\Scripts\python.exe -m awf.verify
+.\.venv\Scripts\python.exe scripts/power_analysis.py
+.\.venv\Scripts\python.exe scripts/verify_pipeline.py 2026-12-05T00:00:00+00:00
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+git diff --check
+```
+
+The refactored pipeline reproduced run `e4c6fadb744ac1e5f760` byte for byte before any behaviour change. The inventory script listed 413 month directories with no failures and downloaded 58 operational files. Verification and power outputs were byte-identical across repeated runs.

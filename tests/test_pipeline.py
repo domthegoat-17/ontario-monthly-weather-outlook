@@ -30,7 +30,8 @@ class PipelineTests(unittest.TestCase):
         write_json(self.root / "evidence/station_pages.json", {})
         self.config = {"target_year": 2020, "target_month": 12,
                        "forecast_initialization_month": "2020-12",
-                       "display_reference_period": {"start_year": 1991, "end_year": 2020}}
+                       "reference_periods": {track: {"start_year": 1991, "end_year": 2020, "minimum_reference_years": 20,
+                                                     "justification": "test"} for track in ("current_points", "historical_sites")}}
         records = normalize_features(self.features, self.source)
         history = patch("awf.pipeline.station_history", return_value=(records, [self.source]))
         history.start()

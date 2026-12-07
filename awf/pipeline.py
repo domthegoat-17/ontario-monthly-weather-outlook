@@ -19,7 +19,7 @@ from .observations import normalize_features, monthly_summary, climatology, UNIT
 from .storage import Store, RetrievalError, CacheMiss, run_lock, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = "1.0.0"
+SCHEMA = "2.0.0"
 FIELDS = ["CLIMATE_IDENTIFIER", "STATION_NAME", "LOCAL_DATE"] + [
     field for name in ("MEAN_TEMPERATURE", "TOTAL_PRECIPITATION", "TOTAL_SNOW", "SNOW_ON_GROUND")
     for field in (name, name + "_FLAG")]
@@ -126,10 +126,28 @@ def merge_records(records, updates):
     return [merged[k] for k in sorted(merged)]
 
 
-def station_history(store, root, station, pages):
+def history_page(store, url, bootstrap=False):
+    """Return audited history bytes, else previously bootstrapped bytes, else fetch if allowed.
+
+    Audit bytes keep their original retrieval provenance. Bootstrapped pages are new
+    retrievals of the same audited URLs, so their provenance says so and their
+    content may differ from the audit where the source has revised observations.
+    """
+    if store.has_audit(url):
+        # A present but corrupt audit object fails loudly; it is never silently replaced.
+        return store.import_audit(url)
+    try:
+        return store.fetch(url, offline=True)
+    except CacheMiss:
+        if not bootstrap:
+            raise RetrievalError(f"No audit or bootstrapped history page for {url}; run once with --bootstrap") from None
+    return store.fetch(url)
+
+
+def station_history(store, root, station, pages, bootstrap=False):
     records, sources, count = [], [], 0
     for entry in pages[station]["pages"]:
-        body, source = store.import_audit(entry["url"])
+        body, source = history_page(store, entry["url"], bootstrap)
         page = validate_page(body, station)
         count += len(page["features"])
         records.extend(normalize_features(page["features"], source))
@@ -148,12 +166,12 @@ def flat_rows(result):
               "product_type": result["product_type"],
               "availability_status": result["availability_status"],
               "observation_cutoff": result["observation_cutoff"],
-              "reference_period": json.dumps(result["display_reference_period"], sort_keys=True),
               "limitations": json.dumps(result["limitations"]),
               "source_catalogue": json.dumps(result["sources"], sort_keys=True)}
     rows = []
     for station in result["locations"]:
-        base = dict(common, station_identifier=station["station_identifier"], station_name=station["station_name"])
+        base = dict(common, station_identifier=station["station_identifier"], station_name=station["station_name"],
+                    reference_period=json.dumps(result["reference_periods"]["current_points"], sort_keys=True))
         for kind in ("observed", "climatology"):
             for variable, values in station[kind].get("variables", {}).items():
                 rows.append(dict(base, product=kind, variable=variable,
@@ -161,6 +179,10 @@ def flat_rows(result):
                                  units=UNITS[variable],
                                  value=values.get("mean") if kind == "climatology" else values.get("value"),
                                  details=json.dumps(values, sort_keys=True)))
+        snow = station.get("snowfall")
+        if snow:
+            rows.append(dict(base, product="snowfall_panel", variable="TOTAL_SNOW", status=snow["status"],
+                             units=UNITS["TOTAL_SNOW"], value=None, details=json.dumps(snow, sort_keys=True)))
         for product in result["official_products"]:
             point = next((p for p in product["stations"] if p["station_identifier"] == station["station_identifier"]), None)
             if point:
@@ -175,6 +197,7 @@ def flat_rows(result):
     for history in result["historical_site_baselines"]:
         for variable, values in history["climatology"].get("variables", {}).items():
             rows.append(dict(common, station_identifier=history["station_identifier"], station_name=history["station_name"],
+                             reference_period=json.dumps(result["reference_periods"]["historical_sites"], sort_keys=True),
                              product="separate_historical_site_climatology", variable=variable, status=values["status"],
                              units=UNITS[variable],
                              value=values.get("mean"), details=json.dumps(values, sort_keys=True)))
@@ -228,6 +251,48 @@ def resolve_timing(config, as_of, now):
             "init": init, "lead": lead, "through": through}
 
 
+TRACKS = ("current_points", "historical_sites")
+
+
+def reference_periods(config):
+    """Validate one declared reference period per track.
+
+    A window no longer than its minimum year count would demand flawless years,
+    so every window must exceed its minimum. Missing-day tolerance is fixed at 0.
+    """
+    periods = config.get("reference_periods")
+    if not isinstance(periods, dict) or not set(TRACKS) <= set(periods):
+        raise ValueError("Config must declare reference_periods for current_points and historical_sites")
+    for track in TRACKS:
+        period = periods[track]
+        start, end, minimum = int(period["start_year"]), int(period["end_year"]), int(period["minimum_reference_years"])
+        if minimum < 1 or end - start + 1 <= minimum:
+            raise ValueError(f"{track} reference window must be longer than its minimum year count")
+        if period.get("missing_day_tolerance", 0) != 0:
+            raise ValueError("Only complete calendar months are supported as reference months")
+        if not str(period.get("justification", "")).strip():
+            raise ValueError(f"{track} reference period requires a written justification")
+    return periods
+
+
+def snowfall_panel(climate, records, sid):
+    """Report measured current-point snowfall unavailability; never infer amounts."""
+    snow = climate["variables"]["TOTAL_SNOW"]
+    usable_days = sum(1 for r in records if str(r["station_identifier"]) == sid
+                      and r["variable"] == "TOTAL_SNOW" and r["value"] is not None)
+    if snow["status"] == "baseline":
+        return {"status": "historical_baseline_only", "reason": "Descriptive station climatology; no snowfall predictor",
+                "complete_reference_months": snow["n"], "minimum_years": snow["minimum_years"]}
+    cause = ("No usable TOTAL_SNOW day in the audited record. Likely an automated station without a human "
+             "snowfall observer; instrumentation is not recorded in station metadata, so this cause is inferred, "
+             "not verified" if usable_days == 0 else
+             "TOTAL_SNOW is reported but too few complete reference months exist")
+    return {"status": "unavailable", "reason": snow["unavailable_reason"], "cause": cause,
+            "complete_reference_months": snow["n"], "minimum_years": snow["minimum_years"],
+            "usable_total_snow_days_in_record": usable_days,
+            "conversion_from_precipitation": "not used"}
+
+
 def load_stations(root, config):
     """Return audited station metadata and the configured current points."""
     metadata = {s["climate_identifier"]: s for s in read_json(root / "evidence/station_metadata.json")}
@@ -242,17 +307,18 @@ def load_stations(root, config):
     return metadata, stations
 
 
-def station_entries(root, store, config, metadata, stations, timing, offline, simulate_outage, sources, errors):
+def station_entries(root, store, config, metadata, stations, timing, offline, simulate_outage, sources, errors,
+                    bootstrap=False):
     """Build current-point and separate historical-site entries without joins."""
     first, through, year, month = timing["first"], timing["through"], timing["year"], timing["month"]
     pages = read_json(root / "evidence/station_pages.json")
-    ref = config["display_reference_period"]
+    periods = reference_periods(config)
     historical_ids = config.get("historical_baseline_station_ids", [])
     if set(historical_ids) & {s["station_identifier"] for s in stations}:
         raise ValueError("Historical baseline sites must be separate from current points")
     locations, historical = [], []
     for sid in dict.fromkeys([s["station_identifier"] for s in stations] + historical_ids):
-        records, origin = station_history(store, root, sid, pages)
+        records, origin = station_history(store, root, sid, pages, bootstrap=bootstrap and not offline)
         for source in origin:
             sources[source["sha256"]] = source
         if sid not in historical_ids and through >= first:
@@ -266,7 +332,8 @@ def station_entries(root, store, config, metadata, stations, timing, offline, si
             except (RetrievalError, ValueError, KeyError) as exc:
                 errors.append({"source": "observations", "station_identifier": sid, "error": str(exc)})
         write_json(root / "data/normalized" / f"{sid}.json", {"transformation_version": __version__, "records": records})
-        climate = climatology(records, sid, month, ref["start_year"], ref["end_year"], config.get("minimum_reference_years", 20))
+        ref = periods["historical_sites" if sid in historical_ids else "current_points"]
+        climate = climatology(records, sid, month, ref["start_year"], ref["end_year"], ref["minimum_reference_years"])
         entry = {"station_identifier": sid, "station_name": metadata[sid]["name"],
                  "station_metadata": metadata[sid], "climatology": climate}
         if sid in historical_ids:
@@ -274,6 +341,7 @@ def station_entries(root, store, config, metadata, stations, timing, offline, si
             historical.append(entry)
         else:
             entry["observed"] = monthly_summary(records, sid, year, month, as_of=through)
+            entry["snowfall"] = snowfall_panel(climate, records, sid)
             entry["temperature_anomaly"] = {"value": None, "reason": "Station reference and history gates unresolved"}
             entry["remaining_month"] = {"status": "unavailable", "reason": "No validated remaining-period method"}
             locations.append(entry)
@@ -323,13 +391,13 @@ def build_result(config, timing, now, offline, locations, historical, products, 
     first, last, stamp = timing["first"], timing["last"], timing["stamp"]
     return {"schema_version": SCHEMA, "model_version": __version__, "target_month": first.strftime("%Y-%m"),
             "as_of": stamp.isoformat(), "observation_cutoff": str(timing["through"]),
-            "display_reference_period": config["display_reference_period"],
+            "reference_periods": reference_periods(config),
             "observation_cutoff_note": "Conservative two-day reporting lag; source local dates retained; finality unknown",
             "product_type": "completed_month_archived_diagnostic" if now.date() > last else "in_month_diagnostic" if stamp.date() >= first else "pre_month_diagnostic",
             "availability_status": "historical_publication_availability_unverified",
             "locations": locations, "historical_site_baselines": historical, "official_products": products,
             "category_probabilities": {"status": "unavailable", "reason": "Encoded probability interval metadata gate unresolved"},
-            "snowfall_outlook": {"status": "unavailable", "reason": "No verified snowfall predictor; historical site baselines retained separately"},
+            "snowfall_outlook": {"status": "unavailable", "reason": "No verified snowfall predictor; per-point measured unavailability is in each location's snowfall panel; historical site baselines retained separately"},
             "sources": list(sources.values()), "source_errors": errors,
             "execution_mode": "offline_cached" if offline else "source_refresh",
             "source_weighting": {"mode": "logging_only", "weights": None, "interface_version": 1,
@@ -345,14 +413,14 @@ def build_result(config, timing, now, offline, locations, historical, products, 
                             "Historical climatology is descriptive, not evidence of station homogeneity or forecast skill"]}
 
 
-def update(root, config, offline=False, as_of=None, simulate_outage=False):
+def update(root, config, offline=False, as_of=None, simulate_outage=False, bootstrap=False):
     now = datetime.now(timezone.utc)
     timing = resolve_timing(config, as_of, now)
     metadata, stations = load_stations(root, config)
     store = Store(root)
     errors, sources = [], {}
     locations, historical = station_entries(root, store, config, metadata, stations, timing,
-                                            offline, simulate_outage, sources, errors)
+                                            offline, simulate_outage, sources, errors, bootstrap)
     products = official_products(root, store, stations, timing, offline, simulate_outage, sources, errors)
     if errors:
         return preserve_previous(root, timing["first"], now, errors)
@@ -371,10 +439,13 @@ def main():
     parser.add_argument("--offline", action="store_true", help="Use verified local archives only")
     parser.add_argument("--as-of", help="Application timestamp with UTC offset, not source publication time")
     parser.add_argument("--simulate-outage", action="store_true")
+    parser.add_argument("--bootstrap", action="store_true",
+                        help="Fetch audited station history pages missing from a fresh clone (network)")
     args = parser.parse_args()
     try:
         with run_lock(ROOT / "data/update.lock"):
-            result = update(ROOT, read_json(ROOT / args.config), args.offline, args.as_of, args.simulate_outage)
+            result = update(ROOT, read_json(ROOT / args.config), args.offline, args.as_of, args.simulate_outage,
+                            args.bootstrap)
         print(json.dumps(result, indent=2))
         return 2 if result["health"]["status"] in ("stale", "degraded") else 0
     except (OSError, ValueError, KeyError, RetrievalError) as exc:

@@ -1,0 +1,2127 @@
+{
+  "completeness_note": "Tolerance is the number of missing calendar days allowed within a month. Tolerance 0 is the current project rule. Relaxed tolerances are diagnostic only and do not by themselves establish homogeneity or WMO compliance.",
+  "current_points": {
+    "december_first_usable_year": {
+      "6034073": {
+        "MEAN_TEMPERATURE": 2008,
+        "SNOW_ON_GROUND": 2008,
+        "TOTAL_PRECIPITATION": 2008,
+        "TOTAL_SNOW": null
+      },
+      "6048268": {
+        "MEAN_TEMPERATURE": 2003,
+        "SNOW_ON_GROUND": 2003,
+        "TOTAL_PRECIPITATION": 2003,
+        "TOTAL_SNOW": null
+      },
+      "6057591": {
+        "MEAN_TEMPERATURE": 2013,
+        "SNOW_ON_GROUND": 2013,
+        "TOTAL_PRECIPITATION": 2014,
+        "TOTAL_SNOW": 2014
+      },
+      "6068145": {
+        "MEAN_TEMPERATURE": 2011,
+        "SNOW_ON_GROUND": 2011,
+        "TOTAL_PRECIPITATION": 2011,
+        "TOTAL_SNOW": null
+      },
+      "6078282": {
+        "MEAN_TEMPERATURE": 2009,
+        "SNOW_ON_GROUND": 2009,
+        "TOTAL_PRECIPITATION": 2009,
+        "TOTAL_SNOW": null
+      },
+      "6085695": {
+        "MEAN_TEMPERATURE": 2018,
+        "SNOW_ON_GROUND": 2018,
+        "TOTAL_PRECIPITATION": 2018,
+        "TOTAL_SNOW": null
+      },
+      "6105978": {
+        "MEAN_TEMPERATURE": 2000,
+        "SNOW_ON_GROUND": 2004,
+        "TOTAL_PRECIPITATION": 2003,
+        "TOTAL_SNOW": null
+      },
+      "6117700": {
+        "MEAN_TEMPERATURE": 2003,
+        "SNOW_ON_GROUND": 2003,
+        "TOTAL_PRECIPITATION": 2003,
+        "TOTAL_SNOW": null
+      },
+      "6139530": {
+        "MEAN_TEMPERATURE": 2018,
+        "SNOW_ON_GROUND": null,
+        "TOTAL_PRECIPITATION": 2018,
+        "TOTAL_SNOW": null
+      },
+      "6144478": {
+        "MEAN_TEMPERATURE": 2002,
+        "SNOW_ON_GROUND": 2002,
+        "TOTAL_PRECIPITATION": 2002,
+        "TOTAL_SNOW": 2002
+      },
+      "6158355": {
+        "MEAN_TEMPERATURE": 2002,
+        "SNOW_ON_GROUND": 2003,
+        "TOTAL_PRECIPITATION": 2002,
+        "TOTAL_SNOW": null
+      }
+    },
+    "label": "proposed current observation points",
+    "periods": {
+      "1991-2020": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 9,
+            "6048268": 15,
+            "6057591": 6,
+            "6068145": 6,
+            "6078282": 7,
+            "6085695": 2,
+            "6105978": 16,
+            "6117700": 14,
+            "6139530": 3,
+            "6144478": 16,
+            "6158355": 12
+          },
+          "median_eligible_years": 9,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 17,
+            "6057591": 8,
+            "6068145": 9,
+            "6078282": 12,
+            "6085695": 3,
+            "6105978": 20,
+            "6117700": 15,
+            "6139530": 3,
+            "6144478": 18,
+            "6158355": 17
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [
+            "6105978"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 17,
+            "6057591": 8,
+            "6068145": 9,
+            "6078282": 12,
+            "6085695": 3,
+            "6105978": 20,
+            "6117700": 15,
+            "6139530": 3,
+            "6144478": 19,
+            "6158355": 19
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [
+            "6105978"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 8,
+            "6048268": 10,
+            "6057591": 4,
+            "6068145": 4,
+            "6078282": 9,
+            "6085695": 2,
+            "6105978": 7,
+            "6117700": 3,
+            "6139530": 0,
+            "6144478": 4,
+            "6158355": 3
+          },
+          "median_eligible_years": 4,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 11,
+            "6048268": 14,
+            "6057591": 4,
+            "6068145": 6,
+            "6078282": 11,
+            "6085695": 3,
+            "6105978": 7,
+            "6117700": 7,
+            "6139530": 0,
+            "6144478": 6,
+            "6158355": 3
+          },
+          "median_eligible_years": 6,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 14,
+            "6057591": 5,
+            "6068145": 7,
+            "6078282": 11,
+            "6085695": 3,
+            "6105978": 10,
+            "6117700": 9,
+            "6139530": 0,
+            "6144478": 7,
+            "6158355": 4
+          },
+          "median_eligible_years": 7,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 8,
+            "6048268": 12,
+            "6057591": 6,
+            "6068145": 7,
+            "6078282": 7,
+            "6085695": 2,
+            "6105978": 15,
+            "6117700": 13,
+            "6139530": 3,
+            "6144478": 16,
+            "6158355": 11
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 11,
+            "6048268": 15,
+            "6057591": 7,
+            "6068145": 8,
+            "6078282": 10,
+            "6085695": 3,
+            "6105978": 16,
+            "6117700": 13,
+            "6139530": 3,
+            "6144478": 17,
+            "6158355": 17
+          },
+          "median_eligible_years": 11,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 17,
+            "6057591": 8,
+            "6068145": 9,
+            "6078282": 12,
+            "6085695": 3,
+            "6105978": 18,
+            "6117700": 14,
+            "6139530": 3,
+            "6144478": 19,
+            "6158355": 19
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 5,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 6,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 7,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        }
+      },
+      "1996-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 13,
+            "6048268": 20,
+            "6057591": 11,
+            "6068145": 10,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 19,
+            "6117700": 17,
+            "6139530": 8,
+            "6144478": 19,
+            "6158355": 17
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6048268"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 24,
+            "6117700": 19,
+            "6139530": 8,
+            "6144478": 21,
+            "6158355": 22
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 24,
+            "6117700": 19,
+            "6139530": 8,
+            "6144478": 23,
+            "6158355": 24
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 11,
+            "6048268": 13,
+            "6057591": 8,
+            "6068145": 6,
+            "6078282": 13,
+            "6085695": 3,
+            "6105978": 7,
+            "6117700": 4,
+            "6139530": 0,
+            "6144478": 4,
+            "6158355": 4
+          },
+          "median_eligible_years": 6,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 14,
+            "6048268": 18,
+            "6057591": 8,
+            "6068145": 8,
+            "6078282": 15,
+            "6085695": 5,
+            "6105978": 7,
+            "6117700": 8,
+            "6139530": 0,
+            "6144478": 6,
+            "6158355": 4
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 18,
+            "6057591": 9,
+            "6068145": 9,
+            "6078282": 15,
+            "6085695": 6,
+            "6105978": 11,
+            "6117700": 10,
+            "6139530": 0,
+            "6144478": 9,
+            "6158355": 5
+          },
+          "median_eligible_years": 9,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 17,
+            "6057591": 11,
+            "6068145": 11,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 19,
+            "6117700": 16,
+            "6139530": 6,
+            "6144478": 19,
+            "6158355": 16
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 20,
+            "6057591": 12,
+            "6068145": 13,
+            "6078282": 15,
+            "6085695": 8,
+            "6105978": 21,
+            "6117700": 17,
+            "6139530": 6,
+            "6144478": 20,
+            "6158355": 22
+          },
+          "median_eligible_years": 16,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 23,
+            "6117700": 18,
+            "6139530": 7,
+            "6144478": 23,
+            "6158355": 24
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 10,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 11,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 12,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        }
+      },
+      "2001-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 13,
+            "6048268": 20,
+            "6057591": 11,
+            "6068145": 10,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 19,
+            "6117700": 17,
+            "6139530": 8,
+            "6144478": 19,
+            "6158355": 17
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6048268"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 23,
+            "6117700": 19,
+            "6139530": 8,
+            "6144478": 21,
+            "6158355": 22
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 23,
+            "6117700": 19,
+            "6139530": 8,
+            "6144478": 23,
+            "6158355": 24
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 11,
+            "6048268": 13,
+            "6057591": 8,
+            "6068145": 6,
+            "6078282": 13,
+            "6085695": 3,
+            "6105978": 7,
+            "6117700": 4,
+            "6139530": 0,
+            "6144478": 4,
+            "6158355": 4
+          },
+          "median_eligible_years": 6,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 14,
+            "6048268": 18,
+            "6057591": 8,
+            "6068145": 8,
+            "6078282": 15,
+            "6085695": 5,
+            "6105978": 7,
+            "6117700": 8,
+            "6139530": 0,
+            "6144478": 6,
+            "6158355": 4
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 18,
+            "6057591": 9,
+            "6068145": 9,
+            "6078282": 15,
+            "6085695": 6,
+            "6105978": 10,
+            "6117700": 10,
+            "6139530": 0,
+            "6144478": 9,
+            "6158355": 5
+          },
+          "median_eligible_years": 9,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 17,
+            "6057591": 11,
+            "6068145": 11,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 19,
+            "6117700": 16,
+            "6139530": 6,
+            "6144478": 19,
+            "6158355": 16
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 20,
+            "6057591": 12,
+            "6068145": 13,
+            "6078282": 15,
+            "6085695": 8,
+            "6105978": 21,
+            "6117700": 17,
+            "6139530": 6,
+            "6144478": 20,
+            "6158355": 22
+          },
+          "median_eligible_years": 16,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 22,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 23,
+            "6117700": 18,
+            "6139530": 7,
+            "6144478": 23,
+            "6158355": 24
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6048268",
+            "6105978",
+            "6144478",
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 10,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 11,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 12,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 1,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        }
+      },
+      "2006-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 13,
+            "6048268": 17,
+            "6057591": 11,
+            "6068145": 10,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 14,
+            "6117700": 14,
+            "6139530": 8,
+            "6144478": 15,
+            "6158355": 13
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 19,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 18,
+            "6117700": 16,
+            "6139530": 8,
+            "6144478": 17,
+            "6158355": 18
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 19,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 18,
+            "6117700": 16,
+            "6139530": 8,
+            "6144478": 19,
+            "6158355": 20
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 11,
+            "6048268": 11,
+            "6057591": 8,
+            "6068145": 6,
+            "6078282": 13,
+            "6085695": 3,
+            "6105978": 6,
+            "6117700": 2,
+            "6139530": 0,
+            "6144478": 0,
+            "6158355": 2
+          },
+          "median_eligible_years": 6,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 14,
+            "6048268": 16,
+            "6057591": 8,
+            "6068145": 8,
+            "6078282": 15,
+            "6085695": 5,
+            "6105978": 6,
+            "6117700": 6,
+            "6139530": 0,
+            "6144478": 2,
+            "6158355": 2
+          },
+          "median_eligible_years": 6,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 16,
+            "6057591": 9,
+            "6068145": 9,
+            "6078282": 15,
+            "6085695": 6,
+            "6105978": 9,
+            "6117700": 7,
+            "6139530": 0,
+            "6144478": 5,
+            "6158355": 2
+          },
+          "median_eligible_years": 9,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 12,
+            "6048268": 14,
+            "6057591": 11,
+            "6068145": 11,
+            "6078282": 10,
+            "6085695": 7,
+            "6105978": 16,
+            "6117700": 13,
+            "6139530": 6,
+            "6144478": 15,
+            "6158355": 13
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 16,
+            "6048268": 17,
+            "6057591": 12,
+            "6068145": 13,
+            "6078282": 15,
+            "6085695": 8,
+            "6105978": 18,
+            "6117700": 14,
+            "6139530": 6,
+            "6144478": 16,
+            "6158355": 18
+          },
+          "median_eligible_years": 15,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 17,
+            "6048268": 19,
+            "6057591": 13,
+            "6068145": 14,
+            "6078282": 17,
+            "6085695": 8,
+            "6105978": 18,
+            "6117700": 15,
+            "6139530": 7,
+            "6144478": 19,
+            "6158355": 20
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6158355"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 10,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 0,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 11,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 0,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034073": 0,
+            "6048268": 0,
+            "6057591": 12,
+            "6068145": 0,
+            "6078282": 0,
+            "6085695": 0,
+            "6105978": 0,
+            "6117700": 0,
+            "6139530": 0,
+            "6144478": 0,
+            "6158355": 0
+          },
+          "median_eligible_years": 0,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        }
+      }
+    },
+    "station_count": 11
+  },
+  "historical_sites": {
+    "december_first_usable_year": {
+      "6034075": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6057592": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6068150": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6085700": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6105976": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6119500": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6139520": {
+        "MEAN_TEMPERATURE": 1993,
+        "SNOW_ON_GROUND": 1993,
+        "TOTAL_PRECIPITATION": 1993,
+        "TOTAL_SNOW": 1993
+      },
+      "6139525": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6144475": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      },
+      "6158350": {
+        "MEAN_TEMPERATURE": 1991,
+        "SNOW_ON_GROUND": 1991,
+        "TOTAL_PRECIPITATION": 1991,
+        "TOTAL_SNOW": 1991
+      }
+    },
+    "label": "separate historical baseline sites",
+    "periods": {
+      "1991-2020": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 21,
+            "6139520": 26,
+            "6139525": 21,
+            "6144475": 9,
+            "6158350": 12
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525"
+          ],
+          "stations_meeting_minimum_count": 8
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 22,
+            "6139520": 27,
+            "6139525": 21,
+            "6144475": 10,
+            "6158350": 12
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525"
+          ],
+          "stations_meeting_minimum_count": 8
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 30,
+            "6119500": 22,
+            "6139520": 28,
+            "6139525": 22,
+            "6144475": 10,
+            "6158350": 12
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525"
+          ],
+          "stations_meeting_minimum_count": 8
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 19,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 21,
+            "6139520": 22,
+            "6139525": 21,
+            "6144475": 18,
+            "6158350": 25
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 8
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 21,
+            "6139520": 24,
+            "6139525": 21,
+            "6144475": 23,
+            "6158350": 25
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 30,
+            "6119500": 22,
+            "6139520": 27,
+            "6139525": 22,
+            "6144475": 24,
+            "6158350": 25
+          },
+          "median_eligible_years": 22,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 21,
+            "6139520": 26,
+            "6139525": 21,
+            "6144475": 21,
+            "6158350": 25
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 22,
+            "6139520": 27,
+            "6139525": 21,
+            "6144475": 24,
+            "6158350": 25
+          },
+          "median_eligible_years": 22,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 30,
+            "6119500": 22,
+            "6139520": 28,
+            "6139525": 22,
+            "6144475": 24,
+            "6158350": 25
+          },
+          "median_eligible_years": 22,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 21,
+            "6139520": 26,
+            "6139525": 21,
+            "6144475": 21,
+            "6158350": 25
+          },
+          "median_eligible_years": 21,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 29,
+            "6119500": 22,
+            "6139520": 27,
+            "6139525": 21,
+            "6144475": 24,
+            "6158350": 25
+          },
+          "median_eligible_years": 22,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 21,
+            "6057592": 21,
+            "6068150": 20,
+            "6085700": 20,
+            "6105976": 30,
+            "6119500": 22,
+            "6139520": 28,
+            "6139525": 22,
+            "6144475": 24,
+            "6158350": 25
+          },
+          "median_eligible_years": 22,
+          "stations_meeting_minimum": [
+            "6034075",
+            "6057592",
+            "6068150",
+            "6085700",
+            "6105976",
+            "6119500",
+            "6139520",
+            "6139525",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 10
+        }
+      },
+      "1996-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 28,
+            "6119500": 18,
+            "6139520": 26,
+            "6139525": 18,
+            "6144475": 6,
+            "6158350": 7
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 29,
+            "6119500": 18,
+            "6139520": 28,
+            "6139525": 18,
+            "6144475": 6,
+            "6158350": 7
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 30,
+            "6119500": 18,
+            "6139520": 29,
+            "6139525": 18,
+            "6144475": 6,
+            "6158350": 7
+          },
+          "median_eligible_years": 17,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 16,
+            "6085700": 17,
+            "6105976": 28,
+            "6119500": 18,
+            "6139520": 22,
+            "6139525": 18,
+            "6144475": 16,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 3
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 29,
+            "6119500": 18,
+            "6139520": 25,
+            "6139525": 18,
+            "6144475": 19,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 3
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 30,
+            "6119500": 18,
+            "6139520": 28,
+            "6139525": 18,
+            "6144475": 20,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 27,
+            "6119500": 18,
+            "6139520": 26,
+            "6139525": 18,
+            "6144475": 18,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 3
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 29,
+            "6119500": 18,
+            "6139520": 28,
+            "6139525": 18,
+            "6144475": 20,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 30,
+            "6119500": 18,
+            "6139520": 29,
+            "6139525": 18,
+            "6144475": 20,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 27,
+            "6119500": 18,
+            "6139520": 26,
+            "6139525": 18,
+            "6144475": 18,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 3
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 29,
+            "6119500": 18,
+            "6139520": 28,
+            "6139525": 18,
+            "6144475": 20,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 4
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 17,
+            "6057592": 16,
+            "6068150": 17,
+            "6085700": 17,
+            "6105976": 30,
+            "6119500": 18,
+            "6139520": 29,
+            "6139525": 18,
+            "6144475": 20,
+            "6158350": 20
+          },
+          "median_eligible_years": 18,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520",
+            "6144475",
+            "6158350"
+          ],
+          "stations_meeting_minimum_count": 4
+        }
+      },
+      "2001-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 23,
+            "6119500": 13,
+            "6139520": 21,
+            "6139525": 13,
+            "6144475": 1,
+            "6158350": 2
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 24,
+            "6119500": 13,
+            "6139520": 23,
+            "6139525": 13,
+            "6144475": 1,
+            "6158350": 2
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 25,
+            "6119500": 13,
+            "6139520": 24,
+            "6139525": 13,
+            "6144475": 1,
+            "6158350": 2
+          },
+          "median_eligible_years": 12,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 23,
+            "6119500": 13,
+            "6139520": 19,
+            "6139525": 13,
+            "6144475": 11,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 24,
+            "6119500": 13,
+            "6139520": 22,
+            "6139525": 13,
+            "6144475": 14,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 25,
+            "6119500": 13,
+            "6139520": 24,
+            "6139525": 13,
+            "6144475": 15,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 22,
+            "6119500": 13,
+            "6139520": 21,
+            "6139525": 13,
+            "6144475": 13,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 24,
+            "6119500": 13,
+            "6139520": 23,
+            "6139525": 13,
+            "6144475": 15,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 25,
+            "6119500": 13,
+            "6139520": 24,
+            "6139525": 13,
+            "6144475": 15,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 22,
+            "6119500": 13,
+            "6139520": 21,
+            "6139525": 13,
+            "6144475": 13,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 24,
+            "6119500": 13,
+            "6139520": 23,
+            "6139525": 13,
+            "6144475": 15,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 12,
+            "6057592": 11,
+            "6068150": 12,
+            "6085700": 12,
+            "6105976": 25,
+            "6119500": 13,
+            "6139520": 24,
+            "6139525": 13,
+            "6144475": 15,
+            "6158350": 15
+          },
+          "median_eligible_years": 13,
+          "stations_meeting_minimum": [
+            "6105976",
+            "6139520"
+          ],
+          "stations_meeting_minimum_count": 2
+        }
+      },
+      "2006-2025": {
+        "MEAN_TEMPERATURE__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 18,
+            "6119500": 8,
+            "6139520": 16,
+            "6139525": 8,
+            "6144475": 0,
+            "6158350": 0
+          },
+          "median_eligible_years": 7,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "MEAN_TEMPERATURE__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 19,
+            "6119500": 8,
+            "6139520": 18,
+            "6139525": 8,
+            "6144475": 0,
+            "6158350": 0
+          },
+          "median_eligible_years": 7,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "MEAN_TEMPERATURE__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 20,
+            "6119500": 8,
+            "6139520": 19,
+            "6139525": 8,
+            "6144475": 0,
+            "6158350": 0
+          },
+          "median_eligible_years": 7,
+          "stations_meeting_minimum": [
+            "6105976"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "SNOW_ON_GROUND__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 18,
+            "6119500": 8,
+            "6139520": 16,
+            "6139525": 8,
+            "6144475": 9,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 19,
+            "6119500": 8,
+            "6139520": 18,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "SNOW_ON_GROUND__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 20,
+            "6119500": 8,
+            "6139520": 19,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [
+            "6105976"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "TOTAL_PRECIPITATION__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 17,
+            "6119500": 8,
+            "6139520": 16,
+            "6139525": 8,
+            "6144475": 9,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 19,
+            "6119500": 8,
+            "6139520": 18,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_PRECIPITATION__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 20,
+            "6119500": 8,
+            "6139520": 19,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [
+            "6105976"
+          ],
+          "stations_meeting_minimum_count": 1
+        },
+        "TOTAL_SNOW__missing_le_0": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 17,
+            "6119500": 8,
+            "6139520": 16,
+            "6139525": 8,
+            "6144475": 9,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_1": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 19,
+            "6119500": 8,
+            "6139520": 18,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [],
+          "stations_meeting_minimum_count": 0
+        },
+        "TOTAL_SNOW__missing_le_3": {
+          "december_eligible_years_by_station": {
+            "6034075": 7,
+            "6057592": 6,
+            "6068150": 7,
+            "6085700": 7,
+            "6105976": 20,
+            "6119500": 8,
+            "6139520": 19,
+            "6139525": 8,
+            "6144475": 11,
+            "6158350": 10
+          },
+          "median_eligible_years": 8,
+          "stations_meeting_minimum": [
+            "6105976"
+          ],
+          "stations_meeting_minimum_count": 1
+        }
+      }
+    },
+    "station_count": 10
+  },
+  "method": "Counts complete December outcomes per station identifier only. No station joins, no splicing and no transfer of any historical distribution to a current point.",
+  "minimum_reference_years": 20,
+  "requested_location_by_station": {
+    "6034073": "Kenora",
+    "6048268": "Thunder Bay",
+    "6057591": "Sault Ste. Marie",
+    "6068145": "Sudbury",
+    "6078282": "Timmins",
+    "6085695": "North Bay",
+    "6105978": "Ottawa",
+    "6117700": "Barrie",
+    "6139530": "Windsor",
+    "6144478": "London",
+    "6158355": "Toronto"
+  },
+  "source": "evidence/station_month_coverage.csv",
+  "target_month": 12
+}

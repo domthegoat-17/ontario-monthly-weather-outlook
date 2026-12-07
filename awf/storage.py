@@ -136,6 +136,16 @@ class Store:
         write_json(self.manifest_path, manifest)
         return body, source
 
+    def has_audit(self, url):
+        """True when the local audit manifest lists this URL, whatever its integrity."""
+        try:
+            audit = json.loads((self.root / "data/raw/audit/manifest.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as error:
+            raise RetrievalError("Cannot read audit manifest") from error
+        return isinstance(audit, dict) and url in audit
+
     def import_audit(self, url):
         """Copy verified audit bytes, preserving their original retrieval time."""
         _validate_url(url)

@@ -144,7 +144,6 @@ def climatology(records, station_identifier, month, start_year=1991, end_year=20
         raise ValueError("Invalid climatology reference period or minimum years")
     # Partition once so each yearly aggregation scans only its own target month.
     by_year = {year: [] for year in range(start_year, end_year + 1)}
-    date(start_year, month, 1)
     for record in records:
         if str(record["station_identifier"]) != str(station_identifier):
             continue
@@ -166,7 +165,9 @@ def climatology(records, station_identifier, month, start_year=1991, end_year=20
             "interpretation": "descriptive historical distribution at named station; homogeneity unverified; not a calibrated forecast",
             "estimated_days": sum(s["estimated_days"] for _, s in eligible),
             "trace_days": sum(s["trace_days"] for _, s in eligible),
-            "unavailable_reason": None if len(values) >= min_years else "insufficient_complete_reference_months",
+            "unavailable_reason": None if len(values) >= min_years else (
+                f"insufficient_complete_reference_months: {len(values)} of {min_years} required complete "
+                f"months in {start_year}-{end_year}, no missing days allowed"),
         }
         if len(values) >= min_years:
             lo, hi = _quantile(values, 1 / 3), _quantile(values, 2 / 3)
