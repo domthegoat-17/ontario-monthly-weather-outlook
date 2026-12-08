@@ -12,7 +12,7 @@ A Python project with two tracks:
 .\.venv\Scripts\python.exe -m awf.daily --offline    # replay from archived responses only
 ```
 
-On a fresh clone the first online run downloads the network history from 2000 (about 400 requests, roughly 25 minutes, mostly waiting on NCEI). Every response is archived in `data/raw/daily`, which is gitignored, and later runs refresh only the last two months. Open `outputs/daily/dashboard/index.html` in a browser. It works offline and has tabs for Overview, Temperature, Precipitation, Snowfall, Performance, and Data and Sources. The Overview includes a map of which stations' weather is pushing each forecast up or down.
+On a fresh clone the first online run downloads the network history from 2000 (about 400 requests, roughly 25 minutes, mostly waiting on NCEI). Every response is archived in `data/raw/daily`, which is gitignored, and later runs refresh only the last two months. Open `outputs/daily/dashboard/index.html` in a browser. It works offline and shows, per city, today's forecast, a 7-day list, a temperature chart, a regional map (with a view of which stations' weather is pushing the forecast up or down) and a short accuracy summary. Method details, the station table and downloads are in the collapsed About section.
 
 Holdout results (2015 to 2026, settings frozen on 2010-2014, 95% intervals from resampling whole years):
 
