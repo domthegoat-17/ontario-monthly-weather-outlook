@@ -1,6 +1,18 @@
 # Project status
 
-Updated 2026-12-08. A daily adaptive track was added at the user's request (make AWF learn from everyday data and use upstream weather to forecast Ontario). It is working end to end and evaluated on a frozen holdout. The monthly track is unchanged from 2026-12-07; its section follows. Nothing here is a professionally validated forecast. Daily outputs are labelled experimental.
+Updated 2026-12-08. AWF v2, a correction layer on professional model forecasts, is now the published daily forecast (section below). Before that, a daily adaptive track was added at the user's request (make AWF learn from everyday data and use upstream weather to forecast Ontario). It is working end to end and evaluated on a frozen holdout. The monthly track is unchanged from 2026-12-07; its section follows. Nothing here is a professionally validated forecast. Daily outputs are labelled experimental.
+
+## AWF v2: correction layer on GEM, ECMWF and GFS (2026-12-08)
+
+At the user's request, AWF was rebuilt as an adaptive correction layer on professional model forecasts, after `evidence/nwp_comparison.json` showed the statistical network model was far behind them. Method, test design and full results: `docs/AWF_V2_CORRECTION_LAYER.md`. The published daily forecast is now AWF v2 (schema `daily-2.0.0`). The statistical model below still runs: its forecasts are published as `forecasts_statistical`, archived as before, and used, labelled, for any city or day without model forecasts.
+
+- Modules: `awf/nwp.py` (Open-Meteo retrieval and climate-day reduction), `awf/mos.py` (online correction layer), `awf/mos_eval.py` (development tuning and frozen holdout test). Model history for all 23 cities is in `data/raw/nwp_comparison`, and live responses are in `data/raw/nwp_live` (both gitignored).
+- Testing data: development 2024-04 to 2025-03 (220 trials over two rounds), test 2025-04-01 to 2026-12-01 scored once. The frozen manifest `config/awf_v2.json` was committed in `cc63a02` before scoring. Results: `evidence/awf_v2_holdout_test.json`.
+- Test results, about 13,700 identical cases per lead: day-1 high MAE 1.19 degC (AWF v1: 2.21; raw three-model mean: 1.42; bias-corrected three-model mean: 1.21, skill 0.012 [-0.001, 0.024]). Day-1 low MAE 1.43 against 1.49 for the bias-corrected mean (skill 0.04 [0.03, 0.05]). Day-1 precipitation-chance Brier skill 0.49, against 0.32 for counting models; it stays positive through day 6, where the model count reaches -0.12. 80% intervals cover 81-84%.
+- Honest reading: AWF v2 is much better than v1 and the raw models, slightly better than routinely bias-corrected models for lows, level with them for highs, and much better for precipitation chance.
+- Lead mapping is conservative: day L is tested on archived model values older than the live inputs. Day 7 reuses day-6 test inputs and is labelled not separately tested.
+- Checks: 73 tests pass (8 new in `tests/test_awf_v2.py`: bias learning, future-observation leakage, live-input isolation, missing model, lead mapping, climate-day completeness, holdout guard). `scripts/verify_daily.py` now also checks the v2 live run, a model-feed outage, and fallback to statistical with degraded health.
+- Bug caught by the verification script and fixed: when observations end early, the date axis did not reach the issue date + 7.
 
 ## Daily adaptive track (2026-12-08)
 
@@ -39,7 +51,7 @@ Daily limitations:
 
 1. Retrospective scores use later quality-controlled observations. Live runs use preliminary NWS values and ECCC values of unknown finality.
 2. ECCC daily values arrive about two days late, so the anchor is usually one to two days before the run, and lead 1 may already have passed.
-3. No comparison with professional numerical weather prediction was possible. Those forecasts are expected to be better at leads 1-5.
+3. Superseded: the comparison with professional models was later made (`evidence/nwp_comparison.json`). They were far better, which led to AWF v2 above.
 4. Climate-day definitions differ between ECCC and US stations, and no station series is homogenized.
 5. Snowfall amounts are not forecast. A derived frozen-precipitation chance is shown, labelled and unverified.
 6. The prospective tier has zero verified cases today and grows by one issue per day once the scheduler runs or the command is run manually.

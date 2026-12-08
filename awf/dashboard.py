@@ -257,9 +257,13 @@ function tempChart(p){
     if(band.length>1){const up=band.map(([i,q])=>[x(i),y(q[key]+1.2816*q[sk])]),dn=band.map(([i,q])=>[x(i),y(q[key]-1.2816*q[sk])]).reverse();svg.appendChild(S('path',{d:smooth(up)+' L'+smooth(dn).slice(1)+' Z',fill:`url(#${grad})`}))}
     // Observed days: faded, split at missing days. Forecast: bright, joined to the last observation.
     const draw=(seg,f)=>{if(seg.length>1)svg.appendChild(S('path',{d:smooth(seg),fill:'none',stroke:col,'stroke-width':f?3:2,opacity:f?1:.55,'stroke-linecap':'round'}))};
-    let seg=[];pts.slice(0,fi).forEach((q,i)=>{if(ok(q[key]))seg.push([x(i),y(q[key])]);else{draw(seg,false);seg=[]}});draw(seg,false);
-    const lastObs=fi>0&&ok(pts[fi-1][key])?[[x(fi-1),y(pts[fi-1][key])]]:[];
-    draw(lastObs.concat(pts.slice(fi).map((q,j)=>ok(q[key])?[x(fi+j),y(q[key])]:null).filter(Boolean)),true);
+    // Days a station did not report are bridged with a faint dotted line, so the chart
+    // stays connected without presenting those days as measured.
+    const bridge=(a,b)=>svg.appendChild(S('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:col,'stroke-width':1.5,opacity:.4,'stroke-dasharray':'2 5','stroke-linecap':'round'}));
+    let seg=[],prev=null;pts.slice(0,fi<0?pts.length:fi).forEach((q,i)=>{if(ok(q[key])){const pt=[x(i),y(q[key])];if(prev&&prev.i<i-1){draw(seg,false);seg=[];bridge(prev.pt,pt)}seg.push(pt);prev={i,pt}}});draw(seg,false);
+    const fpts=pts.slice(fi).map((q,j)=>ok(q[key])?{i:fi+j,pt:[x(fi+j),y(q[key])]}:null).filter(Boolean);
+    if(prev&&fpts.length&&prev.i<fpts[0].i-1)bridge(prev.pt,fpts[0].pt);
+    draw((prev&&fpts.length&&prev.i===fpts[0].i-1?[prev.pt]:[]).concat(fpts.map(f=>f.pt)),true);
     pts.forEach((q,i)=>{if(q.fc&&ok(q[key]))svg.appendChild(S('circle',{cx:x(i),cy:y(q[key]),r:4.5,fill:col,stroke:'#141822','stroke-width':2}))});
     const last=pts.length-1;if(ok(pts[last][key])){const t=S('text',{x:x(last)+10,y:y(pts[last][key])+4});t.textContent=name;t.style.fill='#f5f5f7';t.style.fontWeight=600;svg.appendChild(t)}
   }
@@ -269,7 +273,7 @@ function tempChart(p){
   hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)*W/r.width;const i=Math.max(0,Math.min(pts.length-1,Math.round((px-m.l)/((W-m.l-m.r)/(pts.length-1)))));const q=pts[i];hair.setAttribute('x1',x(i));hair.setAttribute('x2',x(i));hair.setAttribute('opacity',1);
     showTip(ev,[[null,md(q.date),q.fc?'forecast':'observed'],['#F76A1C',fmt(q.hi,1,'°'),'high'+(ok(q.shi)?' ±'+fmt(1.2816*q.shi,1):'')],['#0A84FF',fmt(q.lo,1,'°'),'low'+(ok(q.slo)?' ±'+fmt(1.2816*q.slo,1):'')]])});
   hit.addEventListener('pointerleave',()=>{hideTip();hair.setAttribute('opacity',0)});
-  c.append(svg,el('div',{cls:'muted',text:'Faded lines are what happened. Shading shows where the forecast will land 8 times out of 10.'}));
+  c.append(svg,el('div',{cls:'muted',text:'Faded lines are what happened; dotted where a station sent no report. Shading shows where the forecast will land 8 times out of 10.'}));
 }
 
 function mapSvg(val,lim,focus){

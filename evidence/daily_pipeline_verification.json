@@ -1,4 +1,14 @@
 {
+  "awf_v2_live": {
+    "forecast_source": "awf_v2",
+    "issue_date": "2026-12-08",
+    "offline_repeat_source": "awf_v2"
+  },
+  "no_model_forecasts": {
+    "falls_back_to_statistical": true,
+    "forecast_source": "statistical",
+    "health": "degraded"
+  },
   "older_anchor": {
     "health": "stale",
     "pointer_unchanged": true,
@@ -10,14 +20,14 @@
     "archive_unchanged_by_repeat": true,
     "identical": true,
     "run_ids": [
-      "b9c0ea45aff908971852",
-      "b9c0ea45aff908971852"
+      "9cdfbee58ecd040746c7",
+      "9cdfbee58ecd040746c7"
     ]
   },
   "simulated_outage": {
     "all_block_errors_used_archived_copy": true,
     "anchor_preserved": true,
-    "error_count": 1073,
+    "error_count": 1289,
     "forecast_content_unchanged": true,
     "health": "stale"
   }

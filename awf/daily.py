@@ -248,7 +248,10 @@ def update(root, offline=False, today=None, progress=None, render=True):
     daily_sources.save(root, data, sources, errors, log)
     settings, manifest = settings_from_manifest(root)
     row, t_cov, n_cov = choose_anchor(data, stations)
-    prep = adaptive.prepare(with_future_dates(data, settings.horizons), stations, settings)
+    issue_date = today or nwp.issue_date_for(now)
+    # The date axis must reach the v2 issue date + 7 even when observations end early.
+    extra = max(settings.horizons, (issue_date - data.end).days + mos.LEADS)
+    prep = adaptive.prepare(with_future_dates(data, extra), stations, settings)
     res = adaptive.run(prep, settings, end_row=row, keep_state=True)
     forecasts = adaptive.physical(prep, res, row)
     drivers = {"lead1_tmax": adaptive.attribution(prep, res, row, settings, lead=1, var=0),
@@ -256,9 +259,9 @@ def update(root, offline=False, today=None, progress=None, render=True):
                "note": "Exact decomposition of the regression member's max temperature anomaly forecast into contributions from each network station's anomalies today and yesterday, in degC. The published forecast also blends analogs."}
     labels = {s["id"]: s for s in stations}
     try:
-        v2_forecasts, v2_errors, v2 = forecast_v2(root, prep, res, today or nwp.issue_date_for(now), offline=offline,
+        v2_forecasts, v2_errors, v2 = forecast_v2(root, prep, res, issue_date, offline=offline,
                                                   progress=progress, statistical=forecasts)
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, IndexError) as exc:
         # The correction layer must never block the statistical forecast.
         v2_forecasts, v2_errors, v2 = None, [{"source": "awf_v2", "error": str(exc)[:300]}], None
     for point in forecasts + (v2_forecasts or []):
