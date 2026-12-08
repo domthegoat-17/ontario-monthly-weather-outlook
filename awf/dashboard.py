@@ -395,7 +395,9 @@ function about(){
     add('How it works','Every day AWF compares what GEM (Environment Canada), ECMWF and GFS predicted for each city with what the station recorded, and learns how much to trust each model and how to correct its bias there. That correction is applied to the newest model runs. A separate station-network model is kept as a backup.');
     add('Issued',md(F.issue_date)+', from the 00 UTC model runs or newer. Model forecasts via Open-Meteo (CC BY 4.0).');
     add('Correction settings','forgetting '+F.awf_v2.settings.forgetting+', ridge '+F.awf_v2.settings.ridge+(F.awf_v2.settings.cross_terms?', uses both max and min':'')+(F.awf_v2.settings.awf_member?', includes the station-network model':''));
-    add('Live forecasts checked',String((F.prospective_verification_v2||{}).cases||0));}
+    add('Live forecasts checked',String((F.prospective_verification_v2||{}).cases||0));
+    const mc=((F.awf_v2.model_change_check||{}).status||[]).filter(e=>e.level!=='none');
+    add('Model change check',mc.length?mc.map(e=>({gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS'}[e.model])+' '+(e.variable==='tmax'?'highs':'lows')+': '+(e.level==='watch'?'watching an unusual shift':'likely model change, re-tuning suggested')+' ('+sgn(e.relative_bias_shift_c,1)+'°)').join('; '):'No model is behaving differently from its usual pattern');}
   else add('Status','Experimental. Not checked against official forecasts, which are likely better for days 1 to 5.');
   add('Data through',md(F.anchor_date)+'. Canadian daily reports arrive about two days late, so forecasts start from the latest well-reported day.');
   add('Stations reporting',pct(F.coverage_at_anchor.targets)+' of Ontario cities, '+pct(F.coverage_at_anchor.network)+' of the network');

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 import socket
 import tempfile
@@ -75,15 +76,58 @@ def write_json(path, obj):
                                           ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"))
 
 
+def _process_alive(pid):
+    """True if a process with this id is running. Never signals the process."""
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, int(pid))      # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.GetLastError() == 5                     # access denied: exists, not ours
+        try:
+            code = ctypes.c_ulong()
+            return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+STALE_LOCK_HOURS = 6
+
+
+def _stale(path):
+    """A lock is stale if its process is gone or it is older than STALE_LOCK_HOURS."""
+    try:
+        info = json.loads(path.read_text(encoding="utf-8"))
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(info["started_at_utc"])
+        return not _process_alive(info["pid"]) or age.total_seconds() > STALE_LOCK_HOURS * 3600
+    except (OSError, ValueError, KeyError, TypeError):
+        return False                                              # unreadable: leave for inspection
+
+
 @contextmanager
 def run_lock(path):
-    """Refuse overlapping runs. A crash leaves a lock for manual inspection."""
+    """Refuse overlapping runs. A lock left by a run whose process has ended (killed,
+    crashed, computer shut down) is reclaimed so unattended daily runs can continue."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         handle = path.open("x", encoding="utf-8")
     except FileExistsError as error:
-        raise RetrievalError(f"Update lock already exists: {path}") from error
+        if not _stale(path):
+            raise RetrievalError(f"Update lock already exists: {path}") from error
+        print(f"Reclaiming stale update lock: {path.read_text(encoding='utf-8')}", file=sys.stderr)
+        path.unlink(missing_ok=True)
+        try:
+            handle = path.open("x", encoding="utf-8")
+        except FileExistsError as again:
+            raise RetrievalError(f"Update lock already exists: {path}") from again
     try:
         with handle:
             json.dump({"pid": os.getpid(), "started_at_utc": datetime.now(timezone.utc).isoformat()}, handle)

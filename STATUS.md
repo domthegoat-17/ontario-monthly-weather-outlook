@@ -12,6 +12,12 @@ Details in `docs/WEATHER_WEB.md`. None of this changes the published forecast.
 - Monthly re-tuning: `python -m awf.retune propose` writes a proposal and never promotes (user decision). Approval is refused unless the comparison window is after the freeze, so the first approvable proposal comes after March 2027.
 - Tests: 9 more in `tests/test_weather_web.py`, 82 in total.
 
+## Daily task installed, model-change check (2026-12-08, user approved both)
+
+- **Daily task**: Windows Task Scheduler entry "AWF Daily Adaptive Update", 09:30 local, catch-up after missed runs, windowless, 2-hour limit. Verified by a real run triggered from Task Scheduler (exit 0). The update lock now reclaims a lock whose process has ended (or that is over 6 hours old), so a killed run cannot block later mornings. Before this, a crash left the lock for manual inspection.
+- **Model-change check** (`awf/drift.py`): each day, it compares each model's two-day error with the other two models, after removing that pair's seasonal cycle. The reference period stops 28 days before the 14-day window. A model is flagged only if its shift is at least 4 standard errors and 1.5 times the others' (so a GEM jump does not also blame ECMWF and GFS). "watch" means flagged today. "likely model change" means flagged on 22 of the last 28 days, and suggests an off-cycle `python -m awf.retune propose`. On a synthetic +2 degC upgrade: watch by day 10, likely by day 30. Over the real archive (every second day, 2025 to 2026): 11 watch days, 0 likely-change days, none today. Shown in the forecast JSON (`awf_v2.model_change_check`), in health advisories and on the dashboard.
+- Tests: 85 + 4 lock tests.
+
 ## AWF v2: correction layer on GEM, ECMWF and GFS (2026-12-08)
 
 At the user's request, AWF was rebuilt as an adaptive correction layer on professional model forecasts, after `evidence/nwp_comparison.json` showed the statistical network model was far behind them. Method, test design and full results: `docs/AWF_V2_CORRECTION_LAYER.md`. The published daily forecast is now AWF v2 (schema `daily-2.0.0`). The statistical model below still runs: its forecasts are published as `forecasts_statistical`, archived as before, and used, labelled, for any city or day without model forecasts.
@@ -36,7 +42,7 @@ Built:
 - Evaluation (`awf/daily_eval.py`): settings tuned on 2010-2014 only, frozen in `config/daily_model.json`, then the 2015-2026 holdout scored once, with whole-year bootstrap intervals and two diagnostic ablations.
 - Daily command (`python -m awf.daily`): fetch, replay, forecast from the latest well-observed day, archive the issue immutably (content-hashed; the first issue per anchor is the one verified), prospective verification, publish JSON and CSV, render the offline dashboard.
 - Dashboard (`outputs/daily/dashboard/index.html`), self-contained and offline, redesigned 2026-12-08 as a single weather-app style page: city picker, hero card, 7-day range bars, tiles (normal, precipitation, snow estimate, accuracy), temperature chart, regional map with Conditions and What's driving it views, accuracy bars, and a collapsed About section with method, station table and downloads. Dates already passed are hidden from the 7-day list (they stay in the forecast archive for verification). Carries the attribution footer.
-- Scheduling support (`scripts/schedule_daily.py`, `scripts/run_daily_task.cmd`): dry run by default, plus inspect, install and remove. **Not installed**; installing is the user's decision.
+- Scheduling (`scripts/schedule_daily.py`): the Windows task "AWF Daily Adaptive Update" was installed with the user's approval on 2026-12-08. It runs daily at 09:30, catches up after the computer was off or asleep, runs windowless (`pythonw scripts/run_daily_task.pyw`), and logs to `logs/daily_task.log`. Remove it with `scripts/schedule_daily.py --remove --yes`.
 
 Tuning outcome: the best forgetting factor was 1.0, meaning no discounting of old data. Faster forgetting (0.999, 0.998, 0.995) scored worse on the tuning period, and 0.998 also scored worse on the holdout. The model still updates every day; the upstream-to-Ontario relationships are stable enough that more memory beats faster adaptation. Adaptation that does help: daily learning, stacking weights (about 100-day memory), error spread, and yearly trend-aware climatology refits.
 
@@ -147,6 +153,6 @@ Verified against code and data. Details are in the addendum to `docs/PHASE3_VERI
 
 ## Later work
 
-Phase 4 dashboard, runtime checks and scheduling support now exist for the daily track. The monthly track still has no dashboard panel. No scheduled task is installed. The requested UI reference image is absent, so colours remain the specification's estimates.
+Phase 4 dashboard, runtime checks and scheduling support now exist for the daily track. The monthly track still has no dashboard panel. The daily scheduled task was installed on 2026-12-08 (see the top section). The requested UI reference image is absent, so colours remain the specification's estimates.
 
 Use the project `.venv` only. Keep raw data and model binaries out of Git. Large or GPU dependencies, task registration and dropping snowfall require approval. Repository instructions remain in `AGENTS.md`.

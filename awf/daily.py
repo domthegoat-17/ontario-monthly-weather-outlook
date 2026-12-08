@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import __version__, adaptive, daily_sources, mos, mos_eval, nwp
+from . import __version__, adaptive, daily_sources, drift, mos, mos_eval, nwp
 from .daily_eval import settings_from_manifest, score
 from .storage import run_lock, write_json, RetrievalError
 
@@ -203,7 +203,13 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
                             "climatology_c": fin(out["clim"][issue, 1, j, 0]), "forecast_c": fin(out["fc"][issue, 1, j, 0]),
                             "terms": {name: float(v) for name, v in zip(out["term_names"], terms)},
                             "raw_models_c": {m: fin(out["raw_model"][issue, 1, j, k, 0]) for k, m in enumerate(nwp.MODELS)}}
-    info = {"issue_date": str(today), "manifest": mos_eval.MANIFEST, "manifest_sha256_16": digest,
+    try:
+        observed = [r for r in range(issue) if np.isfinite(inp.obs[r, :, 0]).any() and np.isfinite(inp.nwp[2, :, r]).any()]
+        model_check = {"status": drift.status(inp, observed[-1]) if observed else [],
+                       "note": "Compares each model's recent errors with the other two after removing its seasonal cycle. 'watch' = flagged today; 'likely_model_change' = flagged on 22 of the last 28 days. Consider an off-cycle `python -m awf.retune propose`."}
+    except (ValueError, IndexError) as exc:
+        model_check = {"status": [], "error": str(exc)[:200]}
+    info = {"model_change_check": model_check, "issue_date": str(today), "manifest": mos_eval.MANIFEST, "manifest_sha256_16": digest,
             "settings": settings.as_dict(), "model_retrieved_utc": retrieved,
             "stations_with_model_inputs": len(live_days), "stations": len(inp.stations)}
     return forecasts, errors, {"info": info, "drivers": drivers}
@@ -343,6 +349,9 @@ def update(root, offline=False, today=None, progress=None, render=True):
     degraded = bool(errors) or not v2_forecasts or any(e.get("source") in ("nwp", "awf_v2") for e in v2_errors)
     health = {"status": "degraded" if degraded else ("cached" if offline else "ok"), "checked_at": now.isoformat(),
               "forecast_source": result["forecast_source"], "model_forecast_errors": v2_errors[:30],
+              "advisories": [f"{e['model']} {e['variable']}: {e['level'].replace('_', ' ')} (relative bias shift {e['relative_bias_shift_c']:+.1f} degC)"
+                             for e in ((v2 or {}).get("info", {}).get("model_change_check", {}).get("status", []) if v2_forecasts else [])
+                             if e["level"] != "none"],
               "run_id": published["run_id"], "anchor_date": str(anchor), "errors": errors[:50],
               "error_count": len(errors)}
     write_json(root / "outputs/daily/health.json", health)

@@ -34,7 +34,7 @@ Re-tune or re-evaluate (tuning overwrites the frozen settings, so do it only del
 .\.venv\Scripts\python.exe scripts/verify_daily.py
 ```
 
-Daily scheduling is supported but not installed. `scripts/schedule_daily.py` defaults to a dry run. `--inspect`, `--install --yes` and `--remove --yes` manage a Windows Task Scheduler entry, which runs only while the computer is on.
+Daily scheduling: the Windows task "AWF Daily Adaptive Update" was installed with the user's approval on 2026-12-08. It runs daily at 09:30, catches up after the computer was off or asleep, runs windowless (`pythonw scripts/run_daily_task.pyw`), and logs to `logs/daily_task.log`. Remove it with `scripts/schedule_daily.py --remove --yes`. `scripts/schedule_daily.py` defaults to a dry run, and `--inspect` shows the last and next run. It runs only while the computer is on and you are logged in.
 
 ## Setup
 
@@ -94,7 +94,7 @@ Each track declares its own reference period in `config/project.json`: 1996-2025
 - [CanSIPS samples](docs/CANSIPS_SAMPLE_AUDIT.md)
 - [Specification](docs/PROJECT_SPECIFICATION.md)
 
-Raw downloads, generated outputs and the virtual environment are excluded from Git. No scheduled task is installed.
+Raw downloads, generated outputs and the virtual environment are excluded from Git. The only scheduled task is the daily update described above.
 
 The daily track also uses NOAA NCEI GHCN-Daily and NOAA National Weather Service daily climate reports (US government data).
 

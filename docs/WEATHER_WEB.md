@@ -55,4 +55,4 @@ $env:DEEPSEEK_API_KEY = "..."                                  # in your own ter
 - `python -m awf.retune propose`: tunes a challenger on every day before the last three complete months, then scores it and the champion on those months. The result goes to `proposals/awf_v2_<month>.json` with a recommendation. Nothing in `config/` changes.
 - A comparison is "fresh" only if its window starts after the champion's freeze date (2026-12-08). The first fresh window ends in March 2027. Non-fresh proposals cannot be approved.
 - `python -m awf.retune approve <file>`: run after the user decides. It writes the new settings, keeps the old ones in the manifest history, and sets a new freeze date.
-- It runs manually. No scheduled task is installed.
+- It runs manually; only the daily update is scheduled. Run it monthly, and off-cycle when the daily model-change check reports "likely model change" (`awf/drift.py`).
