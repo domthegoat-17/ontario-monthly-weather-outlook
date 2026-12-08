@@ -1,6 +1,48 @@
 {
-  "candidates_left_out": 244,
+  "article_claims": 0,
+  "candidates_left_out": 225,
+  "dated_driver_coverage": {
+    "arctic_sea_ice_low": [
+      "1990-09-30",
+      "2024-09-30"
+    ],
+    "gulf_moisture": [
+      "1999-09-07",
+      "2024-08-09"
+    ],
+    "ssw": [
+      "1958-01-31",
+      "2026-03-04"
+    ],
+    "typhoon_recurvature": [
+      "1999-08-04",
+      "2025-10-15"
+    ],
+    "volcanic": [
+      "1991-06-15",
+      "2022-01-15"
+    ],
+    "wildfire_smoke": [
+      "2023-05-08",
+      "2026-08-14"
+    ],
+    "wildfire_smoke_days_fetched": 612
+  },
   "driver_stats": [
+    {
+      "ci95": [
+        0.67,
+        1.73
+      ],
+      "driver": "enso_el_nino",
+      "event_kind": "heat",
+      "event_rate_not_primed": 0.0439,
+      "event_rate_primed": 0.0475,
+      "lift": 1.08,
+      "note": null,
+      "primed_days": 1241,
+      "years": 27
+    },
     {
       "ci95": null,
       "driver": "enso_el_nino",
@@ -14,36 +56,8 @@
     },
     {
       "ci95": [
-        0.67,
-        1.69
-      ],
-      "driver": "enso_el_nino",
-      "event_kind": "heat",
-      "event_rate_not_primed": 0.0439,
-      "event_rate_primed": 0.0475,
-      "lift": 1.08,
-      "note": null,
-      "primed_days": 1241,
-      "years": 27
-    },
-    {
-      "ci95": [
-        0.63,
-        2.0
-      ],
-      "driver": "enso_la_nina",
-      "event_kind": "heavy_precip",
-      "event_rate_not_primed": 0.0169,
-      "event_rate_primed": 0.0188,
-      "lift": 1.11,
-      "note": null,
-      "primed_days": 1543,
-      "years": 27
-    },
-    {
-      "ci95": [
-        0.3,
-        1.28
+        0.31,
+        1.22
       ],
       "driver": "enso_la_nina",
       "event_kind": "cold",
@@ -64,6 +78,20 @@
       "note": "fewer than 5 years: no interval, preliminary",
       "primed_days": 61,
       "years": 3
+    },
+    {
+      "ci95": [
+        0.65,
+        1.79
+      ],
+      "driver": "enso_la_nina",
+      "event_kind": "heavy_precip",
+      "event_rate_not_primed": 0.0169,
+      "event_rate_primed": 0.0188,
+      "lift": 1.11,
+      "note": null,
+      "primed_days": 1543,
+      "years": 27
     },
     {
       "ci95": [
@@ -105,6 +133,20 @@
       "years": 3
     },
     {
+      "ci95": [
+        1.32,
+        3.24
+      ],
+      "driver": "ao_positive",
+      "event_kind": "heat",
+      "event_rate_not_primed": 0.0309,
+      "event_rate_primed": 0.0619,
+      "lift": 2.01,
+      "note": null,
+      "primed_days": 2019,
+      "years": 27
+    },
+    {
       "ci95": null,
       "driver": "ao_positive",
       "event_kind": "model_miss",
@@ -117,36 +159,8 @@
     },
     {
       "ci95": [
-        1.26,
-        3.15
-      ],
-      "driver": "ao_positive",
-      "event_kind": "heat",
-      "event_rate_not_primed": 0.0309,
-      "event_rate_primed": 0.0619,
-      "lift": 2.01,
-      "note": null,
-      "primed_days": 2019,
-      "years": 27
-    },
-    {
-      "ci95": [
-        0.4,
-        1.35
-      ],
-      "driver": "nao_negative",
-      "event_kind": "heavy_precip",
-      "event_rate_not_primed": 0.0184,
-      "event_rate_primed": 0.0154,
-      "lift": 0.84,
-      "note": null,
-      "primed_days": 909,
-      "years": 27
-    },
-    {
-      "ci95": [
-        0.23,
-        1.15
+        0.24,
+        1.21
       ],
       "driver": "nao_negative",
       "event_kind": "cold",
@@ -169,20 +183,23 @@
       "years": 3
     },
     {
-      "ci95": null,
-      "driver": "nao_positive",
-      "event_kind": "model_miss",
-      "event_rate_not_primed": 0.075,
-      "event_rate_primed": 0.1758,
-      "lift": 2.34,
-      "note": "fewer than 5 years: no interval, preliminary",
-      "primed_days": 182,
-      "years": 3
+      "ci95": [
+        0.44,
+        1.44
+      ],
+      "driver": "nao_negative",
+      "event_kind": "heavy_precip",
+      "event_rate_not_primed": 0.0184,
+      "event_rate_primed": 0.0154,
+      "lift": 0.84,
+      "note": null,
+      "primed_days": 909,
+      "years": 27
     },
     {
       "ci95": [
-        1.49,
-        3.38
+        1.54,
+        3.35
       ],
       "driver": "nao_positive",
       "event_kind": "heat",
@@ -192,6 +209,17 @@
       "note": null,
       "primed_days": 1677,
       "years": 27
+    },
+    {
+      "ci95": null,
+      "driver": "nao_positive",
+      "event_kind": "model_miss",
+      "event_rate_not_primed": 0.075,
+      "event_rate_primed": 0.1758,
+      "lift": 2.34,
+      "note": "fewer than 5 years: no interval, preliminary",
+      "primed_days": 182,
+      "years": 3
     },
     {
       "ci95": [
@@ -234,14 +262,14 @@
     },
     {
       "ci95": [
-        0.81,
-        1.36
+        1.12,
+        1.74
       ],
       "driver": "pna_negative",
-      "event_kind": "heavy_precip",
-      "event_rate_not_primed": 0.0422,
-      "event_rate_primed": 0.0442,
-      "lift": 1.05,
+      "event_kind": "heat",
+      "event_rate_not_primed": 0.0606,
+      "event_rate_primed": 0.0852,
+      "lift": 1.4,
       "note": null,
       "primed_days": 2466,
       "years": 27
@@ -259,14 +287,14 @@
     },
     {
       "ci95": [
-        1.15,
-        1.71
+        0.8,
+        1.34
       ],
       "driver": "pna_negative",
-      "event_kind": "heat",
-      "event_rate_not_primed": 0.0606,
-      "event_rate_primed": 0.0852,
-      "lift": 1.4,
+      "event_kind": "heavy_precip",
+      "event_rate_not_primed": 0.0422,
+      "event_rate_primed": 0.0442,
+      "lift": 1.05,
       "note": null,
       "primed_days": 2466,
       "years": 27
@@ -291,11 +319,6 @@
       "lift": null
     },
     {
-      "driver": "mjo_phase_4_5_6",
-      "event_kind": "model_miss",
-      "lift": null
-    },
-    {
       "ci95": [
         0.87,
         2.87
@@ -308,20 +331,185 @@
       "note": null,
       "primed_days": 2397,
       "years": 25
+    },
+    {
+      "driver": "mjo_phase_4_5_6",
+      "event_kind": "model_miss",
+      "lift": null
+    },
+    {
+      "ci95": [
+        0.33,
+        1.74
+      ],
+      "driver": "ssw",
+      "event_kind": "cold",
+      "event_rate_not_primed": 0.0634,
+      "event_rate_primed": 0.0549,
+      "lift": 0.87,
+      "note": null,
+      "primed_days": 638,
+      "years": 27
+    },
+    {
+      "ci95": null,
+      "driver": "ssw",
+      "event_kind": "model_miss",
+      "event_rate_not_primed": 0.0951,
+      "event_rate_primed": 0.2041,
+      "lift": 2.15,
+      "note": "fewer than 5 years: no interval, preliminary",
+      "primed_days": 98,
+      "years": 3
+    },
+    {
+      "ci95": null,
+      "driver": "wildfire_smoke",
+      "event_kind": "model_miss",
+      "event_rate_not_primed": 0.0887,
+      "event_rate_primed": 0.0769,
+      "lift": 0.87,
+      "note": "fewer than 5 years: no interval, preliminary",
+      "primed_days": 117,
+      "years": 3
+    },
+    {
+      "ci95": [
+        0.54,
+        1.33
+      ],
+      "driver": "volcanic",
+      "event_kind": "cold",
+      "event_rate_not_primed": 0.0605,
+      "event_rate_primed": 0.0507,
+      "lift": 0.84,
+      "note": null,
+      "primed_days": 671,
+      "years": 27
+    },
+    {
+      "driver": "volcanic",
+      "event_kind": "model_miss",
+      "lift": null
+    },
+    {
+      "ci95": [
+        0.59,
+        1.77
+      ],
+      "driver": "typhoon_recurvature",
+      "event_kind": "cold",
+      "event_rate_not_primed": 0.0552,
+      "event_rate_primed": 0.0579,
+      "lift": 1.05,
+      "note": null,
+      "primed_days": 1158,
+      "years": 27
+    },
+    {
+      "ci95": [
+        0.49,
+        2.57
+      ],
+      "driver": "typhoon_recurvature",
+      "event_kind": "swing",
+      "event_rate_not_primed": 0.0108,
+      "event_rate_primed": 0.013,
+      "lift": 1.2,
+      "note": null,
+      "primed_days": 1158,
+      "years": 27
+    },
+    {
+      "ci95": null,
+      "driver": "typhoon_recurvature",
+      "event_kind": "model_miss",
+      "event_rate_not_primed": 0.0487,
+      "event_rate_primed": 0.0345,
+      "lift": 0.71,
+      "note": "fewer than 5 years: no interval, preliminary",
+      "primed_days": 58,
+      "years": 3
+    },
+    {
+      "ci95": [
+        0.69,
+        1.49
+      ],
+      "driver": "typhoon_recurvature",
+      "event_kind": "heat",
+      "event_rate_not_primed": 0.0749,
+      "event_rate_primed": 0.0794,
+      "lift": 1.06,
+      "note": null,
+      "primed_days": 1158,
+      "years": 27
+    },
+    {
+      "driver": "gulf_moisture",
+      "event_kind": "model_miss",
+      "lift": null
+    },
+    {
+      "ci95": [
+        1.05,
+        3.09
+      ],
+      "driver": "gulf_moisture",
+      "event_kind": "heavy_precip",
+      "event_rate_not_primed": 0.0663,
+      "event_rate_primed": 0.125,
+      "lift": 1.89,
+      "note": null,
+      "primed_days": 72,
+      "years": 27
+    },
+    {
+      "ci95": [
+        0.29,
+        0.84
+      ],
+      "driver": "arctic_sea_ice_low",
+      "event_kind": "cold",
+      "event_rate_not_primed": 0.077,
+      "event_rate_primed": 0.0393,
+      "lift": 0.51,
+      "note": null,
+      "primed_days": 1605,
+      "years": 27
+    },
+    {
+      "ci95": null,
+      "driver": "arctic_sea_ice_low",
+      "event_kind": "model_miss",
+      "event_rate_not_primed": 0.1369,
+      "event_rate_primed": 0.0924,
+      "lift": 0.68,
+      "note": "fewer than 5 years: no interval, preliminary",
+      "primed_days": 119,
+      "years": 3
     }
   ],
-  "edges": 5542,
+  "edges": 6056,
   "edges_by_relation": {
-    "active_during_model_miss": 260,
+    "active_during_model_miss": 315,
     "followed_by": 3242,
-    "preceded_by_driver": 2040
+    "preceded_by_driver": 2499
   },
-  "events_candidate_joined": 1681,
+  "events_candidate_joined": 1700,
   "events_core": 1223,
   "index_coverage": {
     "AO": [
       "1950-01-01",
       "2026-12-06"
+    ],
+    "COVER": [
+      "arctic_sea_ice_low",
+      "wildfire_smoke"
+    ],
+    "DATES": [
+      "arctic_sea_ice_low",
+      "wildfire_smoke"
     ],
     "MJO": [
       "1974-06-01",
@@ -340,5 +528,5 @@
       "2026-12-06"
     ]
   },
-  "nodes": 2922
+  "nodes": 2941
 }

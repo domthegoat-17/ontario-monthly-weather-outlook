@@ -1,0 +1,1217 @@
+{
+  "challenger": {
+    "identical_to_champion": false,
+    "objective": 0.1504077874886303,
+    "settings": {
+      "awf_member": false,
+      "bias_min": 10,
+      "bias_window": 30,
+      "cross_terms": false,
+      "forgetting": 0.998,
+      "obs_lag": 2,
+      "recent_bias_term": false,
+      "ridge": 10.0,
+      "season_terms": true,
+      "spread_decay": 0.98
+    },
+    "tuned_through": "2026-08-31"
+  },
+  "champion": {
+    "objective": 0.146189041501085,
+    "settings": {
+      "awf_member": false,
+      "bias_min": 10,
+      "bias_window": 30,
+      "cross_terms": false,
+      "forgetting": 0.995,
+      "obs_lag": 2,
+      "recent_bias_term": false,
+      "ridge": 10.0,
+      "season_terms": true,
+      "spread_decay": 0.98
+    }
+  },
+  "champion_frozen_on": "2026-12-08",
+  "champion_manifest_sha256_16": "fbf3119f7a342f3f",
+  "comparison_window": [
+    "2026-09-01",
+    "2026-11-30"
+  ],
+  "created": "2026-12-08",
+  "fresh": false,
+  "fresh_note": "Window starts before the champion was frozen; these months were already seen. Not approvable.",
+  "how_to_approve": "python -m awf.retune approve proposals/awf_v2_2026-11.json",
+  "objective_difference_ci95_week_resampled": [
+    -0.0021421002124510343,
+    0.0068886146687735334
+  ],
+  "pop_brier_skill_by_lead": {
+    "challenger": [
+      0.666,
+      0.594,
+      0.54,
+      0.483,
+      0.376,
+      0.23,
+      0.155,
+      0.155
+    ],
+    "champion": [
+      0.665,
+      0.593,
+      0.538,
+      0.482,
+      0.373,
+      0.229,
+      0.153,
+      0.154
+    ]
+  },
+  "recommend_approval": false,
+  "tmax_mae_by_lead": {
+    "challenger": [
+      0.907,
+      1.047,
+      1.234,
+      1.44,
+      1.673,
+      2.083,
+      2.436,
+      2.446
+    ],
+    "champion": [
+      0.911,
+      1.049,
+      1.238,
+      1.437,
+      1.673,
+      2.089,
+      2.419,
+      2.429
+    ]
+  },
+  "tmin_mae_by_lead": {
+    "challenger": [
+      1.209,
+      1.429,
+      1.566,
+      1.784,
+      1.984,
+      2.297,
+      2.546,
+      2.555
+    ],
+    "champion": [
+      1.207,
+      1.44,
+      1.579,
+      1.806,
+      2.006,
+      2.334,
+      2.6,
+      2.608
+    ]
+  },
+  "trials": [
+    {
+      "objective": 0.10372465183414865,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.09986581028780787,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.09654534608046676,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.0925934719123399,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11029067419905796,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.10649120202061202,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.10322362235155408,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.09936525712598293,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11623107758940406,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11191102639184304,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.10918321794611253,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1050830285688986,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11889609417690261,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11658488325795259,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11194322628750168,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11055404218424632,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11373093920639182,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11791976050675679,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.10867742615976606,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11335443200729628,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.98,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11961592309930259,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11681411118029439,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11645552341684763,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1137036292134907,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1229577296699947,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1205320901449813,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11982016819430437,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1174158271912183,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12592245655720555,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12363306525698121,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12274203226495066,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12048860652561548,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12730715506768162,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12533582818818406,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1237419567861572,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12228209702784099,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12176749904604085,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1240352071919145,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.11834596457627393,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1214508086782053,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.99,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12591680168714253,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12384438877988235,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12466173875207733,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12257598485622355,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.128629771873261,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12689370040045933,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12737482516180157,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12560166744623935,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13083180948324064,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1295293853217305,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12953984567161733,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12819980943746567,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13200673514209885,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13109551967997018,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13038214628879663,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12965005096193558,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12817188826823467,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12919091295293247,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1260065608978345,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12777152315462803,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.995,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1278528694253138,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1258753248412011,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12728105146259963,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1253581504962528,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1304397523391345,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1287963901073014,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12987291964079103,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1282341999340575,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13243487078949068,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13133073693738345,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1318470292075927,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13072554541429787,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13346707626036866,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13316078833712763,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.132711833323607,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13245821809860478,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13052907450559428,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13164560377245793,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12933720293616896,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13085110730370883,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 0.998,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12755619935182588,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12516854637890704,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12707708143334126,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12485435458742561,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 0.3,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13014733401304227,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1280968190379889,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12967074769013315,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.12772754663142444,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 1.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.132114392446792,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13064360220692708,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13162746400174805,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13024172562222433,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 3.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13310041346042592,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1326499966495393,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13253472856143245,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1321958413303048,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 10.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1303786963933277,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13154397187908162,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": false,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.1295840655349665,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": false,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    },
+    {
+      "objective": 0.13100448445856402,
+      "settings": {
+        "awf_member": false,
+        "cross_terms": true,
+        "forgetting": 1.0,
+        "recent_bias_term": true,
+        "ridge": 30.0,
+        "season_terms": true
+      }
+    }
+  ]
+}

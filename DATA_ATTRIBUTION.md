@@ -8,6 +8,8 @@ The daily adaptive track also uses US government data: NOAA National Centers for
 
 AWF v2 corrects numerical weather prediction output retrieved from the Open-Meteo Previous Runs API ([open-meteo.com](https://open-meteo.com/)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying models are ECCC GEM, ECMWF IFS (open data, CC BY 4.0) and NOAA GFS. Weather data by Open-Meteo.com.
 
+The weather web research layer also uses: NOAA CPC daily AO, NAO and PNA indices and the Oceanic Nino Index; the Australian Bureau of Meteorology RMM MJO index (Wheeler and Hendon 2004); the NOAA CSL Sudden Stratospheric Warming Compendium (Butler et al. 2017); the NOAA/NSIDC Sea Ice Index, version 4 (G02135); the NOAA NCEI Significant Volcanic Eruptions Database; NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010); NOAA NESDIS Hazard Mapping System smoke polygons; and NOAA NCEI monthly Synoptic Discussions (text sent to the configured LLM provider for claim extraction).
+
 This application is an independent project. It is not endorsed by ECCC, NOAA, ECMWF or Open-Meteo. Derived summaries and any errors in processing are the project's responsibility. Fixture provenance identifies original sources and extraction details. Cached samples are historical examples, not live conditions.
 
 The dashboard footer and README carry the source attribution and licence link.

@@ -1,0 +1,345 @@
+{
+  "development_period": [
+    "2024-10-01",
+    "2025-03-31"
+  ],
+  "evidence_tier": "second look: the test period was already scored once for AWF v2",
+  "feature_importance_test_sample": [
+    {
+      "feature": "v2_anom",
+      "mae_increase_when_shuffled_c": 0.3976
+    },
+    {
+      "feature": "ecmwf_anom",
+      "mae_increase_when_shuffled_c": 0.1886
+    },
+    {
+      "feature": "gem_anom",
+      "mae_increase_when_shuffled_c": 0.0871
+    },
+    {
+      "feature": "gfs_anom",
+      "mae_increase_when_shuffled_c": 0.0831
+    },
+    {
+      "feature": "v2_other_anom",
+      "mae_increase_when_shuffled_c": 0.0453
+    },
+    {
+      "feature": "variable",
+      "mae_increase_when_shuffled_c": 0.0348
+    },
+    {
+      "feature": "model_precip_mm",
+      "mae_increase_when_shuffled_c": 0.0247
+    },
+    {
+      "feature": "doy_sin",
+      "mae_increase_when_shuffled_c": 0.0129
+    },
+    {
+      "feature": "doy_cos",
+      "mae_increase_when_shuffled_c": 0.012
+    },
+    {
+      "feature": "lead",
+      "mae_increase_when_shuffled_c": 0.0068
+    },
+    {
+      "feature": "city",
+      "mae_increase_when_shuffled_c": 0.0048
+    },
+    {
+      "feature": "pop",
+      "mae_increase_when_shuffled_c": 0.0032
+    },
+    {
+      "feature": "nao",
+      "mae_increase_when_shuffled_c": 0.0022
+    },
+    {
+      "feature": "pna",
+      "mae_increase_when_shuffled_c": 0.0006
+    },
+    {
+      "feature": "oni",
+      "mae_increase_when_shuffled_c": 0.0005
+    },
+    {
+      "feature": "heavy_smoke",
+      "mae_increase_when_shuffled_c": 0.0004
+    },
+    {
+      "feature": "snow_depth_cm",
+      "mae_increase_when_shuffled_c": 0.0003
+    },
+    {
+      "feature": "recent_error",
+      "mae_increase_when_shuffled_c": 0.0003
+    },
+    {
+      "feature": "ao",
+      "mae_increase_when_shuffled_c": -0.0006
+    },
+    {
+      "feature": "model_spread",
+      "mae_increase_when_shuffled_c": -0.0009
+    }
+  ],
+  "features": [
+    "lead",
+    "variable",
+    "city",
+    "doy_cos",
+    "doy_sin",
+    "gem_anom",
+    "ecmwf_anom",
+    "gfs_anom",
+    "model_spread",
+    "v2_anom",
+    "v2_other_anom",
+    "pop",
+    "model_precip_mm",
+    "ao",
+    "nao",
+    "pna",
+    "oni",
+    "snow_depth_cm",
+    "heavy_smoke",
+    "recent_error"
+  ],
+  "grid": {
+    "max_leaf_nodes": [
+      15,
+      31
+    ],
+    "shrink": [
+      0.25,
+      0.5,
+      1.0
+    ]
+  },
+  "selected": {
+    "max_leaf_nodes": 31,
+    "shrink": 0.25
+  },
+  "status": "proposal only; not used by the daily forecast unless approved",
+  "test": [
+    {
+      "awf_v2_mae": 0.9921565853537081,
+      "lead_days": 0,
+      "n": 13918,
+      "skill_ci95_month_blocks": [
+        0.0023689596228915395,
+        0.014765457366697435
+      ],
+      "skill_vs_awf_v2": 0.008759310119534791,
+      "variable": "TMAX",
+      "with_residual_mae": 0.9834659781354563
+    },
+    {
+      "awf_v2_mae": 1.1870801909237858,
+      "lead_days": 1,
+      "n": 13897,
+      "skill_ci95_month_blocks": [
+        -0.00037598477261656653,
+        0.011046013213554029
+      ],
+      "skill_vs_awf_v2": 0.005272092344638102,
+      "variable": "TMAX",
+      "with_residual_mae": 1.180821794536745
+    },
+    {
+      "awf_v2_mae": 1.3688789907273822,
+      "lead_days": 2,
+      "n": 13740,
+      "skill_ci95_month_blocks": [
+        0.00045567510201264546,
+        0.01057792132782334
+      ],
+      "skill_vs_awf_v2": 0.005061408536677359,
+      "variable": "TMAX",
+      "with_residual_mae": 1.3619505349180363
+    },
+    {
+      "awf_v2_mae": 1.5873553693034688,
+      "lead_days": 3,
+      "n": 13853,
+      "skill_ci95_month_blocks": [
+        8.68898139160385e-05,
+        0.007897264501030796
+      ],
+      "skill_vs_awf_v2": 0.004083975063964074,
+      "variable": "TMAX",
+      "with_residual_mae": 1.580872649557584
+    },
+    {
+      "awf_v2_mae": 1.818749958970989,
+      "lead_days": 4,
+      "n": 13831,
+      "skill_ci95_month_blocks": [
+        -0.00150158294990958,
+        0.006617869235253429
+      ],
+      "skill_vs_awf_v2": 0.0025211975123571317,
+      "variable": "TMAX",
+      "with_residual_mae": 1.8141645310988317
+    },
+    {
+      "awf_v2_mae": 2.2309895364759877,
+      "lead_days": 5,
+      "n": 13540,
+      "skill_ci95_month_blocks": [
+        -0.003419953528723352,
+        0.004559197428897358
+      ],
+      "skill_vs_awf_v2": 0.000602017199948679,
+      "variable": "TMAX",
+      "with_residual_mae": 2.2296464424021236
+    },
+    {
+      "awf_v2_mae": 2.578523122021921,
+      "lead_days": 6,
+      "n": 13787,
+      "skill_ci95_month_blocks": [
+        -0.0054211529705573466,
+        0.0025686436008999815
+      ],
+      "skill_vs_awf_v2": -0.0012444014008368143,
+      "variable": "TMAX",
+      "with_residual_mae": 2.5817318398070555
+    },
+    {
+      "awf_v2_mae": 1.2251924233129934,
+      "lead_days": 0,
+      "n": 13918,
+      "skill_ci95_month_blocks": [
+        0.006909816209812869,
+        0.01524540661929772
+      ],
+      "skill_vs_awf_v2": 0.010996152914404034,
+      "variable": "TMIN",
+      "with_residual_mae": 1.2117200200766745
+    },
+    {
+      "awf_v2_mae": 1.4304925788380494,
+      "lead_days": 1,
+      "n": 13897,
+      "skill_ci95_month_blocks": [
+        0.006371657647532505,
+        0.01692818142871779
+      ],
+      "skill_vs_awf_v2": 0.011343684339822468,
+      "variable": "TMIN",
+      "with_residual_mae": 1.4142655225732519
+    },
+    {
+      "awf_v2_mae": 1.5812200390873876,
+      "lead_days": 2,
+      "n": 13740,
+      "skill_ci95_month_blocks": [
+        0.004480819576432743,
+        0.014929087992691355
+      ],
+      "skill_vs_awf_v2": 0.009581507200993156,
+      "variable": "TMIN",
+      "with_residual_mae": 1.566069567896517
+    },
+    {
+      "awf_v2_mae": 1.7429561817405035,
+      "lead_days": 3,
+      "n": 13853,
+      "skill_ci95_month_blocks": [
+        0.003882080238361882,
+        0.01353198349810729
+      ],
+      "skill_vs_awf_v2": 0.008648665553552815,
+      "variable": "TMIN",
+      "with_residual_mae": 1.7278819366501326
+    },
+    {
+      "awf_v2_mae": 1.9552025746331771,
+      "lead_days": 4,
+      "n": 13831,
+      "skill_ci95_month_blocks": [
+        0.00499169785551021,
+        0.012359071812414415
+      ],
+      "skill_vs_awf_v2": 0.008787741290113726,
+      "variable": "TMIN",
+      "with_residual_mae": 1.9380207602375363
+    },
+    {
+      "awf_v2_mae": 2.230433524350496,
+      "lead_days": 5,
+      "n": 13540,
+      "skill_ci95_month_blocks": [
+        0.002977425284765939,
+        0.010912900874805995
+      ],
+      "skill_vs_awf_v2": 0.007070517904834928,
+      "variable": "TMIN",
+      "with_residual_mae": 2.214663204181032
+    },
+    {
+      "awf_v2_mae": 2.4017783250681783,
+      "lead_days": 6,
+      "n": 13787,
+      "skill_ci95_month_blocks": [
+        -0.0005556143731929696,
+        0.006460107136346348
+      ],
+      "skill_vs_awf_v2": 0.0029327174024793567,
+      "variable": "TMIN",
+      "with_residual_mae": 2.394734587977353
+    }
+  ],
+  "test_period": [
+    "2025-04-01",
+    "2026-12-07"
+  ],
+  "trials": [
+    {
+      "development_mean_skill_vs_awf_v2": 0.003645234244244257,
+      "params": {
+        "max_leaf_nodes": 15,
+        "shrink": 0.25
+      }
+    },
+    {
+      "development_mean_skill_vs_awf_v2": 0.004729341472705635,
+      "params": {
+        "max_leaf_nodes": 31,
+        "shrink": 0.25
+      }
+    },
+    {
+      "development_mean_skill_vs_awf_v2": -0.0010061089187088684,
+      "params": {
+        "max_leaf_nodes": 15,
+        "shrink": 0.5
+      }
+    },
+    {
+      "development_mean_skill_vs_awf_v2": -0.0015260467464389851,
+      "params": {
+        "max_leaf_nodes": 31,
+        "shrink": 0.5
+      }
+    },
+    {
+      "development_mean_skill_vs_awf_v2": -0.031334006348729834,
+      "params": {
+        "max_leaf_nodes": 15,
+        "shrink": 1.0
+      }
+    },
+    {
+      "development_mean_skill_vs_awf_v2": -0.04147850282248814,
+      "params": {
+        "max_leaf_nodes": 31,
+        "shrink": 1.0
+      }
+    }
+  ]
+}

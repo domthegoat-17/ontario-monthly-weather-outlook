@@ -2,6 +2,16 @@
 
 Updated 2026-12-08. AWF v2, a correction layer on professional model forecasts, is now the published daily forecast (section below). Before that, a daily adaptive track was added at the user's request (make AWF learn from everyday data and use upstream weather to forecast Ontario). It is working end to end and evaluated on a frozen holdout. The monthly track is unchanged from 2026-12-07; its section follows. Nothing here is a professionally validated forecast. Daily outputs are labelled experimental.
 
+## Research layer: weather web, residual learner, monthly re-tuning (2026-12-08)
+
+Details in `docs/WEATHER_WEB.md`. None of this changes the published forecast.
+
+- Weather web: 2,941 nodes and 6,056 edges linking Ontario events (including model misses) to 16 data-backed global drivers (NOAA CPC indices, BoM MJO, NOAA CSL, NSIDC, NCEI, IBTrACS, HMS). Each edge stores its data, and each driver/event-type pair has a lift with year-resampled intervals. Supported: AO+, NAO+ and PNA- with heat, and tropical remnants with heavy rain. No cold driver beats chance yet. Atmospheric rivers and lake effect have no data source.
+- Article claims: NOAA Synoptic Discussions (183 reports) feed a swappable OpenAI-compatible LLM extractor (DeepSeek configured, key from `DEEPSEEK_API_KEY`). Quotes are verified against the article, each document is sent once, and spending is capped per run. Not run yet: no key set.
+- Residual learner (scikit-learn, approved): about 1% better lows and under 1% better highs than AWF v2, on a second look at the already-used test period. Large-scale indices, snow and smoke add almost nothing. Proposal only.
+- Monthly re-tuning: `python -m awf.retune propose` writes a proposal and never promotes (user decision). Approval is refused unless the comparison window is after the freeze, so the first approvable proposal comes after March 2027.
+- Tests: 9 more in `tests/test_weather_web.py`, 82 in total.
+
 ## AWF v2: correction layer on GEM, ECMWF and GFS (2026-12-08)
 
 At the user's request, AWF was rebuilt as an adaptive correction layer on professional model forecasts, after `evidence/nwp_comparison.json` showed the statistical network model was far behind them. Method, test design and full results: `docs/AWF_V2_CORRECTION_LAYER.md`. The published daily forecast is now AWF v2 (schema `daily-2.0.0`). The statistical model below still runs: its forecasts are published as `forecasts_statistical`, archived as before, and used, labelled, for any city or day without model forecasts.

@@ -39,7 +39,7 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}td,th{pa
 <script>
 const G=JSON.parse(document.getElementById('data').textContent);
 const COL={heat:'#F76A1C',cold:'#0A84FF',heavy_precip:'#30D158',swing:'#BF5AF2',model_miss:'#FFD60A'};
-const NAME={heat:'Heat',cold:'Cold',heavy_precip:'Heavy rain/snow',swing:'Big swing',model_miss:'Models missed'};
+const NAME={heat:'Heat',cold:'Cold',heavy_precip:'Heavy rain/snow',swing:'Big swing',model_miss:'Models missed',reported:'Reported elsewhere (articles)'};COL.reported='#8E8E93';
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='text')e.textContent=v;else if(x==='cls')e.className=v;else e.setAttribute(x,v)}k.forEach(c=>e.append(c));return e};
 const N=G.nodes,E=G.edges,byId={};N.forEach((n,i)=>{n.i=i;byId[n.id]=n;n.deg=0});
 E.forEach(e=>{e.s=byId[e.source];e.t=byId[e.target];e.s.deg++;e.t.deg++});
@@ -48,8 +48,8 @@ N.forEach(n=>{n.r=n.type==='driver'?(n.has_data?9+Math.min(9,Math.sqrt(n.deg)*.4
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W,H,dpr;
 function size(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;draw()}
 let scale=Math.min(innerWidth,innerHeight)*.45,ox=innerWidth/2,oy=innerHeight/2;
-const show={heat:true,cold:true,heavy_precip:true,swing:true,model_miss:true};let yearMin=2000,sel=null,hi=null,query='';
-const visible=n=>n.type==='driver'||(show[n.kind]&&n.year>=yearMin);
+const show={heat:true,cold:true,heavy_precip:true,swing:true,model_miss:true,reported:true};let yearMin=2000,sel=null,hi=null,query='';
+const visible=n=>n.type==='driver'||(n.type==='reported'?show.reported&&n.year>=yearMin:show[n.kind]&&n.year>=yearMin);
 const sx=n=>ox+n.x*scale,sy=n=>oy+n.y*scale;
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -61,9 +61,9 @@ function draw(){
   for(const n of order){if(!visible(n))continue;const dim=(hi&&!hi.nodes.has(n))||(query&&!match(n));
     const x=sx(n),y=sy(n),r=n.r*Math.max(.6,Math.min(2.2,scale/400));if(x<-20||y<-20||x>W+20||y>H+20)continue;
     ctx.globalAlpha=dim?.08:1;
-    if(n.type==='driver'){ctx.fillStyle=n.has_data?'#f5f5f7':'#3a3d48';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='#07080c';ctx.lineWidth=2;ctx.stroke();
+    if(n.type==='driver'){ctx.fillStyle=n.from_articles?'#5e5ce6':(n.has_data?'#f5f5f7':'#3a3d48');ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='#07080c';ctx.lineWidth=2;ctx.stroke();
       ctx.font='600 12px system-ui';ctx.lineWidth=4;ctx.strokeStyle='rgba(7,8,12,.85)';ctx.strokeText(n.label,x+r+5,y+4);ctx.fillStyle=n.has_data?'#fff':'rgba(235,235,245,.5)';ctx.fillText(n.label,x+r+5,y+4)}
-    else{ctx.fillStyle=COL[n.kind];ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(n.tier==='core'){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke()}}
+    else{ctx.fillStyle=n.type==='reported'?COL.reported:COL[n.kind];ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(n.tier==='core'){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke()}}
     if(sel===n){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+4,0,7);ctx.stroke()}}
   ctx.globalAlpha=1;
 }
@@ -75,7 +75,7 @@ addEventListener('mouseup',e=>{if(drag&&!drag.moved){const n=pick(e.clientX,e.cl
 addEventListener('mousemove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;ox=drag.ox+dx;oy=drag.oy+dy;draw();return}
   const n=pick(e.clientX,e.clientY),t=document.getElementById('tip');if(!n){t.style.display='none';return}
   t.style.display='block';t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY+14)+'px';
-  t.textContent=n.type==='driver'?n.label+(n.has_data?'':' (no data source yet)'):NAME[n.kind]+', '+n.start+(n.days>1?' ('+n.days+' days)':'')+': '+n.cities.slice(0,5).join(', ')+(n.cities.length>5?' +'+(n.cities.length-5):'')});
+  t.textContent=n.type==='driver'?n.label+(n.from_articles?' (cause named in articles)':n.has_data?'':' (no data source yet)'):n.type==='reported'?'Reported: '+n.label+' ('+n.start.slice(0,7)+')':NAME[n.kind]+', '+n.start+(n.days>1?' ('+n.days+' days)':'')+': '+n.cities.slice(0,5).join(', ')+(n.cities.length>5?' +'+(n.cities.length-5):'')});
 cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0015);ox=e.clientX-(e.clientX-ox)*f;oy=e.clientY-(e.clientY-oy)*f;scale*=f;draw()},{passive:false});
 function upstream(n,depth=4){const nodes=new Set([n]),edges=new Set();let fr=[n];for(let d=0;d<depth;d++){const nx=[];for(const m of fr)for(const e of adj[m.i])if(e.t===m&&!edges.has(e)){edges.add(e);if(!nodes.has(e.s)){nodes.add(e.s);nx.push(e.s)}}fr=nx}return{nodes,edges}}
 function neighbours(n){const nodes=new Set([n]),edges=new Set();for(const e of adj[n.i]){edges.add(e);nodes.add(e.s);nodes.add(e.t)}return{nodes,edges}}
@@ -87,9 +87,10 @@ function spark(vals){const v=vals.map(p=>typeof p[1]==='object'?p[1].amplitude:p
 function liftText(L){if(!L||L.lift==null)return 'lift not measurable';return 'lift '+L.lift+(L.ci95?' ['+L.ci95[0]+', '+L.ci95[1]+']'+(L.ci95[0]>1?' (supported)':' (not distinguishable from chance)'):' (preliminary, '+L.years+' years)')}
 function select(n){sel=n;const p=document.getElementById('panel');if(!n){p.style.display='none';hi=null;draw();return}
   hi=neighbours(n);p.replaceChildren();p.style.display='block';
-  if(n.type==='driver'){p.append(el('h2',{text:n.label}),el('div',{cls:'sub',text:n.has_data?('Index '+n.index+(n.test==='phase'?' phases '+n.phases.join(', ')+', amplitude at least '+n.threshold:' '+n.test+' '+n.threshold)+', '+n.window[0]+' to '+n.window[1]+' days before'):('No data source yet. Criterion: '+n.criteria)}),el('p',{text:n.basis}));
+  if(n.type==='driver'){p.append(el('h2',{text:n.label}),el('div',{cls:'sub',text:n.index==='DATES'?('Data: '+n.source+'. Linked when an event date falls '+n.window[0]+' to '+n.window[1]+' days before.'):n.has_data?('Index '+n.index+(n.test==='phase'?' phases '+n.phases.join(', ')+', amplitude at least '+n.threshold:' '+n.test+' '+n.threshold)+', '+n.window[0]+' to '+n.window[1]+' days before'):('No data source yet. Criterion: '+n.criteria)}),el('p',{text:n.basis}));
     const st=G.driver_stats.filter(s=>s.driver===n.id);if(st.length){const t=el('table');t.append(el('tr',{},el('th',{text:'Event type'}),el('th',{text:'Lift [95% CI]'}),el('th',{text:'Primed days'})));st.forEach(s=>t.append(el('tr',{},el('td',{text:NAME[s.event_kind]}),el('td',{text:liftText(s).replace('lift ','')}),el('td',{text:s.primed_days??'–'}))));p.append(el('div',{cls:'sub',text:'How much more often each event type follows this driver than it happens otherwise (1 = no difference), over the whole record:'}),t)}
     p.append(el('div',{cls:'sub',text:adj[n.i].length+' linked events'}))}
+  else if(n.type==='reported'){p.append(el('h2',{text:n.label}),el('div',{cls:'sub',text:'Reported in a NOAA synoptic discussion, '+n.start.slice(0,7)+'. Regions: '+n.regions.join(', ')+'. Outside the Ontario event list, so it hangs off its cause.'}))}
   else{p.append(el('h2',{text:NAME[n.kind]+', '+n.start+(n.end!==n.start?' to '+n.end:'')}),el('div',{cls:'sub',text:(n.tier==='core'?'Meets the event criteria':'Below the criteria; included because it connects to the web')+'. Cities: '+n.cities.join(', ')}));
     const b=el('button',{cls:'btn',text:'Trace chain upstream'});b.onclick=()=>{hi=upstream(n);draw()};const c=el('button',{cls:'btn ghost',text:'Close'});c.onclick=()=>select(null);p.append(b,c);
     const t=el('table');t.append(el('tr',{},...['City','High °C','High vs normal','Rain mm','Model miss °C'].map(h=>el('th',{text:h}))));
@@ -99,7 +100,9 @@ function select(n){sel=n;const p=document.getElementById('panel');if(!n){p.style
   for(const e of adj[n.i]){const other=e.s===n?e.t:e.s;const box=el('div',{cls:'edge'});
     const a=el('a',{href:'#',text:other.type==='driver'?other.label:NAME[other.kind]+' '+other.start});a.onclick=ev=>{ev.preventDefault();select(other)};
     box.append(el('b',{text:e.relation==='followed_by'?(e.s===n?'Followed by ':'Came after '):(e.relation==='active_during_model_miss'?'Active during model miss: ':'Driver: ')}),a);
-    if(e.relation==='followed_by')box.append(el('div',{cls:'sub',text:e.gap_days+' day gap, shared: '+e.shared_cities.join(', ')}));
+    if(e.relation==='article_claim'){box.firstChild.textContent='Article says: ';box.append(el('div',{cls:'sub',text:'"'+e.claim.quote+'" ('+e.claim.relation+', NOAA '+e.claim.period+')'+(e.data_check?'. Data check: '+e.data_check:'')}));const l=el('a',{href:e.claim.url,text:'source',target:'_blank'});box.append(l)}
+    else if(e.index_window&&e.index_window.length&&typeof e.index_window[0][1]==='object'&&e.index_window[0][1].amplitude===undefined){box.append(el('div',{cls:'sub',text:'Criterion met '+e.lag_days+' days before: '+e.index_window.map(v=>v[0]+' '+(v[1].storm||v[1].name||v[1].event||(v[1].heavy_cities?'heavy smoke over '+v[1].heavy_cities.join(', '):'')||(v[1].september_extent_million_km2?'September ice '+v[1].september_extent_million_km2+' million km2':''))).join('; ')+'. '+liftText(e.driver_event_type_lift)}))}
+    else if(e.relation==='followed_by')box.append(el('div',{cls:'sub',text:e.gap_days+' day gap, shared: '+e.shared_cities.join(', ')}));
     else{box.append(el('div',{cls:'sub',text:'Criterion met '+e.lag_days+' days before. '+liftText(e.driver_event_type_lift)}),spark(e.index_window))}
     p.appendChild(box)}
   draw()}
@@ -108,7 +111,7 @@ const bar=document.getElementById('bar');
 Object.keys(COL).forEach(k=>{const c=el('div',{cls:'chip','aria-pressed':'true'});const d=el('span',{cls:'dot'});d.style.background=COL[k];c.append(d,NAME[k]);c.onclick=()=>{show[k]=!show[k];c.setAttribute('aria-pressed',show[k]);draw()};bar.appendChild(c)});
 const yr=el('input',{type:'range',min:2000,max:2026,value:2000,'aria-label':'From year'});const yl=el('span',{cls:'chip',text:'from 2000'});yr.oninput=()=>{yearMin=+yr.value;yl.textContent='from '+yearMin;draw()};bar.append(yr,yl);
 const q=el('input',{type:'search',placeholder:'Search city, date or driver'});q.oninput=()=>{query=q.value.trim().toLowerCase();draw()};bar.appendChild(q);
-document.getElementById('note').textContent=G.nodes.length+' nodes, '+G.edges.length+' links. Links are co-occurrences in measured data, not proof of cause; each driver\'s lift says whether that kind of link beats chance. White circles are global drivers with data; grey ones have criteria but no data source yet. Built '+G.generated+'.';
+document.getElementById('note').textContent=G.nodes.length+' nodes, '+G.edges.length+' links. Links are co-occurrences in measured data, not proof of cause; each driver\'s lift says whether that kind of link beats chance. White circles are global drivers with data, purple ones are causes named in NOAA articles, grey ones still have no data source. Built '+G.generated+'.';
 addEventListener('resize',size);size();
 </script></body></html>
 """

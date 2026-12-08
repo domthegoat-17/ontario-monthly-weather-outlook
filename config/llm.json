@@ -1,0 +1,9 @@
+{
+  "provider": "deepseek",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-chat",
+  "api_key_env": "DEEPSEEK_API_KEY",
+  "max_documents_per_run": 30,
+  "temperature": 0.0,
+  "note": "Any OpenAI-compatible endpoint works: change base_url, model and api_key_env."
+}

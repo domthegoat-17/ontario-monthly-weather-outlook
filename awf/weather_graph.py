@@ -28,6 +28,7 @@ chance across 26 years.
 
 import json
 import math
+import re
 import urllib.request
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -74,22 +75,22 @@ SEED = [
      "effects": ["cold"], "basis": "Tropical convection over the western hemisphere and Africa excites a wave train that favours eastern cold about 1-3 weeks later."},
     {"id": "mjo_phase_4_5_6", "label": "MJO phases 4-5-6", "index": "MJO", "test": "phase", "phases": [4, 5, 6], "threshold": 1.0, "window": [5, 20], "months": WINTER,
      "effects": ["heat"], "basis": "Convection over the Maritime Continent favours an eastern ridge and mild air 1-3 weeks later."},
-    # Seeds awaiting a data source: criteria are defined, edges come later.
-    {"id": "ssw", "label": "Sudden stratospheric warming", "index": None, "criteria": "10 hPa zonal-mean wind at 60N reverses to easterly", "window": [7, 40], "months": WINTER,
+    # Dated-event seeds: NOAA event lists (awf/noaa_drivers.py); two still lack data.
+    {"id": "ssw", "source": "NOAA CSL SSW Compendium (median central date across reanalyses)", "label": "Sudden stratospheric warming", "index": "DATES", "criteria": "10 hPa zonal-mean wind at 60N reverses to easterly", "window": [7, 40], "months": WINTER,
      "effects": ["cold"], "basis": "A split or displaced polar vortex often precedes weeks of negative AO and cold outbreaks."},
-    {"id": "wildfire_smoke", "label": "Western Canada wildfire smoke", "index": None, "criteria": "aerosol optical depth over Ontario above 0.5", "window": [0, 3], "months": [5, 6, 7, 8, 9],
+    {"id": "wildfire_smoke", "source": "NOAA HMS heavy smoke polygons over a target city (May-Sep, 2023 on)", "label": "Western Canada wildfire smoke", "index": "DATES", "criteria": "aerosol optical depth over Ontario above 0.5", "window": [0, 3], "months": [5, 6, 7, 8, 9],
      "effects": ["model_miss"], "basis": "Thick smoke cuts sunshine; forecast highs come out too warm."},
-    {"id": "volcanic", "label": "Major volcanic eruption", "index": None, "criteria": "stratospheric sulfur injection above 5 Tg", "window": [30, 700], "months": ALL,
+    {"id": "volcanic", "source": "NOAA NCEI Significant Volcanic Eruptions, VEI 5 or more", "label": "Major volcanic eruption", "index": "DATES", "criteria": "stratospheric sulfur injection above 5 Tg", "window": [30, 700], "months": ALL,
      "effects": ["cold"], "basis": "Stratospheric aerosol cools the surface for one to two years."},
-    {"id": "typhoon_recurvature", "label": "West Pacific typhoon recurvature", "index": None, "criteria": "typhoon recurves and becomes extratropical north of 30N", "window": [6, 14], "months": [8, 9, 10, 11],
+    {"id": "typhoon_recurvature", "source": "NOAA IBTrACS west Pacific: typhoon later extratropical north of 30N", "label": "West Pacific typhoon recurvature", "index": "DATES", "criteria": "typhoon recurves and becomes extratropical north of 30N", "window": [6, 14], "months": [8, 9, 10, 11],
      "effects": ["swing", "cold", "heat"], "basis": "Recurving typhoons amplify the jet stream wave pattern downstream over North America."},
     {"id": "atmospheric_river", "label": "Pacific atmospheric river", "index": None, "criteria": "integrated vapour transport above 500 kg/m/s at the BC coast", "window": [2, 6], "months": ALL,
      "effects": ["heavy_precip", "heat"], "basis": "Moisture and energy carried inland can feed Great Lakes storms days later."},
-    {"id": "gulf_moisture", "label": "Gulf of Mexico moisture or tropical remnants", "index": None, "criteria": "remnant of a named storm passes within 500 km of Ontario", "window": [0, 3], "months": [6, 7, 8, 9, 10],
+    {"id": "gulf_moisture", "source": "NOAA IBTrACS North Atlantic: storm centre within 500 km of southern Ontario", "label": "Gulf of Mexico moisture or tropical remnants", "index": "DATES", "criteria": "remnant of a named storm passes within 500 km of Ontario", "window": [0, 3], "months": [6, 7, 8, 9, 10],
      "effects": ["heavy_precip"], "basis": "Tropical remnants bring extreme rainfall to southern Ontario."},
     {"id": "lake_effect", "label": "Great Lakes lake-effect setup", "index": None, "criteria": "850 hPa temperature 13 degC or more below lake surface with west to northwest flow", "window": [0, 1], "months": [11, 12, 1, 2],
      "effects": ["heavy_precip", "model_miss"], "basis": "Cold air over open water produces narrow, intense snow bands models place poorly."},
-    {"id": "arctic_sea_ice_low", "label": "Low Arctic sea ice", "index": None, "criteria": "September sea ice extent in the lowest decile", "window": [30, 150], "months": WINTER,
+    {"id": "arctic_sea_ice_low", "source": "NOAA/NSIDC Sea Ice Index v4: September extent in the lowest 10% to date", "label": "Low Arctic sea ice", "index": "DATES", "criteria": "September sea ice extent in the lowest decile", "window": [30, 150], "months": WINTER,
      "effects": ["cold"], "basis": "Debated: may weaken the polar vortex the following winter."},
 ]
 COLORS = {"heat": "#F76A1C", "cold": "#0A84FF", "heavy_precip": "#30D158", "swing": "#BF5AF2", "model_miss": "#FFD60A"}
@@ -140,10 +141,23 @@ def load_indices(root):
     return out
 
 
+def covered(driver, idx, day):
+    """Whether the driver's data could have shown it before ``day`` (else unknown)."""
+    if driver["index"] == "DATES":
+        lo, hi = driver["window"]
+        return idx["COVER"][driver["id"]](day - timedelta(days=hi), day - timedelta(days=lo))
+    return bool(primed(driver, idx, day)[1])
+
+
 def primed(driver, idx, day):
     """(met, values over the window, lag of the extreme) for the driver before ``day``."""
     lo, hi = driver["window"]
     name = driver["index"]
+    if name == "DATES":
+        events = idx["DATES"][driver["id"]]
+        hits = [(day - d).days for d in events if lo <= (day - d).days <= hi]
+        values = [[str(day - timedelta(days=g)), events[day - timedelta(days=g)]] for g in sorted(hits)]
+        return bool(hits), values, (min(hits) if hits else None)
     values, best = [], None
     for lag in range(lo, hi + 1):
         d = day - timedelta(days=lag)
@@ -296,7 +310,7 @@ def _lift(driver, idx, dates, core_days, kind, rng):
         return None
     on = np.array([primed(driver, idx, dates[i])[0] for i in rows])
     ev = core_days["core"][kind][rows]
-    has = np.array([bool(primed(driver, idx, dates[i])[1]) for i in rows])
+    has = np.array([covered(driver, idx, dates[i]) for i in rows])
     on, ev = on[has], ev[has]
     years = np.array([dates[i].year for i in rows])[has]
     if on.sum() < 30 or (~on).sum() < 30 or len(np.unique(np.array([dates[i].year for i in rows]))) < 2:
@@ -324,6 +338,17 @@ def build(root, offline=False, log=print):
     if not offline:
         fetch_indices(root)
     idx = load_indices(root)
+    from . import noaa_drivers, claims as claims_mod
+    if not offline:
+        noaa_drivers.fetch(root, log=log)
+    tg = [s for s in daily_sources.load_network(root)["stations"] if s["role"] == "target"]
+    dated, dated_cov, smoke_days = noaa_drivers.load(root, {s["label"]: (s["lat"], s["lon"]) for s in tg})
+    idx["DATES"] = dated
+    span = lambda first: (lambda a, b: a >= first)
+    idx["COVER"] = {"ssw": span(date(1958, 1, 1)), "arctic_sea_ice_low": span(date(1979, 10, 1)),
+                    "volcanic": span(date(1990, 1, 1)), "typhoon_recurvature": span(date(1999, 1, 1)),
+                    "gulf_moisture": span(date(1999, 1, 1)),
+                    "wildfire_smoke": lambda a, b: all((a + timedelta(days=k)) in smoke_days for k in range((b - a).days + 1))}
     events, dates, core_days = detect_events(root)
     log(f"{len(events)} event episodes ({sum(e['tier'] == 'core' for e in events)} core)")
     rng = np.random.default_rng(0)
@@ -342,8 +367,12 @@ def build(root, offline=False, log=print):
                 continue
             if e["kind"] not in d["effects"] and e["kind"] != "model_miss":
                 continue
+            if not covered(d, idx, day):
+                continue
             met, values, lag = primed(d, idx, day)
             if not met:
+                continue
+            if d["id"] == "wildfire_smoke" and not any(set(v[1]["heavy_cities"]) & set(e["cities"]) for v in values):
                 continue
             edges.append({"source": d["id"], "target": e["id"], "relation": "preceded_by_driver" if e["kind"] != "model_miss" else "active_during_model_miss",
                           "lag_days": lag, "index_window": values, "expected_effect_matches": e["kind"] in d["effects"],
@@ -362,6 +391,40 @@ def build(root, offline=False, log=print):
             if shared and b_start >= date.fromisoformat(a["start"]):
                 edges.append({"source": a["id"], "target": b["id"], "relation": "followed_by",
                               "gap_days": (b_start - a_end).days, "shared_cities": shared, "evidence": "observations"})
+    # Article claims (awf/claims.py): their own edge type, checked against data.
+    claim_nodes = {}
+    seed_by_id = {d["id"]: d for d in SEED}
+    ontario_words = ("ontario", "great lakes", "canada", "toronto", "ottawa", "southern ontario", "lake erie", "lake ontario",
+                     "lake huron", "lake superior", "eastern canada", "northeast", "upper midwest", "ohio valley")
+    for c in claims_mod.load_claims(root):
+        cause_id = c["cause_id"] if c["cause_id"] in seed_by_id else "claim_cause:" + re.sub(r"[^a-z0-9]+", "_", (c.get("cause") or "unknown").lower()).strip("_")[:60]
+        if cause_id not in seed_by_id and cause_id not in claim_nodes:
+            claim_nodes[cause_id] = {"id": cause_id, "type": "driver", "label": c.get("cause") or "unknown", "index": None,
+                                     "has_data": False, "from_articles": True, "basis": "Named as a cause in NOAA synoptic discussions.",
+                                     "window": [0, 0], "months": ALL, "effects": [], "criteria": "none yet: cause found in articles"}
+        start = _claim_date(c.get("start"), c["period"]); end = _claim_date(c.get("end"), c["period"], last=True)
+        regional = any(w in " ".join(c.get("regions", [])).lower() for w in ontario_words)
+        matched = []
+        if regional:
+            for e in events:
+                if e["tier"] == "core" and start <= date.fromisoformat(e["start"]) <= end and (c["effect_kind"] == e["kind"] or c["effect_kind"] == "other"):
+                    matched.append(e)
+        base = {"source": cause_id, "relation": "article_claim", "evidence": "article", "claim": {k: c.get(k) for k in ("cause", "effect", "relation", "quote", "regions", "url", "period")}}
+        if matched:
+            for e in matched:
+                check = None
+                d = seed_by_id.get(cause_id)
+                if d and d.get("index") and covered(d, idx, date.fromisoformat(e["start"])):
+                    check = "criterion met in data" if primed(d, idx, date.fromisoformat(e["start"]))[0] else "criterion NOT met in data"
+                edges.append(dict(base, target=e["id"], data_check=check))
+        else:
+            rid = f"reported:{c['period']}:{abs(hash(c['quote'])) % 10**8}"
+            claim_nodes[rid] = {"id": rid, "type": "reported", "label": (c.get("effect") or "")[:80], "regions": c.get("regions", []),
+                                "start": str(start), "kind": c["effect_kind"], "tier": "reported", "cities": c.get("regions", []), "days": 1,
+                                "severity": 1, "data": {}}
+            edges.append(dict(base, target=rid, data_check=None))
+            by_id[rid] = claim_nodes[rid]
+
     # Candidates join only when connected to a core event or a driver.
     keep = {e["id"] for e in events if e["tier"] == "core"}
     changed = True
@@ -373,7 +436,9 @@ def build(root, offline=False, log=print):
                 keep.add(t); changed = True
             if s in by_id and s not in keep and t in keep:
                 keep.add(s); changed = True
-    nodes = [dict(d, type="driver", has_data=bool(d["index"])) for d in SEED] + [e for e in events if e["id"] in keep]
+    keep |= {k for k, v in claim_nodes.items() if v["type"] == "reported"}
+    nodes = ([dict(d, type="driver", has_data=bool(d["index"])) for d in SEED] + [v for v in claim_nodes.values() if v["type"] == "driver"]
+             + [e for e in events if e["id"] in keep] + [v for v in claim_nodes.values() if v["type"] == "reported"])
     node_ids = {n["id"] for n in nodes}
     edges = [ed for ed in edges if ed["source"] in node_ids and ed["target"] in node_ids]
     pos = layout(nodes, edges)
@@ -389,10 +454,28 @@ def build(root, offline=False, log=print):
     summary = {"nodes": len(nodes), "edges": len(edges), "events_core": sum(1 for n in nodes if n.get("tier") == "core"),
                "events_candidate_joined": sum(1 for n in nodes if n.get("tier") == "candidate"),
                "candidates_left_out": sum(1 for e in events if e["tier"] == "candidate" and e["id"] not in keep),
+               "dated_driver_coverage": dated_cov, "article_claims": len(claims_mod.load_claims(root)),
                "edges_by_relation": {r: sum(1 for e in edges if e["relation"] == r) for r in {e["relation"] for e in edges}},
                "driver_stats": graph["driver_stats"], "index_coverage": graph["index_coverage"]}
     write_json(Path(root) / "evidence/weather_graph_summary.json", summary)
     return graph, summary
+
+
+def _claim_date(value, period, last=False):
+    """Parse a claim date ("YYYY-MM-DD" or "YYYY-MM"); fall back to the report month."""
+    for v in (value, period):
+        if not v:
+            continue
+        try:
+            if len(v) == 10:
+                return date.fromisoformat(v)
+            y, m = map(int, v[:7].split("-"))
+            if not last:
+                return date(y, m, 1)
+            return (date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1))
+        except ValueError:
+            continue
+    return date(1900, 1, 1)
 
 
 def layout(nodes, edges, iterations=250, seed=0):
