@@ -281,7 +281,17 @@ function mapSvg(val,lim,focus){
     const hit=S('circle',{cx:x(s.lon),cy:y(s.lat),r:13,fill:'transparent'});svg.appendChild(hit);
     hit.addEventListener('pointermove',ev=>showTip(ev,[[null,nice(s.label),''],[null,fmt(s.tmax_c,1,'°'),'high on '+md(F.anchor_date)+(s.preliminary?' (preliminary)':'')],[null,ok(s.tmax_anomaly_sd)?sgn(s.tmax_anomaly_sd,1):'–','vs normal, in standard deviations'],[null,fmt(s.precip_mm,1,' mm'),'precipitation']]));hit.addEventListener('pointerleave',hideTip)});
   const off={'Toronto':[11,13],'London':[6,22],'Windsor':[-11,11,'end'],'Barrie':[-11,-4,'end'],'Ottawa':[11,4],'North Bay':[11,-6],'Sudbury':[-11,-8,'end'],'Sault Ste. Marie':[-11,13,'end'],'Timmins':[11,4],'Thunder Bay':[0,25,'middle'],'Kenora':[-11,-8,'end']};
-  stn.filter(s=>s.role==='target').forEach(s=>{const o=off[s.label]||[11,4];const t=S('text',{x:x(s.lon)+o[0],y:y(s.lat)+o[1],'text-anchor':o[2]||'start'});t.textContent=s.label;t.style.fill=s.id===focus?'#fff':'rgba(235,235,245,.75)';if(s.id===focus)t.style.fontWeight=600;svg.appendChild(t)});
+  // Greedy label placement: the chosen city first, then the rest in network order. Each label
+  // tries its preferred spot, then right, left, above and below, and is skipped if all collide
+  // with a placed label or another city's dot (hover still names every station).
+  const tg=stn.filter(s=>s.role==='target');const order=tg.filter(s=>s.id===focus).concat(tg.filter(s=>s.id!==focus));
+  const boxes=[],dots=tg.map(s=>({id:s.id,x:x(s.lon),y:y(s.lat)}));
+  const hits=(b,self)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0)||dots.some(d=>d.id!==self&&d.x>b.x0-7&&d.x<b.x1+7&&d.y>b.y0-7&&d.y<b.y1+7)||b.x0<0||b.x1>W;
+  order.forEach(s=>{const cx=x(s.lon),cy=y(s.lat),w=s.label.length*6.7,isF=s.id===focus;
+    const cands=[off[s.label],[11,4],[-11,4,'end'],[0,-13,'middle'],[0,22,'middle'],[16,22],[-16,22,'end'],[16,-12],[-16,-12,'end'],[24,4],[-24,4,'end'],[0,34,'middle'],[0,-25,'middle']].filter(Boolean);
+    const box=o=>{const a=o[2]||'start',x0=a==='start'?cx+o[0]:a==='end'?cx+o[0]-w:cx+o[0]-w/2;return{x0,x1:x0+w,y0:cy+o[1]-11,y1:cy+o[1]+3}};
+    let pick=cands.find(o=>!hits(box(o),s.id));if(!pick&&isF)pick=cands[0];if(!pick)return;boxes.push(box(pick));
+    const t=S('text',{x:cx+pick[0],y:cy+pick[1],'text-anchor':pick[2]||'start'});t.textContent=s.label;t.style.fill=isF?'#fff':'rgba(235,235,245,.75)';if(isF)t.style.fontWeight=600;svg.appendChild(t)});
   return svg;
 }
 let regionMode='now';
@@ -339,7 +349,7 @@ function about(){
   add('Status','Experimental. Not checked against official forecasts, which are likely better for days 1 to 5.');
   add('Data through',md(F.anchor_date)+'. Canadian daily reports arrive about two days late, so forecasts start from the latest well-reported day.');
   add('Stations reporting',pct(F.coverage_at_anchor.targets)+' of Ontario cities, '+pct(F.coverage_at_anchor.network)+' of the network');
-  add('How it works','Learns every day from 58 stations how weather upwind leads to Ontario weather, blends that with similar past days, and compares against normals refit each January with the warming trend.');
+  add('How it works','Learns every day from '+F.network_state.length+' stations how weather upwind leads to Ontario weather, blends that with similar past days, and compares against normals refit each January with the warming trend.');
   add('Settings',s.n_components+' regional patterns, forgetting '+s.forgetting+', ridge '+s.ridge+', '+s.analogs+' similar days');
   add('Live forecasts checked',String(pv.cases||0));
   add('Run',F.run_id+(F.source_errors.length?' ('+F.source_errors.length+' source errors, archived copies used)':''));

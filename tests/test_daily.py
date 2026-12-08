@@ -137,6 +137,26 @@ class Causality(unittest.TestCase):
         self.assertGreater(lead1["mae_skill_vs_persistence"], 0.0)
 
 
+    def test_added_city_outside_patterns_leaves_other_forecasts_unchanged(self):
+        data, stations = synthetic()
+        row = 2500
+        prep = adaptive.prepare(data, stations, SMALL)
+        before = adaptive.physical(prep, adaptive.run(prep, SMALL, end_row=row), row)
+        extra = stations + [{"id": "N0", "role": "target", "label": "N0", "lat": 43, "lon": -81, "patterns": False}]
+        bigger = DailyData(extra, data.start, data.end)
+        bigger.values[:, :len(stations)] = data.values
+        bigger.values[:, -1] = data.values[:, -1] + 1.0
+        prep2 = adaptive.prepare(bigger, extra, SMALL)
+        np.testing.assert_allclose(prep.pcs, prep2.pcs)
+        res2 = adaptive.run(prep2, SMALL, end_row=row, keep_state=True)
+        after = adaptive.physical(prep2, res2, row)
+        self.assertEqual(before, after[:len(before)])
+        self.assertEqual(len(after), len(before) + 1)
+        for a in adaptive.attribution(prep2, res2, row, SMALL):
+            total = a["season_and_intercept"] + a["own_recent_anomaly"] + a["network_total"]
+            self.assertAlmostEqual(total, a["regression_member_anomaly"], places=9)
+            self.assertEqual([s["contribution"] for s in a["stations"] if s["id"] == "N0"], [0.0])
+
     def test_attribution_sums_to_regression_forecast(self):
         data, stations = synthetic()
         prep = adaptive.prepare(data, stations, SMALL)

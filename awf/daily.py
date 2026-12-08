@@ -87,7 +87,9 @@ def prospective(root, data, stations):
                     continue
                 seen.add(key)
                 day = date.fromisoformat(lead["valid_date"])
-                if not data.start <= day <= data.end:
+                # Archived issues are immutable, so they may name a station since removed
+                # from the network; there is nothing current to verify it against.
+                if not data.start <= day <= data.end or point["station_identifier"] not in sid_index:
                     continue
                 row, j = data.index(day), sid_index[point["station_identifier"]]
                 if data.preliminary[row, j]:

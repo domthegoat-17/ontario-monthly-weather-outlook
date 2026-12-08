@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "description": "Daily adaptive network: Ontario target points plus upstream stations whose recent weather is used as predictors. Coordinates for GHCN-Daily stations are filled from source responses by scripts/fill_network_metadata.py.",
+  "description": "Daily adaptive network: Ontario target points plus upstream stations whose recent weather is used as predictors. Targets marked patterns false were added after tuning (2026-12-08); they are forecast but do not enter the network patterns, so the tuned and tested model for the original stations is unchanged. ECCC names and coordinates come from the ECCC climate-stations collection; GHCN-Daily coordinates are filled from source responses by scripts/fill_network_metadata.py.",
   "history_start": "2000-01-01",
   "stations": [
     {
@@ -553,6 +553,126 @@
       "lat": 36.111,
       "lon": -86.688,
       "role": "upstream"
+    },
+    {
+      "id": "6144239",
+      "source": "eccc",
+      "name": "KITCHENER/WATERLOO",
+      "label": "Kitchener-Waterloo",
+      "lat": 43.461,
+      "lon": -80.379,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6142286",
+      "source": "eccc",
+      "name": "ELORA RCS",
+      "label": "Elora (near Guelph)",
+      "lat": 43.65,
+      "lon": -80.417,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6153193",
+      "source": "eccc",
+      "name": "HAMILTON A",
+      "label": "Hamilton",
+      "lat": 43.174,
+      "lon": -79.935,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6139148",
+      "source": "eccc",
+      "name": "VINELAND STATION RCS",
+      "label": "Vineland (Niagara)",
+      "lat": 43.183,
+      "lon": -79.4,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6140942",
+      "source": "eccc",
+      "name": "BRANTFORD AIRPORT",
+      "label": "Brantford",
+      "lat": 43.138,
+      "lon": -80.331,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6127510",
+      "source": "eccc",
+      "name": "SARNIA",
+      "label": "Sarnia",
+      "lat": 42.999,
+      "lon": -82.309,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6155875",
+      "source": "eccc",
+      "name": "OSHAWA",
+      "label": "Oshawa",
+      "lat": 43.923,
+      "lon": -78.883,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6166415",
+      "source": "eccc",
+      "name": "PETERBOROUGH A",
+      "label": "Peterborough",
+      "lat": 44.23,
+      "lon": -78.363,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6104142",
+      "source": "eccc",
+      "name": "KINGSTON CLIMATE",
+      "label": "Kingston",
+      "lat": 44.223,
+      "lon": -76.599,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6101874",
+      "source": "eccc",
+      "name": "CORNWALL",
+      "label": "Cornwall",
+      "lat": 45.016,
+      "lon": -74.749,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6115529",
+      "source": "eccc",
+      "name": "MUSKOKA",
+      "label": "Muskoka",
+      "lat": 44.975,
+      "lon": -79.303,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6106367",
+      "source": "eccc",
+      "name": "PEMBROKE CLIMATE",
+      "label": "Pembroke",
+      "lat": 45.86,
+      "lon": -77.252,
+      "role": "target",
+      "patterns": false
     }
   ]
 }

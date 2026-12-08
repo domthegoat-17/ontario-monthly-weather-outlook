@@ -2,7 +2,7 @@
 
 A Python project with two tracks:
 
-- **Daily adaptive track** (new). Forecasts daily max and min temperature and the chance of precipitation for 11 Ontario stations, 1 to 7 days ahead. It learns from 58 stations across the Prairies, the US Midwest, the Great Lakes and Quebec, because most Ontario weather arrives from upwind. The model updates every day as new observations arrive. It has an offline dashboard and a holdout evaluation. Label: experimental.
+- **Daily adaptive track** (new). Forecasts daily max and min temperature and the chance of precipitation for 23 Ontario cities, 1 to 7 days ahead. It learns from 70 stations across the Prairies, the US Midwest, the Great Lakes and Quebec, because most Ontario weather arrives from upwind. The model updates every day as new observations arrive. It has an offline dashboard and a holdout evaluation. Label: experimental.
 - **Monthly track**. Monthly observation summaries, station climatology and uncalibrated CanSIPS diagnostics, with a separate verification of the raw ensemble.
 
 ## Daily adaptive track

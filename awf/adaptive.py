@@ -149,13 +149,20 @@ def prepare(data, stations, settings):
     z_same = (trans - mu_same) / sd_same
     z_prev = (trans - mu_prev) / sd_prev
 
-    # Network pattern components, fitted on the basis period only.
+    # Network pattern components, fitted on the basis period only. Stations marked
+    # "patterns": false (cities added after tuning) are forecast but do not enter the
+    # patterns, so adding them leaves every other forecast exactly unchanged. Their
+    # loadings are zero, which keeps pcs = filled @ loadings exact for attribution.
+    in_patterns = {s["id"]: s.get("patterns", True) for s in stations}
+    cols = np.repeat([in_patterns.get(sid, True) for sid in data.stations], 3)
     filled = np.nan_to_num(z_same, nan=0.0).reshape(n, -1)
     filled = np.clip(filled, -6, 6)
     basis_rows = np.array([settings.basis_start <= d <= settings.basis_end for d in dates])
     K = settings.n_components
-    _, _, vt = np.linalg.svd(filled[basis_rows] - filled[basis_rows].mean(0), full_matrices=False)
-    loadings = vt[:K].T
+    basis = filled[basis_rows][:, cols]
+    _, _, vt = np.linalg.svd(basis - basis.mean(0), full_matrices=False)
+    loadings = np.zeros((filled.shape[1], K))
+    loadings[cols] = vt[:K].T
     pcs = filled @ loadings
     pc_scale = pcs[basis_rows].std(0)
     pcs /= pc_scale

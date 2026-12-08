@@ -8,9 +8,10 @@ Most Ontario weather arrives from the west, southwest and northwest. Yesterday's
 
 ## Network
 
-`config/daily_network.json` lists 58 stations:
+`config/daily_network.json` lists 70 stations:
 
-- 11 Ontario targets, the same current points as the monthly track.
+- 11 original Ontario targets, the same current points as the monthly track.
+- 12 added Ontario cities (2026-12-08), marked `patterns: false`. They are forecast with the frozen settings, but their anomalies do not enter the network patterns, so the patterns, analogs and every forecast for the original targets are exactly unchanged. A test checks this. Guelph has no current long-record station, so Elora RCS (about 20 km away) is used and labelled "Elora (near Guelph)".
 - 18 Canadian upstream and neighbouring stations (Prairies, northwestern Ontario, Quebec, the lower Great Lakes), from ECCC climate-daily.
 - 29 US first-order stations from the Rockies to the Ohio Valley and the upper Great Lakes, from NOAA GHCN-Daily.
 
