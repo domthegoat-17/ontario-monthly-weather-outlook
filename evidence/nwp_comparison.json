@@ -1,0 +1,1572 @@
+{
+  "awf_learning_curve_tmax": {
+    "lead1": {
+      "by_year": [
+        {
+          "mae": 2.498,
+          "n": 2053,
+          "skill_vs_climatology": 0.3644,
+          "year": 2003
+        },
+        {
+          "mae": 2.436,
+          "n": 2823,
+          "skill_vs_climatology": 0.3633,
+          "year": 2004
+        },
+        {
+          "mae": 2.13,
+          "n": 2874,
+          "skill_vs_climatology": 0.4613,
+          "year": 2005
+        },
+        {
+          "mae": 2.155,
+          "n": 2905,
+          "skill_vs_climatology": 0.4534,
+          "year": 2006
+        },
+        {
+          "mae": 2.266,
+          "n": 2826,
+          "skill_vs_climatology": 0.4484,
+          "year": 2007
+        },
+        {
+          "mae": 2.145,
+          "n": 2876,
+          "skill_vs_climatology": 0.4406,
+          "year": 2008
+        },
+        {
+          "mae": 2.183,
+          "n": 2901,
+          "skill_vs_climatology": 0.4048,
+          "year": 2009
+        },
+        {
+          "mae": 2.16,
+          "n": 2883,
+          "skill_vs_climatology": 0.4527,
+          "year": 2010
+        },
+        {
+          "mae": 2.327,
+          "n": 3944,
+          "skill_vs_climatology": 0.3745,
+          "year": 2011
+        },
+        {
+          "mae": 2.405,
+          "n": 4304,
+          "skill_vs_climatology": 0.4303,
+          "year": 2012
+        },
+        {
+          "mae": 2.343,
+          "n": 5988,
+          "skill_vs_climatology": 0.4628,
+          "year": 2013
+        },
+        {
+          "mae": 2.298,
+          "n": 6300,
+          "skill_vs_climatology": 0.4674,
+          "year": 2014
+        },
+        {
+          "mae": 2.324,
+          "n": 7159,
+          "skill_vs_climatology": 0.456,
+          "year": 2015
+        },
+        {
+          "mae": 2.247,
+          "n": 7005,
+          "skill_vs_climatology": 0.4667,
+          "year": 2016
+        },
+        {
+          "mae": 2.325,
+          "n": 6803,
+          "skill_vs_climatology": 0.4739,
+          "year": 2017
+        },
+        {
+          "mae": 2.381,
+          "n": 7269,
+          "skill_vs_climatology": 0.4423,
+          "year": 2018
+        },
+        {
+          "mae": 2.189,
+          "n": 7546,
+          "skill_vs_climatology": 0.4189,
+          "year": 2019
+        },
+        {
+          "mae": 2.143,
+          "n": 7936,
+          "skill_vs_climatology": 0.4734,
+          "year": 2020
+        },
+        {
+          "mae": 2.227,
+          "n": 8259,
+          "skill_vs_climatology": 0.4468,
+          "year": 2021
+        },
+        {
+          "mae": 2.36,
+          "n": 8193,
+          "skill_vs_climatology": 0.4042,
+          "year": 2022
+        },
+        {
+          "mae": 2.111,
+          "n": 8218,
+          "skill_vs_climatology": 0.4436,
+          "year": 2023
+        },
+        {
+          "mae": 2.075,
+          "n": 8277,
+          "skill_vs_climatology": 0.4733,
+          "year": 2024
+        },
+        {
+          "mae": 2.187,
+          "n": 8220,
+          "skill_vs_climatology": 0.4391,
+          "year": 2025
+        },
+        {
+          "mae": 2.249,
+          "n": 7749,
+          "skill_vs_climatology": 0.4301,
+          "year": 2026
+        }
+      ],
+      "skill_trend_per_decade": 0.0162,
+      "trend_ci95_per_decade": [
+        -0.004,
+        0.0372
+      ]
+    },
+    "lead2": {
+      "by_year": [
+        {
+          "mae": 3.345,
+          "n": 2053,
+          "skill_vs_climatology": 0.1489,
+          "year": 2003
+        },
+        {
+          "mae": 3.313,
+          "n": 2823,
+          "skill_vs_climatology": 0.134,
+          "year": 2004
+        },
+        {
+          "mae": 2.945,
+          "n": 2874,
+          "skill_vs_climatology": 0.2549,
+          "year": 2005
+        },
+        {
+          "mae": 3.006,
+          "n": 2905,
+          "skill_vs_climatology": 0.2378,
+          "year": 2006
+        },
+        {
+          "mae": 3.132,
+          "n": 2826,
+          "skill_vs_climatology": 0.2376,
+          "year": 2007
+        },
+        {
+          "mae": 3.072,
+          "n": 2876,
+          "skill_vs_climatology": 0.1987,
+          "year": 2008
+        },
+        {
+          "mae": 2.928,
+          "n": 2901,
+          "skill_vs_climatology": 0.2018,
+          "year": 2009
+        },
+        {
+          "mae": 2.869,
+          "n": 2883,
+          "skill_vs_climatology": 0.2729,
+          "year": 2010
+        },
+        {
+          "mae": 3.05,
+          "n": 3941,
+          "skill_vs_climatology": 0.1801,
+          "year": 2011
+        },
+        {
+          "mae": 3.257,
+          "n": 4304,
+          "skill_vs_climatology": 0.2286,
+          "year": 2012
+        },
+        {
+          "mae": 3.259,
+          "n": 5983,
+          "skill_vs_climatology": 0.2526,
+          "year": 2013
+        },
+        {
+          "mae": 3.238,
+          "n": 6299,
+          "skill_vs_climatology": 0.2496,
+          "year": 2014
+        },
+        {
+          "mae": 3.194,
+          "n": 7157,
+          "skill_vs_climatology": 0.2528,
+          "year": 2015
+        },
+        {
+          "mae": 3.149,
+          "n": 7005,
+          "skill_vs_climatology": 0.2525,
+          "year": 2016
+        },
+        {
+          "mae": 3.255,
+          "n": 6803,
+          "skill_vs_climatology": 0.2634,
+          "year": 2017
+        },
+        {
+          "mae": 3.303,
+          "n": 7268,
+          "skill_vs_climatology": 0.2262,
+          "year": 2018
+        },
+        {
+          "mae": 2.933,
+          "n": 7546,
+          "skill_vs_climatology": 0.2215,
+          "year": 2019
+        },
+        {
+          "mae": 3.028,
+          "n": 7935,
+          "skill_vs_climatology": 0.2557,
+          "year": 2020
+        },
+        {
+          "mae": 3.033,
+          "n": 8258,
+          "skill_vs_climatology": 0.2467,
+          "year": 2021
+        },
+        {
+          "mae": 3.232,
+          "n": 8193,
+          "skill_vs_climatology": 0.184,
+          "year": 2022
+        },
+        {
+          "mae": 2.863,
+          "n": 8218,
+          "skill_vs_climatology": 0.2452,
+          "year": 2023
+        },
+        {
+          "mae": 2.915,
+          "n": 8277,
+          "skill_vs_climatology": 0.2602,
+          "year": 2024
+        },
+        {
+          "mae": 3.027,
+          "n": 8220,
+          "skill_vs_climatology": 0.2239,
+          "year": 2025
+        },
+        {
+          "mae": 3.157,
+          "n": 7749,
+          "skill_vs_climatology": 0.2002,
+          "year": 2026
+        }
+      ],
+      "skill_trend_per_decade": 0.0163,
+      "trend_ci95_per_decade": [
+        -0.0078,
+        0.041
+      ]
+    },
+    "lead3": {
+      "by_year": [
+        {
+          "mae": 3.718,
+          "n": 2053,
+          "skill_vs_climatology": 0.0542,
+          "year": 2003
+        },
+        {
+          "mae": 3.687,
+          "n": 2823,
+          "skill_vs_climatology": 0.0364,
+          "year": 2004
+        },
+        {
+          "mae": 3.411,
+          "n": 2874,
+          "skill_vs_climatology": 0.1372,
+          "year": 2005
+        },
+        {
+          "mae": 3.56,
+          "n": 2905,
+          "skill_vs_climatology": 0.0972,
+          "year": 2006
+        },
+        {
+          "mae": 3.738,
+          "n": 2826,
+          "skill_vs_climatology": 0.09,
+          "year": 2007
+        },
+        {
+          "mae": 3.612,
+          "n": 2876,
+          "skill_vs_climatology": 0.0578,
+          "year": 2008
+        },
+        {
+          "mae": 3.295,
+          "n": 2901,
+          "skill_vs_climatology": 0.1015,
+          "year": 2009
+        },
+        {
+          "mae": 3.322,
+          "n": 2883,
+          "skill_vs_climatology": 0.1581,
+          "year": 2010
+        },
+        {
+          "mae": 3.471,
+          "n": 3938,
+          "skill_vs_climatology": 0.0666,
+          "year": 2011
+        },
+        {
+          "mae": 3.767,
+          "n": 4303,
+          "skill_vs_climatology": 0.1073,
+          "year": 2012
+        },
+        {
+          "mae": 3.84,
+          "n": 5978,
+          "skill_vs_climatology": 0.1197,
+          "year": 2013
+        },
+        {
+          "mae": 3.767,
+          "n": 6298,
+          "skill_vs_climatology": 0.127,
+          "year": 2014
+        },
+        {
+          "mae": 3.753,
+          "n": 7155,
+          "skill_vs_climatology": 0.122,
+          "year": 2015
+        },
+        {
+          "mae": 3.679,
+          "n": 7005,
+          "skill_vs_climatology": 0.127,
+          "year": 2016
+        },
+        {
+          "mae": 3.82,
+          "n": 6803,
+          "skill_vs_climatology": 0.1356,
+          "year": 2017
+        },
+        {
+          "mae": 3.797,
+          "n": 7267,
+          "skill_vs_climatology": 0.1105,
+          "year": 2018
+        },
+        {
+          "mae": 3.435,
+          "n": 7546,
+          "skill_vs_climatology": 0.0882,
+          "year": 2019
+        },
+        {
+          "mae": 3.582,
+          "n": 7934,
+          "skill_vs_climatology": 0.1193,
+          "year": 2020
+        },
+        {
+          "mae": 3.465,
+          "n": 8257,
+          "skill_vs_climatology": 0.1397,
+          "year": 2021
+        },
+        {
+          "mae": 3.659,
+          "n": 8193,
+          "skill_vs_climatology": 0.0762,
+          "year": 2022
+        },
+        {
+          "mae": 3.318,
+          "n": 8218,
+          "skill_vs_climatology": 0.1254,
+          "year": 2023
+        },
+        {
+          "mae": 3.425,
+          "n": 8277,
+          "skill_vs_climatology": 0.131,
+          "year": 2024
+        },
+        {
+          "mae": 3.523,
+          "n": 8220,
+          "skill_vs_climatology": 0.0964,
+          "year": 2025
+        },
+        {
+          "mae": 3.631,
+          "n": 7749,
+          "skill_vs_climatology": 0.0803,
+          "year": 2026
+        }
+      ],
+      "skill_trend_per_decade": 0.0135,
+      "trend_ci95_per_decade": [
+        -0.0065,
+        0.0327
+      ]
+    },
+    "lead5": {
+      "by_year": [
+        {
+          "mae": 3.943,
+          "n": 2053,
+          "skill_vs_climatology": -0.0032,
+          "year": 2003
+        },
+        {
+          "mae": 3.771,
+          "n": 2823,
+          "skill_vs_climatology": 0.0142,
+          "year": 2004
+        },
+        {
+          "mae": 3.816,
+          "n": 2874,
+          "skill_vs_climatology": 0.0346,
+          "year": 2005
+        },
+        {
+          "mae": 3.859,
+          "n": 2905,
+          "skill_vs_climatology": 0.0213,
+          "year": 2006
+        },
+        {
+          "mae": 4.008,
+          "n": 2826,
+          "skill_vs_climatology": 0.0243,
+          "year": 2007
+        },
+        {
+          "mae": 3.798,
+          "n": 2876,
+          "skill_vs_climatology": 0.0093,
+          "year": 2008
+        },
+        {
+          "mae": 3.54,
+          "n": 2901,
+          "skill_vs_climatology": 0.0347,
+          "year": 2009
+        },
+        {
+          "mae": 3.637,
+          "n": 2883,
+          "skill_vs_climatology": 0.0785,
+          "year": 2010
+        },
+        {
+          "mae": 3.737,
+          "n": 3932,
+          "skill_vs_climatology": -0.0042,
+          "year": 2011
+        },
+        {
+          "mae": 4.063,
+          "n": 4301,
+          "skill_vs_climatology": 0.0375,
+          "year": 2012
+        },
+        {
+          "mae": 4.249,
+          "n": 5968,
+          "skill_vs_climatology": 0.0272,
+          "year": 2013
+        },
+        {
+          "mae": 4.197,
+          "n": 6296,
+          "skill_vs_climatology": 0.0276,
+          "year": 2014
+        },
+        {
+          "mae": 4.148,
+          "n": 7151,
+          "skill_vs_climatology": 0.0294,
+          "year": 2015
+        },
+        {
+          "mae": 4.054,
+          "n": 7005,
+          "skill_vs_climatology": 0.0379,
+          "year": 2016
+        },
+        {
+          "mae": 4.196,
+          "n": 6803,
+          "skill_vs_climatology": 0.0505,
+          "year": 2017
+        },
+        {
+          "mae": 4.155,
+          "n": 7265,
+          "skill_vs_climatology": 0.0263,
+          "year": 2018
+        },
+        {
+          "mae": 3.653,
+          "n": 7546,
+          "skill_vs_climatology": 0.0306,
+          "year": 2019
+        },
+        {
+          "mae": 3.938,
+          "n": 7932,
+          "skill_vs_climatology": 0.0316,
+          "year": 2020
+        },
+        {
+          "mae": 3.749,
+          "n": 8255,
+          "skill_vs_climatology": 0.07,
+          "year": 2021
+        },
+        {
+          "mae": 3.926,
+          "n": 8193,
+          "skill_vs_climatology": 0.0089,
+          "year": 2022
+        },
+        {
+          "mae": 3.657,
+          "n": 8218,
+          "skill_vs_climatology": 0.0359,
+          "year": 2023
+        },
+        {
+          "mae": 3.798,
+          "n": 8277,
+          "skill_vs_climatology": 0.0363,
+          "year": 2024
+        },
+        {
+          "mae": 3.885,
+          "n": 8220,
+          "skill_vs_climatology": 0.0032,
+          "year": 2025
+        },
+        {
+          "mae": 3.773,
+          "n": 7749,
+          "skill_vs_climatology": 0.0443,
+          "year": 2026
+        }
+      ],
+      "skill_trend_per_decade": 0.0067,
+      "trend_ci95_per_decade": [
+        -0.0051,
+        0.0179
+      ]
+    },
+    "lead7": {
+      "by_year": [
+        {
+          "mae": 4.026,
+          "n": 2053,
+          "skill_vs_climatology": -0.0243,
+          "year": 2003
+        },
+        {
+          "mae": 3.866,
+          "n": 2823,
+          "skill_vs_climatology": -0.0104,
+          "year": 2004
+        },
+        {
+          "mae": 3.922,
+          "n": 2874,
+          "skill_vs_climatology": 0.0079,
+          "year": 2005
+        },
+        {
+          "mae": 3.915,
+          "n": 2905,
+          "skill_vs_climatology": 0.0072,
+          "year": 2006
+        },
+        {
+          "mae": 4.12,
+          "n": 2826,
+          "skill_vs_climatology": -0.0031,
+          "year": 2007
+        },
+        {
+          "mae": 3.851,
+          "n": 2876,
+          "skill_vs_climatology": -0.0044,
+          "year": 2008
+        },
+        {
+          "mae": 3.609,
+          "n": 2901,
+          "skill_vs_climatology": 0.0159,
+          "year": 2009
+        },
+        {
+          "mae": 3.761,
+          "n": 2883,
+          "skill_vs_climatology": 0.0469,
+          "year": 2010
+        },
+        {
+          "mae": 3.785,
+          "n": 3927,
+          "skill_vs_climatology": -0.0164,
+          "year": 2011
+        },
+        {
+          "mae": 4.119,
+          "n": 4299,
+          "skill_vs_climatology": 0.0241,
+          "year": 2012
+        },
+        {
+          "mae": 4.387,
+          "n": 5958,
+          "skill_vs_climatology": -0.0035,
+          "year": 2013
+        },
+        {
+          "mae": 4.297,
+          "n": 6294,
+          "skill_vs_climatology": 0.0042,
+          "year": 2014
+        },
+        {
+          "mae": 4.29,
+          "n": 7147,
+          "skill_vs_climatology": -0.0039,
+          "year": 2015
+        },
+        {
+          "mae": 4.165,
+          "n": 7005,
+          "skill_vs_climatology": 0.0116,
+          "year": 2016
+        },
+        {
+          "mae": 4.4,
+          "n": 6803,
+          "skill_vs_climatology": 0.0041,
+          "year": 2017
+        },
+        {
+          "mae": 4.249,
+          "n": 7263,
+          "skill_vs_climatology": 0.0043,
+          "year": 2018
+        },
+        {
+          "mae": 3.775,
+          "n": 7546,
+          "skill_vs_climatology": -0.0019,
+          "year": 2019
+        },
+        {
+          "mae": 4.001,
+          "n": 7930,
+          "skill_vs_climatology": 0.0157,
+          "year": 2020
+        },
+        {
+          "mae": 3.951,
+          "n": 8253,
+          "skill_vs_climatology": 0.0207,
+          "year": 2021
+        },
+        {
+          "mae": 3.955,
+          "n": 8193,
+          "skill_vs_climatology": 0.0013,
+          "year": 2022
+        },
+        {
+          "mae": 3.745,
+          "n": 8218,
+          "skill_vs_climatology": 0.0124,
+          "year": 2023
+        },
+        {
+          "mae": 3.86,
+          "n": 8277,
+          "skill_vs_climatology": 0.0207,
+          "year": 2024
+        },
+        {
+          "mae": 3.97,
+          "n": 8220,
+          "skill_vs_climatology": -0.0188,
+          "year": 2025
+        },
+        {
+          "mae": 3.865,
+          "n": 7749,
+          "skill_vs_climatology": 0.0207,
+          "year": 2026
+        }
+      ],
+      "skill_trend_per_decade": 0.0053,
+      "trend_ci95_per_decade": [
+        -0.0048,
+        0.0138
+      ]
+    }
+  },
+  "awf_settings": {
+    "forgetting": 1.0,
+    "n_components": 16,
+    "ridge": 10.0
+  },
+  "equivalent_lead": {
+    "awf_day1_mae": 2.2402548344826325,
+    "consensus_mae_by_lead": {
+      "1": 0.977,
+      "2": 1.205,
+      "3": 1.4,
+      "4": 1.627,
+      "5": 1.885,
+      "6": 2.238,
+      "7": 2.571
+    },
+    "last_consensus_lead_at_least_as_accurate_as_awf_day1": 6
+  },
+  "fairness_notes": [
+    "The Weather Network's issued forecasts are not publicly archived; GEM, ECMWF and GFS are the raw models such services build on.",
+    "Model daily values come from hourly output over the 06-06 UTC climate day; a causal trailing 30-day bias correction is applied.",
+    "AWF lead L is issued after the model run labelled previous_day L, which favours AWF.",
+    "Fewer than five whole years of three-model archive exist, so intervals resample months, which understates uncertainty.",
+    "Only the 11 tuned targets are compared."
+  ],
+  "gap_to_gfs_by_year_tmax": {
+    "lead1": [
+      {
+        "awf_closer_fraction": 0.337,
+        "awf_mae": 2.238,
+        "gfs_corrected_mae": 1.309,
+        "n": 2853,
+        "year": 2021
+      },
+      {
+        "awf_closer_fraction": 0.316,
+        "awf_mae": 2.409,
+        "gfs_corrected_mae": 1.324,
+        "n": 3888,
+        "year": 2022
+      },
+      {
+        "awf_closer_fraction": 0.344,
+        "awf_mae": 2.189,
+        "gfs_corrected_mae": 1.33,
+        "n": 3875,
+        "year": 2023
+      },
+      {
+        "awf_closer_fraction": 0.343,
+        "awf_mae": 2.131,
+        "gfs_corrected_mae": 1.245,
+        "n": 3770,
+        "year": 2024
+      },
+      {
+        "awf_closer_fraction": 0.312,
+        "awf_mae": 2.246,
+        "gfs_corrected_mae": 1.238,
+        "n": 3930,
+        "year": 2025
+      },
+      {
+        "awf_closer_fraction": 0.339,
+        "awf_mae": 2.303,
+        "gfs_corrected_mae": 1.362,
+        "n": 3635,
+        "year": 2026
+      }
+    ],
+    "lead3": [
+      {
+        "awf_closer_fraction": 0.27,
+        "awf_mae": 3.503,
+        "gfs_corrected_mae": 1.77,
+        "n": 2831,
+        "year": 2021
+      },
+      {
+        "awf_closer_fraction": 0.269,
+        "awf_mae": 3.734,
+        "gfs_corrected_mae": 1.779,
+        "n": 3888,
+        "year": 2022
+      },
+      {
+        "awf_closer_fraction": 0.278,
+        "awf_mae": 3.432,
+        "gfs_corrected_mae": 1.787,
+        "n": 3875,
+        "year": 2023
+      },
+      {
+        "awf_closer_fraction": 0.276,
+        "awf_mae": 3.548,
+        "gfs_corrected_mae": 1.715,
+        "n": 3748,
+        "year": 2024
+      },
+      {
+        "awf_closer_fraction": 0.267,
+        "awf_mae": 3.621,
+        "gfs_corrected_mae": 1.722,
+        "n": 3930,
+        "year": 2025
+      },
+      {
+        "awf_closer_fraction": 0.287,
+        "awf_mae": 3.647,
+        "gfs_corrected_mae": 1.797,
+        "n": 3635,
+        "year": 2026
+      }
+    ],
+    "lead5": [
+      {
+        "awf_closer_fraction": 0.353,
+        "awf_mae": 3.738,
+        "gfs_corrected_mae": 2.42,
+        "n": 2809,
+        "year": 2021
+      },
+      {
+        "awf_closer_fraction": 0.324,
+        "awf_mae": 4.029,
+        "gfs_corrected_mae": 2.387,
+        "n": 3888,
+        "year": 2022
+      },
+      {
+        "awf_closer_fraction": 0.349,
+        "awf_mae": 3.781,
+        "gfs_corrected_mae": 2.373,
+        "n": 3875,
+        "year": 2023
+      },
+      {
+        "awf_closer_fraction": 0.322,
+        "awf_mae": 3.925,
+        "gfs_corrected_mae": 2.329,
+        "n": 3728,
+        "year": 2024
+      },
+      {
+        "awf_closer_fraction": 0.328,
+        "awf_mae": 3.956,
+        "gfs_corrected_mae": 2.429,
+        "n": 3930,
+        "year": 2025
+      },
+      {
+        "awf_closer_fraction": 0.361,
+        "awf_mae": 3.828,
+        "gfs_corrected_mae": 2.455,
+        "n": 3635,
+        "year": 2026
+      }
+    ],
+    "lead7": [
+      {
+        "awf_closer_fraction": 0.413,
+        "awf_mae": 3.792,
+        "gfs_corrected_mae": 3.205,
+        "n": 2789,
+        "year": 2021
+      },
+      {
+        "awf_closer_fraction": 0.427,
+        "awf_mae": 4.064,
+        "gfs_corrected_mae": 3.31,
+        "n": 3888,
+        "year": 2022
+      },
+      {
+        "awf_closer_fraction": 0.405,
+        "awf_mae": 3.917,
+        "gfs_corrected_mae": 2.982,
+        "n": 3875,
+        "year": 2023
+      },
+      {
+        "awf_closer_fraction": 0.4,
+        "awf_mae": 3.993,
+        "gfs_corrected_mae": 3.073,
+        "n": 3706,
+        "year": 2024
+      },
+      {
+        "awf_closer_fraction": 0.397,
+        "awf_mae": 4.032,
+        "gfs_corrected_mae": 3.128,
+        "n": 3930,
+        "year": 2025
+      },
+      {
+        "awf_closer_fraction": 0.415,
+        "awf_mae": 3.913,
+        "gfs_corrected_mae": 3.155,
+        "n": 3635,
+        "year": 2026
+      }
+    ]
+  },
+  "generated": "2026-12-08",
+  "head_to_head_tmax_gfs_2021_2026": {
+    "leads": [
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.04500933898227871,
+        "awf_closer_fraction": 0.331465536877591,
+        "awf_mae": 2.2534960442978575,
+        "awf_minus_reference_mae": 0.9533112277281954,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          0.870546707828313,
+          1.0359165416438698
+        ],
+        "climatology_mae": 3.9986905768631016,
+        "consensus_corrected_mae": 1.3001848165696621,
+        "gfs_seamless_corrected_mae": 1.3001848165696621,
+        "gfs_seamless_raw_bias": -0.7929798186870758,
+        "gfs_seamless_raw_mae": 1.55649856498565,
+        "lead_days": 1,
+        "n": 21951,
+        "reference_closer_by_2C_or_more_fraction": 0.25037583709170425,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.05294359067900953,
+        "awf_closer_fraction": 0.28108896894523233,
+        "awf_mae": 3.109754336110568,
+        "awf_minus_reference_mae": 1.580842463778423,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.4350076440824255,
+          1.7413842332732472
+        ],
+        "climatology_mae": 3.9958222213957195,
+        "consensus_corrected_mae": 1.5289118723321449,
+        "gfs_seamless_corrected_mae": 1.5289118723321449,
+        "gfs_seamless_raw_bias": -0.705376442154225,
+        "gfs_seamless_raw_mae": 1.7208901454694696,
+        "lead_days": 2,
+        "n": 21929,
+        "reference_closer_by_2C_or_more_fraction": 0.3741164667791509,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.06728442963436344,
+        "awf_closer_fraction": 0.27466106723878214,
+        "awf_mae": 3.5843786734208662,
+        "awf_minus_reference_mae": 1.8233480055423077,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.6325427367085894,
+          2.023592725950119
+        ],
+        "climatology_mae": 3.9953824458361,
+        "consensus_corrected_mae": 1.7610306678785586,
+        "gfs_seamless_corrected_mae": 1.7610306678785586,
+        "gfs_seamless_raw_bias": -0.6651572556717031,
+        "gfs_seamless_raw_mae": 1.9052722873967223,
+        "lead_days": 3,
+        "n": 21907,
+        "reference_closer_by_2C_or_more_fraction": 0.4192723786917424,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.09088001462121904,
+        "awf_closer_fraction": 0.3013798775472905,
+        "awf_mae": 3.7733524741061015,
+        "awf_minus_reference_mae": 1.7326939529987868,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.5262903500980605,
+          1.946065923753759
+        ],
+        "climatology_mae": 3.9955768855953027,
+        "consensus_corrected_mae": 2.0406585211073147,
+        "gfs_seamless_corrected_mae": 2.0406585211073147,
+        "gfs_seamless_raw_bias": -0.6070501690578451,
+        "gfs_seamless_raw_mae": 2.1427990496207623,
+        "lead_days": 4,
+        "n": 21886,
+        "reference_closer_by_2C_or_more_fraction": 0.41588229918669467,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.12183855476789389,
+        "awf_closer_fraction": 0.33857763549050995,
+        "awf_mae": 3.883592842694086,
+        "awf_minus_reference_mae": 1.4859316425111935,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.2772424160672826,
+          1.7102437224520122
+        ],
+        "climatology_mae": 3.9954651926869715,
+        "consensus_corrected_mae": 2.3976612001828923,
+        "gfs_seamless_corrected_mae": 2.3976612001828923,
+        "gfs_seamless_raw_bias": -0.6312645780928424,
+        "gfs_seamless_raw_mae": 2.4687308483878345,
+        "lead_days": 5,
+        "n": 21865,
+        "reference_closer_by_2C_or_more_fraction": 0.3936428081408644,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.1586705731550998,
+        "awf_closer_fraction": 0.37401574803149606,
+        "awf_mae": 3.9350744473603836,
+        "awf_minus_reference_mae": 1.1764740621094485,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          0.9669094404204087,
+          1.3948996953093566
+        ],
+        "climatology_mae": 3.9952627344223597,
+        "consensus_corrected_mae": 2.758600385250935,
+        "gfs_seamless_corrected_mae": 2.758600385250935,
+        "gfs_seamless_raw_bias": -0.5193233839956052,
+        "gfs_seamless_raw_mae": 2.792725691265336,
+        "lead_days": 6,
+        "n": 21844,
+        "reference_closer_by_2C_or_more_fraction": 0.37369529390221573,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.1903954543371672,
+        "awf_closer_fraction": 0.4092929478073592,
+        "awf_mae": 3.9602594445424164,
+        "awf_minus_reference_mae": 0.820604815142576,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          0.6166917547899377,
+          1.0360768943847238
+        ],
+        "climatology_mae": 3.9939441933296065,
+        "consensus_corrected_mae": 3.1396546293998404,
+        "gfs_seamless_corrected_mae": 3.1396546293998404,
+        "gfs_seamless_raw_bias": -0.22468496540347338,
+        "gfs_seamless_raw_mae": 3.128639508775145,
+        "lead_days": 7,
+        "n": 21823,
+        "reference_closer_by_2C_or_more_fraction": 0.33904596068368237,
+        "years": [
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ]
+      }
+    ],
+    "reference": "bias-corrected GFS alone (longest archive)"
+  },
+  "head_to_head_tmax_three_models_2024_2026": {
+    "leads": [
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.012200632625395391,
+        "awf_closer_fraction": 0.2483506552191595,
+        "awf_mae": 2.2402548344826325,
+        "awf_minus_reference_mae": 1.2632647995330077,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.1504409082317635,
+          1.3754059603585795
+        ],
+        "climatology_mae": 3.9639082048025416,
+        "consensus_corrected_mae": 0.9769900349496249,
+        "ecmwf_ifs025_corrected_mae": 1.1952528177406578,
+        "ecmwf_ifs025_raw_bias": -0.9895978309986443,
+        "ecmwf_ifs025_raw_mae": 1.5587257117035698,
+        "gem_seamless_corrected_mae": 1.1517229678130905,
+        "gem_seamless_raw_bias": -0.4045187528242205,
+        "gem_seamless_raw_mae": 1.2696972435607774,
+        "gfs_seamless_corrected_mae": 1.2817924386202741,
+        "gfs_seamless_raw_bias": -0.8790329868956168,
+        "gfs_seamless_raw_mae": 1.556412110257569,
+        "lead_days": 1,
+        "n": 11065,
+        "reference_closer_by_2C_or_more_fraction": 0.2805241753276096,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.022093444404201378,
+        "awf_closer_fraction": 0.22482796088373777,
+        "awf_mae": 3.118485364353458,
+        "awf_minus_reference_mae": 1.9137973827216703,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.708587600122903,
+          2.1170007503680957
+        ],
+        "climatology_mae": 3.96757676499542,
+        "consensus_corrected_mae": 1.2046879816317875,
+        "ecmwf_ifs025_corrected_mae": 1.3695203627324988,
+        "ecmwf_ifs025_raw_bias": -1.0018924302788845,
+        "ecmwf_ifs025_raw_mae": 1.6896142701919592,
+        "gem_seamless_corrected_mae": 1.4458760230584353,
+        "gem_seamless_raw_bias": -0.7879572618616444,
+        "gem_seamless_raw_mae": 1.687232886635277,
+        "gfs_seamless_corrected_mae": 1.5258275986961247,
+        "gfs_seamless_raw_bias": -0.7325244476638899,
+        "gfs_seamless_raw_mae": 1.7119521912350597,
+        "lead_days": 2,
+        "n": 11044,
+        "reference_closer_by_2C_or_more_fraction": 0.40709887721839916,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.03330595857286249,
+        "awf_closer_fraction": 0.21635185692125194,
+        "awf_mae": 3.6216205236666124,
+        "awf_minus_reference_mae": 2.2212912487702883,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.9627229435000553,
+          2.480903672964033
+        ],
+        "climatology_mae": 3.9719457123102875,
+        "consensus_corrected_mae": 1.400329274896324,
+        "ecmwf_ifs025_corrected_mae": 1.5908733328785503,
+        "ecmwf_ifs025_raw_bias": -0.968911397025276,
+        "ecmwf_ifs025_raw_mae": 1.8509991787571858,
+        "gem_seamless_corrected_mae": 1.712614762788489,
+        "gem_seamless_raw_bias": -1.0361529336618305,
+        "gem_seamless_raw_mae": 1.9839583903640843,
+        "gfs_seamless_corrected_mae": 1.7480189798339265,
+        "gfs_seamless_raw_bias": -0.7113970252760289,
+        "gfs_seamless_raw_mae": 1.896596404781458,
+        "lead_days": 3,
+        "n": 10959,
+        "reference_closer_by_2C_or_more_fraction": 0.4577972442741126,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.04581401690755386,
+        "awf_closer_fraction": 0.23516043996000363,
+        "awf_mae": 3.8041994609209393,
+        "awf_minus_reference_mae": 2.1772349939404076,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.9001989771036163,
+          2.455447670864769
+        ],
+        "climatology_mae": 3.971924404122801,
+        "consensus_corrected_mae": 1.6269644669805314,
+        "ecmwf_ifs025_corrected_mae": 1.8398844186794536,
+        "ecmwf_ifs025_raw_bias": -0.9215253158803746,
+        "ecmwf_ifs025_raw_mae": 2.0474775020452687,
+        "gem_seamless_corrected_mae": 1.978778818242127,
+        "gem_seamless_raw_bias": -1.0369330060903554,
+        "gem_seamless_raw_mae": 2.2120989000999907,
+        "gfs_seamless_corrected_mae": 2.0213341211405025,
+        "gfs_seamless_raw_bias": -0.6626670302699754,
+        "gfs_seamless_raw_mae": 2.142496136714844,
+        "lead_days": 4,
+        "n": 11001,
+        "reference_closer_by_2C_or_more_fraction": 0.46195800381783475,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.06312050277803079,
+        "awf_closer_fraction": 0.2627743874669824,
+        "awf_mae": 3.900076903853336,
+        "awf_minus_reference_mae": 2.015188365855653,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.721002270264095,
+          2.3141678105593293
+        ],
+        "climatology_mae": 3.9656970902660067,
+        "consensus_corrected_mae": 1.884888537997683,
+        "ecmwf_ifs025_corrected_mae": 2.071546748798076,
+        "ecmwf_ifs025_raw_bias": -0.8497130886237362,
+        "ecmwf_ifs025_raw_mae": 2.2124783677930595,
+        "gem_seamless_corrected_mae": 2.2916037400695046,
+        "gem_seamless_raw_bias": -0.9751070224974953,
+        "gem_seamless_raw_mae": 2.489306858548137,
+        "gfs_seamless_corrected_mae": 2.4049494489479915,
+        "gfs_seamless_raw_bias": -0.7017579014482194,
+        "gfs_seamless_raw_mae": 2.485945896711905,
+        "lead_days": 5,
+        "n": 10979,
+        "reference_closer_by_2C_or_more_fraction": 0.43656070680389836,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.0883574923829748,
+        "awf_closer_fraction": 0.3094820422860308,
+        "awf_mae": 3.947433074967839,
+        "awf_minus_reference_mae": 1.709789463292422,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.4287814443152003,
+          2.007898009288881
+        ],
+        "climatology_mae": 3.9614387610910056,
+        "consensus_corrected_mae": 2.237643611675417,
+        "ecmwf_ifs025_corrected_mae": 2.5634023450965993,
+        "ecmwf_ifs025_raw_bias": -1.098338103591543,
+        "ecmwf_ifs025_raw_mae": 2.73379189363863,
+        "gem_seamless_corrected_mae": 2.673504074381864,
+        "gem_seamless_raw_bias": -0.8917920782937864,
+        "gem_seamless_raw_mae": 2.815178653863909,
+        "gfs_seamless_corrected_mae": 2.7376194872741824,
+        "gfs_seamless_raw_bias": -0.5894192595328225,
+        "gfs_seamless_raw_mae": 2.804542516849783,
+        "lead_days": 6,
+        "n": 10831,
+        "reference_closer_by_2C_or_more_fraction": 0.408272551010987,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      {
+        "awf_closer_by_2C_or_more_fraction": 0.11943301326017375,
+        "awf_closer_fraction": 0.34503886602652034,
+        "awf_mae": 3.9574577951955097,
+        "awf_minus_reference_mae": 1.3860561723104792,
+        "awf_minus_reference_mae_ci95_month_blocks": [
+          1.111080691705879,
+          1.6831510456262524
+        ],
+        "climatology_mae": 3.9563631114338857,
+        "consensus_corrected_mae": 2.5714016228850305,
+        "ecmwf_ifs025_corrected_mae": 2.9478001237666276,
+        "ecmwf_ifs025_raw_bias": -0.8726383173296753,
+        "ecmwf_ifs025_raw_mae": 3.0253589391860993,
+        "gem_seamless_corrected_mae": 3.0742165763552323,
+        "gem_seamless_raw_bias": -0.6889620484682213,
+        "gem_seamless_raw_mae": 3.1680658436213993,
+        "gfs_seamless_corrected_mae": 3.110602652034751,
+        "gfs_seamless_raw_bias": -0.2683401920438957,
+        "gfs_seamless_raw_mae": 3.119954275262917,
+        "lead_days": 7,
+        "n": 10935,
+        "reference_closer_by_2C_or_more_fraction": 0.37759487882944676,
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      }
+    ],
+    "reference": "mean of bias-corrected GEM, ECMWF and GFS (a stand-in for a commercial blended forecast)"
+  },
+  "precipitation_occurrence": [
+    {
+      "awf_brier": 0.17576650212423633,
+      "awf_brier_skill": 0.14055061025953586,
+      "climatology_brier": 0.20451059041104697,
+      "ecmwf_ifs025_hit_rate": 0.8468574533598986,
+      "gem_seamless_hit_rate": 0.8625249049085311,
+      "gfs_seamless_hit_rate": 0.8470385799673972,
+      "lead_days": 1,
+      "model_fraction_brier": 0.097023486083439,
+      "model_fraction_brier_skill": 0.5255820938738138,
+      "n": 11042
+    },
+    {
+      "awf_brier": 0.20139119637179603,
+      "awf_brier_skill": 0.015185194241620015,
+      "climatology_brier": 0.20449651568419502,
+      "ecmwf_ifs025_hit_rate": 0.8303239270483622,
+      "gem_seamless_hit_rate": 0.8193448870338444,
+      "gfs_seamless_hit_rate": 0.8274203792759278,
+      "lead_days": 2,
+      "model_fraction_brier": 0.12288661041042859,
+      "model_fraction_brier_skill": 0.39907724100197883,
+      "n": 11021
+    },
+    {
+      "awf_brier": 0.20418257309956125,
+      "awf_brier_skill": 0.0011451496889586243,
+      "climatology_brier": 0.2044166607750658,
+      "ecmwf_ifs025_hit_rate": 0.8119970738844184,
+      "gem_seamless_hit_rate": 0.7881309436722751,
+      "gfs_seamless_hit_rate": 0.7972750548646672,
+      "lead_days": 3,
+      "model_fraction_brier": 0.13925465333658457,
+      "model_fraction_brier_skill": 0.3187705306965346,
+      "n": 10936
+    },
+    {
+      "awf_brier": 0.20513271002854153,
+      "awf_brier_skill": -0.002061495578467243,
+      "climatology_brier": 0.2047106998259853,
+      "ecmwf_ifs025_hit_rate": 0.7842047731827291,
+      "gem_seamless_hit_rate": 0.7579704864274003,
+      "gfs_seamless_hit_rate": 0.7586992166150482,
+      "lead_days": 4,
+      "model_fraction_brier": 0.1596830023683731,
+      "model_fraction_brier_skill": 0.2199577134751045,
+      "n": 10978
+    },
+    {
+      "awf_brier": 0.20540257508652762,
+      "awf_brier_skill": -0.002477869023484791,
+      "climatology_brier": 0.2048948724290648,
+      "ecmwf_ifs025_hit_rate": 0.7563489142436511,
+      "gem_seamless_hit_rate": 0.7235001840264998,
+      "gfs_seamless_hit_rate": 0.7479757085020243,
+      "lead_days": 5,
+      "model_fraction_brier": 0.17310759416022575,
+      "model_fraction_brier_skill": 0.15513945220783354,
+      "n": 10868
+    },
+    {
+      "awf_brier": 0.20520565405872865,
+      "awf_brier_skill": -0.005841689217439994,
+      "climatology_brier": 0.20401386844323557,
+      "ecmwf_ifs025_hit_rate": 0.705346350534635,
+      "gem_seamless_hit_rate": 0.6895397489539749,
+      "gfs_seamless_hit_rate": 0.7284983728498373,
+      "lead_days": 6,
+      "model_fraction_brier": 0.19127021023813215,
+      "model_fraction_brier_skill": 0.06246466626188796,
+      "n": 10755
+    },
+    {
+      "awf_brier": 0.20667873166185638,
+      "awf_brier_skill": -0.0061785397487632565,
+      "climatology_brier": 0.2054096002817381,
+      "ecmwf_ifs025_hit_rate": 0.661073206712152,
+      "gem_seamless_hit_rate": 0.659044809146229,
+      "gfs_seamless_hit_rate": 0.6898395721925134,
+      "lead_days": 7,
+      "model_fraction_brier": 0.21236707849283915,
+      "model_fraction_brier_skill": -0.0338712416632827,
+      "n": 10846
+    }
+  ],
+  "scenarios_tmax": {
+    "lead1": {
+      "all days": {
+        "awf_closer_fraction": 0.248,
+        "awf_mae": 2.24,
+        "climatology_mae": 3.96,
+        "consensus_mae": 0.98,
+        "n": 11065
+      },
+      "big day-to-day swing (|change| >= 8 C)": {
+        "awf_closer_fraction": 0.086,
+        "awf_mae": 4.54,
+        "climatology_mae": 5.65,
+        "consensus_mae": 1.19,
+        "n": 846
+      },
+      "extreme cold (obs < clim - 2 sd)": {
+        "awf_closer_fraction": 0.115,
+        "awf_mae": 4.23,
+        "climatology_mae": 10.84,
+        "consensus_mae": 1.13,
+        "n": 165
+      },
+      "extreme warm (obs > clim + 2 sd)": {
+        "awf_closer_fraction": 0.083,
+        "awf_mae": 4.11,
+        "climatology_mae": 11.6,
+        "consensus_mae": 1.26,
+        "n": 276
+      },
+      "near-normal days (|obs - clim| < 0.5 sd)": {
+        "awf_closer_fraction": 0.29,
+        "awf_mae": 1.81,
+        "climatology_mae": 1.23,
+        "consensus_mae": 0.93,
+        "n": 4240
+      }
+    },
+    "lead3": {
+      "all days": {
+        "awf_closer_fraction": 0.216,
+        "awf_mae": 3.62,
+        "climatology_mae": 3.97,
+        "consensus_mae": 1.4,
+        "n": 10959
+      },
+      "big day-to-day swing (|change| >= 8 C)": {
+        "awf_closer_fraction": 0.137,
+        "awf_mae": 6.24,
+        "climatology_mae": 5.66,
+        "consensus_mae": 1.93,
+        "n": 841
+      },
+      "extreme cold (obs < clim - 2 sd)": {
+        "awf_closer_fraction": 0.0,
+        "awf_mae": 10.06,
+        "climatology_mae": 10.84,
+        "consensus_mae": 1.91,
+        "n": 165
+      },
+      "extreme warm (obs > clim + 2 sd)": {
+        "awf_closer_fraction": 0.004,
+        "awf_mae": 9.19,
+        "climatology_mae": 11.6,
+        "consensus_mae": 1.98,
+        "n": 276
+      },
+      "near-normal days (|obs - clim| < 0.5 sd)": {
+        "awf_closer_fraction": 0.382,
+        "awf_mae": 1.83,
+        "climatology_mae": 1.23,
+        "consensus_mae": 1.28,
+        "n": 4196
+      }
+    },
+    "lead5": {
+      "all days": {
+        "awf_closer_fraction": 0.263,
+        "awf_mae": 3.9,
+        "climatology_mae": 3.97,
+        "consensus_mae": 1.88,
+        "n": 10979
+      },
+      "big day-to-day swing (|change| >= 8 C)": {
+        "awf_closer_fraction": 0.235,
+        "awf_mae": 5.77,
+        "climatology_mae": 5.66,
+        "consensus_mae": 2.86,
+        "n": 838
+      },
+      "extreme cold (obs < clim - 2 sd)": {
+        "awf_closer_fraction": 0.006,
+        "awf_mae": 10.8,
+        "climatology_mae": 10.84,
+        "consensus_mae": 2.92,
+        "n": 165
+      },
+      "extreme warm (obs > clim + 2 sd)": {
+        "awf_closer_fraction": 0.0,
+        "awf_mae": 10.53,
+        "climatology_mae": 11.6,
+        "consensus_mae": 2.72,
+        "n": 275
+      },
+      "near-normal days (|obs - clim| < 0.5 sd)": {
+        "awf_closer_fraction": 0.508,
+        "awf_mae": 1.56,
+        "climatology_mae": 1.24,
+        "consensus_mae": 1.66,
+        "n": 4204
+      }
+    }
+  },
+  "sources": {
+    "nwp": "Open-Meteo Previous Runs API, CC BY 4.0",
+    "observations": "ECCC daily climate data as archived by AWF"
+  },
+  "status": "experimental, retrospective"
+}
