@@ -1,0 +1,256 @@
+"""Daily adaptive update: fetch, learn, forecast, archive, verify, publish.
+
+One complete command that exits. The model is replayed causally from the start of the
+record on every run, so its state is fully determined by the archived observations and
+the frozen settings in config/daily_model.json. A failed retrieval never replaces the
+last published forecast.
+"""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+
+from . import __version__, adaptive, daily_sources
+from .daily_eval import settings_from_manifest, score
+from .storage import run_lock, write_json, RetrievalError
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = "daily-1.0.0"
+MIN_TARGET_COVERAGE = 0.7
+MIN_NETWORK_COVERAGE = 0.6
+ANCHOR_SEARCH_DAYS = 10
+
+
+def choose_anchor(data, stations):
+    """Latest day on which enough targets and enough of the whole network reported."""
+    roles = np.array([s["role"] == "target" for s in stations])
+    tmax = np.isfinite(data.values[:, :, daily_sources.VARS.index("TMAX")])
+    for row in range(len(data.dates()) - 1, max(-1, len(data.dates()) - 1 - ANCHOR_SEARCH_DAYS), -1):
+        t_cov, n_cov = tmax[row, roles].mean(), tmax[row].mean()
+        if t_cov >= MIN_TARGET_COVERAGE and n_cov >= MIN_NETWORK_COVERAGE:
+            return row, float(t_cov), float(n_cov)
+    raise ValueError(f"No day in the last {ANCHOR_SEARCH_DAYS} has enough reporting stations to issue a forecast")
+
+
+def with_future_dates(data, horizons):
+    """Extend the date axis past the last day with empty (NaN) rows.
+
+    Target dates after the data end still need their own climatology for the
+    conversion to degrees. The added rows hold no observations.
+    """
+    end = max(data.end, data.end + timedelta(days=horizons + 1))
+    out = daily_sources.DailyData([{"id": s} for s in data.stations], data.start, end)
+    n = data.values.shape[0]
+    out.values[:n] = data.values
+    out.preliminary[:n] = data.preliminary
+    return out
+
+
+def archive_forecast(root, issue):
+    folder = Path(root) / "data/daily/forecast_archive"
+    # The content hash excludes the issue time, so rerunning on unchanged data
+    # reuses the first archived issue instead of creating a duplicate.
+    content = {k: v for k, v in issue.items() if k != "issued_at_utc"}
+    body = json.dumps(content, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    digest = hashlib.sha256(body).hexdigest()[:16]
+    path = folder / f"{issue['anchor_date']}_{digest}.json"
+    if not path.exists():
+        write_json(path, issue)
+    return path.relative_to(root).as_posix()
+
+
+def prospective(root, data, stations):
+    """Verify every archived forecast whose valid date is now observed.
+
+    These are genuinely issued forecasts. For a given anchor and lead only the first
+    archived issue counts, so a later rerun cannot replace a worse forecast.
+    """
+    folder = Path(root) / "data/daily/forecast_archive"
+    if not folder.exists():
+        return {"status": "no_archived_forecasts", "cases": 0}
+    sid_index = {s: i for i, s in enumerate(data.stations)}
+    seen, cases = set(), []
+    files = sorted(folder.glob("*.json"), key=lambda p: (p.name.split("_")[0], json.loads(p.read_text(encoding="utf-8"))["issued_at_utc"]))
+    for path in files:
+        issue = json.loads(path.read_text(encoding="utf-8"))
+        for point in issue["forecasts"]:
+            for lead in point["leads"]:
+                key = (issue["anchor_date"], point["station_identifier"], lead["lead_days"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                day = date.fromisoformat(lead["valid_date"])
+                if not data.start <= day <= data.end:
+                    continue
+                row, j = data.index(day), sid_index[point["station_identifier"]]
+                if data.preliminary[row, j]:
+                    continue
+                obs = data.values[row, j]
+                case = {"anchor_date": issue["anchor_date"], "station_identifier": point["station_identifier"],
+                        "lead_days": lead["lead_days"], "valid_date": lead["valid_date"]}
+                for var, k in (("tmax", 0), ("tmin", 1)):
+                    if lead.get(f"{var}_c") is not None and np.isfinite(obs[k]):
+                        case[f"{var}_error"] = lead[f"{var}_c"] - float(obs[k])
+                        if lead.get(f"{var}_climatology_c") is not None:
+                            case[f"{var}_climatology_error"] = lead[f"{var}_climatology_c"] - float(obs[k])
+                if lead.get("pop") is not None and np.isfinite(obs[2]):
+                    case["pop"] = lead["pop"]; case["pop_climatology"] = lead.get("pop_climatology")
+                    case["precip_observed"] = bool(obs[2] >= adaptive.POP_THRESHOLD_MM)
+                if len(case) > 4:
+                    cases.append(case)
+    summary = {"status": "accruing" if cases else "no_verifiable_cases_yet", "cases": len(cases),
+               "label": "prospective operational: forecasts archived when issued and verified afterwards", "by_lead": []}
+    for lead in sorted({c["lead_days"] for c in cases}):
+        sel = [c for c in cases if c["lead_days"] == lead]
+        item = {"lead_days": lead, "n": len(sel)}
+        for var in ("tmax", "tmin"):
+            e = [abs(c[f"{var}_error"]) for c in sel if f"{var}_error" in c and f"{var}_climatology_error" in c]
+            ec = [abs(c[f"{var}_climatology_error"]) for c in sel if f"{var}_error" in c and f"{var}_climatology_error" in c]
+            if e:
+                item[f"{var}_mae"] = float(np.mean(e)); item[f"{var}_mae_climatology"] = float(np.mean(ec))
+                item[f"{var}_n"] = len(e)
+        summary["by_lead"].append(item)
+    summary["recent_cases"] = cases[-200:]
+    return summary
+
+
+def flat_rows(result):
+    rows = []
+    for point in result["forecasts"]:
+        for lead in point["leads"]:
+            rows.append({"schema_version": SCHEMA, "run_id": result["run_id"], "anchor_date": result["anchor_date"],
+                         "station_identifier": point["station_identifier"], "station_label": point["label"],
+                         "status": "experimental", **lead})
+    return rows
+
+
+def publish(root, result):
+    stable = json.dumps({k: v for k, v in result.items() if k not in ("checked_at_utc",)},
+                        sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    run_id = hashlib.sha256(stable).hexdigest()[:20]
+    result = dict(result, run_id=run_id)
+    folder = Path(root) / "outputs/daily" / run_id
+    write_json(folder / "forecast.json", result)
+    rows = flat_rows(result)
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader(); writer.writerows(rows)
+    (folder / "forecast.csv").write_bytes(stream.getvalue().encode("utf-8"))
+    write_json(Path(root) / "outputs/daily/latest.json", {"schema_version": SCHEMA, "run_id": run_id,
+               "json": f"outputs/daily/{run_id}/forecast.json", "csv": f"outputs/daily/{run_id}/forecast.csv",
+               "anchor_date": result["anchor_date"]})
+    return result
+
+
+def update(root, offline=False, today=None, progress=None, render=True):
+    root = Path(root)
+    now = datetime.now(timezone.utc)
+    config = daily_sources.load_network(root)
+    stations = config["stations"]
+    data, sources, errors, meta, log = daily_sources.collect(root, today=today, offline=offline, progress=progress)
+    daily_sources.save(root, data, sources, errors, log)
+    settings, manifest = settings_from_manifest(root)
+    row, t_cov, n_cov = choose_anchor(data, stations)
+    prep = adaptive.prepare(with_future_dates(data, settings.horizons), stations, settings)
+    res = adaptive.run(prep, settings, end_row=row, keep_state=True)
+    forecasts = adaptive.physical(prep, res, row)
+    drivers = {"lead1_tmax": adaptive.attribution(prep, res, row, settings, lead=1, var=0),
+               "lead2_tmax": adaptive.attribution(prep, res, row, settings, lead=2, var=0),
+               "note": "Exact decomposition of the regression member's max temperature anomaly forecast into contributions from each network station's anomalies today and yesterday, in degC. The published forecast also blends analogs."}
+    labels = {s["id"]: s for s in stations}
+    for point in forecasts:
+        s = labels[point["station_identifier"]]
+        point.update(label=s["label"], station_name=s["name"], lat=s["lat"], lon=s["lon"])
+    anchor = prep.dates[row]
+    trailing_start = anchor - timedelta(days=365)
+    trailing = score(prep, res, trailing_start, anchor - timedelta(days=settings.horizons))
+    upstream = []
+    for j, s in enumerate(stations):
+        k = data.stations.index(s["id"])
+        z = prep.z_same[row, k]
+        upstream.append({"id": s["id"], "label": s["label"], "role": s["role"], "lat": s["lat"], "lon": s["lon"],
+                         "tmax_c": None if not np.isfinite(data.values[row, k, 0]) else float(data.values[row, k, 0]),
+                         "tmax_anomaly_sd": None if not np.isfinite(z[0]) else round(float(z[0]), 2),
+                         "precip_mm": None if not np.isfinite(data.values[row, k, 2]) else float(data.values[row, k, 2]),
+                         "preliminary": bool(data.preliminary[row, k])})
+    observed_recent = []
+    for j, sid in enumerate(prep.targets):
+        k = data.stations.index(sid)
+        days = []
+        for r in range(max(0, row - 13), row + 1):
+            v = data.values[r, k]
+            days.append({"date": str(prep.dates[r]), "tmax_c": None if not np.isfinite(v[0]) else float(v[0]),
+                         "tmin_c": None if not np.isfinite(v[1]) else float(v[1]),
+                         "precip_mm": None if not np.isfinite(v[2]) else float(v[2])})
+        observed_recent.append({"station_identifier": sid, "days": days})
+    latest_path = root / "outputs/daily/latest.json"
+    previous = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else None
+    if previous and previous["anchor_date"] > str(anchor):
+        # Less data than the published forecast (for example a source outage): keep it.
+        health = {"status": "stale", "checked_at": now.isoformat(), "run_id": previous["run_id"],
+                  "anchor_date": previous["anchor_date"], "attempted_anchor": str(anchor),
+                  "errors": errors[:50], "error_count": len(errors),
+                  "message": "This run had an older anchor than the published forecast, which was kept unchanged."}
+        write_json(root / "outputs/daily/health.json", health)
+        return {"run_id": previous["run_id"], "anchor_date": previous["anchor_date"], "health": "stale",
+                "errors": len(errors), "archived_issue": None, "preserved": True}
+    issue = {"schema_version": SCHEMA, "model_version": __version__, "anchor_date": str(anchor),
+             "issued_at_utc": now.isoformat(), "settings": settings.as_dict(), "forecasts": forecasts}
+    archived = archive_forecast(root, issue)
+    pro = prospective(root, data, stations)
+    result = {
+        "schema_version": SCHEMA, "model_version": __version__, "status": "experimental",
+        "anchor_date": str(anchor), "checked_at_utc": now.isoformat(),
+        "anchor_note": "Forecasts start the day after the latest day with enough reporting stations. Leads are counted from that anchor, not from the run time.",
+        "coverage_at_anchor": {"targets": t_cov, "network": n_cov},
+        "settings": settings.as_dict(), "tuning_manifest": "config/daily_model.json",
+        "forecasts": forecasts, "observed_recent": observed_recent, "network_state": upstream, "drivers": drivers,
+        "trailing_365_day_walk_forward": trailing, "prospective_verification": {k: v for k, v in pro.items() if k != "recent_cases"},
+        "archived_issue": archived, "source_errors": errors, "source_log": log,
+        "source_count": len(sources), "execution_mode": "offline_cached" if offline else "source_refresh",
+        "labels": {
+            "temperature": "experimental adaptive statistical forecast from station observations; not validated against professional NWP",
+            "precipitation": "probability of at least 1.0 mm; expected amount is an analog average and is experimental",
+            "frozen_precip_chance_derived": "derived from forecast probability of precipitation and forecast mean temperature; not a snowfall amount and not verified",
+            "preliminary": "US values from NWS daily climate reports are preliminary until GHCN-Daily publishes the quality-controlled value",
+        },
+        "attribution": ["Data Source: Environment and Climate Change Canada",
+                        "NOAA National Centers for Environmental Information, GHCN-Daily",
+                        "NOAA National Weather Service daily climate reports"],
+    }
+    published = publish(root, result)
+    health = {"status": "degraded" if errors else ("cached" if offline else "ok"), "checked_at": now.isoformat(),
+              "run_id": published["run_id"], "anchor_date": str(anchor), "errors": errors[:50],
+              "error_count": len(errors)}
+    write_json(root / "outputs/daily/health.json", health)
+    if render:
+        from .dashboard import render as render_dashboard
+        render_dashboard(root)
+    return {"run_id": published["run_id"], "anchor_date": str(anchor), "health": health["status"],
+            "errors": len(errors), "archived_issue": archived}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--offline", action="store_true", help="Use archived responses only")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args()
+    try:
+        with run_lock(ROOT / "data/daily_update.lock"):
+            result = update(ROOT, offline=args.offline, progress=None if args.quiet else (lambda m: print(m, file=sys.stderr)))
+        print(json.dumps(result, indent=2))
+        return 0 if result["health"] in ("ok", "cached") else 2
+    except (OSError, ValueError, KeyError, RetrievalError) as exc:
+        print(f"Daily update failed without replacing published outputs: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

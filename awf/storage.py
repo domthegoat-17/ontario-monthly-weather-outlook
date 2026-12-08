@@ -17,7 +17,9 @@ MAX_BYTES = 20 * 1024 * 1024
 TIMEOUT_SECONDS = 20
 ALLOWED_HOSTS = frozenset({"api.weather.gc.ca", "dd.weather.gc.ca", "dd.meteo.gc.ca",
                            "climate.weather.gc.ca", "eccc-msc.github.io",
-                           "collaboration.cmc.ec.gc.ca", "www.canada.ca"})
+                           "collaboration.cmc.ec.gc.ca", "www.canada.ca",
+                           # US government sources for the daily upstream network (NOAA NCEI and NWS).
+                           "www.ncei.noaa.gov", "api.weather.gov"})
 TRANSIENT_HTTP = frozenset({408, 429, 500, 502, 503, 504})
 
 
@@ -90,9 +92,9 @@ def run_lock(path):
 
 
 class Store:
-    def __init__(self, root):
+    def __init__(self, root, directory="data/raw/operational"):
         self.root = Path(root).resolve()
-        self.directory = self.root / "data/raw/operational"
+        self.directory = self.root / directory
         self.manifest_path = self.directory / "manifest.json"
 
     def _manifest(self):
@@ -226,6 +228,26 @@ class Store:
             except (OSError, ValueError) as error:
                 raise RetrievalError(f"Source request or archive failed for {url}: {error}") from error
         raise RetrievalError(f"Source request failed for {url}")
+
+    def fetch_index(self, url):
+        """Fetch a navigation listing without archiving it.
+
+        Listings only locate archived data products; they carry no observations,
+        and archiving every changed listing would grow the archive without bound.
+        """
+        _validate_url(url)
+        opener = urllib.request.build_opener(_OfficialRedirect())
+        request = urllib.request.Request(url, headers={"User-Agent": "OntarioMonthlyOutlook/0.1",
+                                                       "Accept": "application/ld+json"})
+        try:
+            with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+                _validate_url(response.geturl())
+                body = response.read(MAX_BYTES + 1)
+        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as error:
+            raise RetrievalError(f"Index request failed for {url}: {error}") from error
+        if len(body) > MAX_BYTES:
+            raise RetrievalError("Index response exceeds the 20 MB limit")
+        return body
 
     def stable_observation_source(self, body, source):
         """Reuse provenance only when GeoJSON differs solely in response timeStamp.

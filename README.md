@@ -1,8 +1,40 @@
-# Ontario Monthly Weather Outlook
+# AWF: Adaptive Weather Forecasting for Ontario
 
-A Python project for monthly weather outlooks at selected Ontario stations, using ECCC observations and CanSIPS forecasts.
+A Python project with two tracks:
 
-Work in progress. The pipeline produces real observation summaries, separate historical-site baselines and uncalibrated CanSIPS diagnostics. Scientific evidence gates remain partial. There is no dashboard yet.
+- **Daily adaptive track** (new). Forecasts daily max and min temperature and the chance of precipitation for 11 Ontario stations, 1 to 7 days ahead. It learns from 58 stations across the Prairies, the US Midwest, the Great Lakes and Quebec, because most Ontario weather arrives from upwind. The model updates every day as new observations arrive. It has an offline dashboard and a holdout evaluation. Label: experimental.
+- **Monthly track**. Monthly observation summaries, station climatology and uncalibrated CanSIPS diagnostics, with a separate verification of the raw ensemble.
+
+## Daily adaptive track
+
+```powershell
+.\.venv\Scripts\python.exe -m awf.daily              # fetch, learn, forecast, archive, verify, render
+.\.venv\Scripts\python.exe -m awf.daily --offline    # replay from archived responses only
+```
+
+On a fresh clone the first online run downloads the network history from 2000 (about 400 requests, roughly 25 minutes, mostly waiting on NCEI). Every response is archived in `data/raw/daily`, which is gitignored, and later runs refresh only the last two months. Open `outputs/daily/dashboard/index.html` in a browser. It works offline and has tabs for Overview, Temperature, Precipitation, Snowfall, Performance, and Data and Sources. The Overview includes a map of which stations' weather is pushing each forecast up or down.
+
+Holdout results (2015 to 2026, settings frozen on 2010-2014, 95% intervals from resampling whole years):
+
+| Lead | Max temp MAE | Climatology MAE | Skill vs climatology | Skill vs persistence |
+| --- | --- | --- | --- | --- |
+| Day 1 | 2.30 degC | 4.15 degC | 0.45 [0.44, 0.46] | 0.32 |
+| Day 2 | 3.19 degC | 4.16 degC | 0.23 [0.22, 0.24] | 0.30 |
+| Day 3 | 3.69 degC | 4.15 degC | 0.11 [0.10, 0.12] | 0.25 |
+| Day 5 | 4.00 degC | 4.15 degC | 0.04 [0.03, 0.05] | 0.24 |
+| Day 7 | 4.12 degC | 4.16 degC | 0.01 [0.00, 0.02] | 0.25 |
+
+Without the upstream network, day-1 skill falls from 0.45 to 0.26. Precipitation occurrence (at least 1 mm) has Brier skill 0.14 on day 1 and about zero from day 3. This is a transparent statistical model, not a replacement for professional forecasts, which were not available for comparison and are expected to be better at short leads. See [the method](docs/DAILY_ADAPTIVE_MODEL.md).
+
+Re-tune or re-evaluate (tuning overwrites the frozen settings, so do it only deliberately):
+
+```powershell
+.\.venv\Scripts\python.exe -m awf.daily_eval tune
+.\.venv\Scripts\python.exe -m awf.daily_eval evaluate
+.\.venv\Scripts\python.exe scripts/verify_daily.py
+```
+
+Daily scheduling is supported but not installed. `scripts/schedule_daily.py` defaults to a dry run. `--inspect`, `--install --yes` and `--remove --yes` manage a Windows Task Scheduler entry, which runs only while the computer is on.
 
 ## Setup
 
@@ -16,7 +48,7 @@ py -3.14 -m venv .venv
 
 Tests include a small, verified Toronto City observation sample from December 2020. It is historical data, not live weather. The GRIB integration test skips when the local raw archive is absent. Install dependencies before running offline.
 
-## Current work
+## Monthly track
 
 - Observation validation, with missing values and quality flags preserved.
 - Monthly summaries and historical climatology for individual stations.
@@ -64,8 +96,10 @@ Each track declares its own reference period in `config/project.json`: 1996-2025
 
 Raw downloads, generated outputs and the virtual environment are excluded from Git. No scheduled task is installed.
 
+The daily track also uses NOAA NCEI GHCN-Daily and NOAA National Weather Service daily climate reports (US government data).
+
 ## License
 
 [MIT](LICENSE) for project code.
 
-Data Source: Environment and Climate Change Canada. Weather data retain the [ECCC Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/). See [DATA_ATTRIBUTION.md](DATA_ATTRIBUTION.md). This project is not affiliated with or endorsed by ECCC.
+Data Source: Environment and Climate Change Canada. Canadian weather data retain the [ECCC Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/). See [DATA_ATTRIBUTION.md](DATA_ATTRIBUTION.md). This project is not affiliated with or endorsed by ECCC.

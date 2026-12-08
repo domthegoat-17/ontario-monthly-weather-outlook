@@ -1,6 +1,52 @@
-﻿# Project status
+# Project status
 
-Updated 2026-12-07. Phase 3 is complete in its revised, verification-first scope. Phases 1 and 2 remain as before. Scientific evidence gates are still partial. Nothing here is a validated forecast.
+Updated 2026-12-08. A daily adaptive track was added at the user's request (make AWF learn from everyday data and use upstream weather to forecast Ontario). It is working end to end and evaluated on a frozen holdout. The monthly track is unchanged from 2026-12-07; its section follows. Nothing here is a professionally validated forecast. Daily outputs are labelled experimental.
+
+## Daily adaptive track (2026-12-08)
+
+Method and limitations: `docs/DAILY_ADAPTIVE_MODEL.md`.
+
+Built:
+
+- Network of 58 stations (`config/daily_network.json`): 11 Ontario targets, 18 Canadian upstream and neighbouring stations (ECCC), and 29 US first-order stations (NOAA GHCN-Daily). The latest US days come from NWS daily climate reports, labelled preliminary and replaced by GHCN-Daily when published.
+- Retrieval with provenance (`awf/daily_sources.py`). 1,000+ responses are archived in `data/raw/daily` (gitignored). Fixed date blocks keep URLs stable, and the last 62 days are refreshed each run. A failed refresh falls back to the archived copy and is recorded as an error.
+- Model (`awf/adaptive.py`): trend-aware climatology refit each 1 January on earlier data only; 16 network pattern components fitted on 2000-2009; exponentially weighted ridge regressions per target, variable and lead, updated daily; online logistic precipitation occurrence; 50-member seasonal analogs; online stacking of members; spread from recent blend error. Exact attribution of each day-1 and day-2 max temperature forecast to every network station.
+- Evaluation (`awf/daily_eval.py`): settings tuned on 2010-2014 only, frozen in `config/daily_model.json`, then the 2015-2026 holdout scored once, with whole-year bootstrap intervals and two diagnostic ablations.
+- Daily command (`python -m awf.daily`): fetch, replay, forecast from the latest well-observed day, archive the issue immutably (content-hashed; the first issue per anchor is the one verified), prospective verification, publish JSON and CSV, render the offline dashboard.
+- Dashboard (`outputs/daily/dashboard/index.html`), self-contained and offline, with Overview, Temperature, Precipitation, Snowfall, Performance, and Data and Sources tabs. It includes the network anomaly map and the driver map, marks dates that have already passed, and carries the attribution footer.
+- Scheduling support (`scripts/schedule_daily.py`, `scripts/run_daily_task.cmd`): dry run by default, plus inspect, install and remove. **Not installed**; installing is the user's decision.
+
+Tuning outcome: the best forgetting factor was 1.0, meaning no discounting of old data. Faster forgetting (0.999, 0.998, 0.995) scored worse on the tuning period, and 0.998 also scored worse on the holdout. The model still updates every day; the upstream-to-Ontario relationships are stable enough that more memory beats faster adaptation. Adaptation that does help: daily learning, stacking weights (about 100-day memory), error spread, and yearly trend-aware climatology refits.
+
+Holdout, 2015-01-01 to 2026-12-01, 12 years, about 42,000 scored forecasts per lead and variable:
+
+| Lead | Max temp MAE | Clim | Skill vs clim [95% CI] | vs persistence | Min temp skill | Precip >= 1 mm Brier skill | No-upstream max temp skill |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2.30 | 4.15 | 0.45 [0.44, 0.46] | 0.32 | 0.46 | 0.14 [0.13, 0.15] | 0.26 |
+| 2 | 3.19 | 4.16 | 0.23 [0.22, 0.24] | 0.30 | 0.24 | 0.02 | 0.09 |
+| 3 | 3.69 | 4.15 | 0.11 [0.10, 0.12] | 0.25 | 0.12 | 0.00 | 0.04 |
+| 4 | 3.89 | 4.16 | 0.06 | 0.24 | 0.07 | 0.00 | 0.02 |
+| 5 | 4.00 | 4.15 | 0.04 | 0.24 | 0.04 | 0.00 | 0.01 |
+| 7 | 4.12 | 4.16 | 0.01 [0.00, 0.02] | 0.25 | 0.01 | 0.00 | 0.00 |
+
+Temperatures are in degC. Max temperature skill is MAE skill; CRPS skill is within 0.01 of it. 80% intervals cover 79-82% of outcomes. Bias is under 0.05 degC at leads 1-3 and grows to -0.2 degC at lead 7. Day-1 max temperature skill by station ranges from 0.40 (Thunder Bay) to 0.49 (London); Toronto day-1 MAE is 1.89 degC.
+
+Checks (2026-12-08): 64 tests pass (52 existing plus 12 new: source parsing, a future-data leakage test, a prior-year climatology test, a learned-upstream-signal test, attribution exactness, archive and prospective rules, and module separation). `scripts/verify_daily.py` passed on real archived data: two offline updates published identical run `b9c0ea45aff908971852`; a simulated total outage and a truncated-data run both kept the published forecast and reported stale health (`evidence/daily_pipeline_verification.json`). Live updates on 2026-12-08 published with health ok and anchor 2026-12-07.
+
+Issues found and fixed during the build: the first blend (inverse-error weights) was worse than its regression member and was replaced by online stacking before tuning. Forecasts beyond the end of the data array used the wrong date's climatology. This affected only live leads 2-7, not the retrospective scores, and was fixed before release; the one forecast archived before the fix was deleted, so the prospective record starts with the corrected model. Two dashboard script errors were caught by rendering in headless Edge.
+
+Daily limitations:
+
+1. Retrospective scores use later quality-controlled observations. Live runs use preliminary NWS values and ECCC values of unknown finality.
+2. ECCC daily values arrive about two days late, so the anchor is usually one to two days before the run, and lead 1 may already have passed.
+3. No comparison with professional numerical weather prediction was possible. Those forecasts are expected to be better at leads 1-5.
+4. Climate-day definitions differ between ECCC and US stations, and no station series is homogenized.
+5. Snowfall amounts are not forecast. A derived frozen-precipitation chance is shown, labelled and unverified.
+6. The prospective tier has zero verified cases today and grows by one issue per day once the scheduler runs or the command is run manually.
+
+# Monthly track (unchanged, 2026-12-07)
+
+Phase 3 is complete in its revised, verification-first scope. Phases 1 and 2 remain as before. Scientific evidence gates are still partial.
 
 ## Completed
 
@@ -79,6 +125,6 @@ Verified against code and data. Details are in the addendum to `docs/PHASE3_VERI
 
 ## Later work
 
-Phase 4 covers the dashboard, runtime checks and scheduling support. No dashboard or scheduled task exists. The requested UI reference image is absent.
+Phase 4 dashboard, runtime checks and scheduling support now exist for the daily track. The monthly track still has no dashboard panel. No scheduled task is installed. The requested UI reference image is absent, so colours remain the specification's estimates.
 
 Use the project `.venv` only. Keep raw data and model binaries out of Git. Large or GPU dependencies, task registration and dropping snowfall require approval. Repository instructions remain in `AGENTS.md`.

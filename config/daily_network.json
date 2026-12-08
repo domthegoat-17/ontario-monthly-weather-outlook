@@ -1,0 +1,558 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Daily adaptive network: Ontario target points plus upstream stations whose recent weather is used as predictors. Coordinates for GHCN-Daily stations are filled from source responses by scripts/fill_network_metadata.py.",
+  "history_start": "2000-01-01",
+  "stations": [
+    {
+      "id": "6158355",
+      "source": "eccc",
+      "name": "TORONTO CITY",
+      "label": "Toronto",
+      "lat": 43.667,
+      "lon": -79.4,
+      "role": "target"
+    },
+    {
+      "id": "6105978",
+      "source": "eccc",
+      "name": "OTTAWA CDA RCS",
+      "label": "Ottawa",
+      "lat": 45.383,
+      "lon": -75.717,
+      "role": "target"
+    },
+    {
+      "id": "6144478",
+      "source": "eccc",
+      "name": "LONDON CS",
+      "label": "London",
+      "lat": 43.033,
+      "lon": -81.15,
+      "role": "target"
+    },
+    {
+      "id": "6139530",
+      "source": "eccc",
+      "name": "WINDSOR A",
+      "label": "Windsor",
+      "lat": 42.276,
+      "lon": -82.955,
+      "role": "target"
+    },
+    {
+      "id": "6117700",
+      "source": "eccc",
+      "name": "BARRIE-ORO",
+      "label": "Barrie",
+      "lat": 44.483,
+      "lon": -79.55,
+      "role": "target"
+    },
+    {
+      "id": "6068145",
+      "source": "eccc",
+      "name": "SUDBURY CLIMATE",
+      "label": "Sudbury",
+      "lat": 46.632,
+      "lon": -80.796,
+      "role": "target"
+    },
+    {
+      "id": "6085695",
+      "source": "eccc",
+      "name": "NORTH BAY AIRPORT",
+      "label": "North Bay",
+      "lat": 46.375,
+      "lon": -79.403,
+      "role": "target"
+    },
+    {
+      "id": "6057591",
+      "source": "eccc",
+      "name": "SAULT STE MARIE A",
+      "label": "Sault Ste. Marie",
+      "lat": 46.485,
+      "lon": -84.51,
+      "role": "target"
+    },
+    {
+      "id": "6078282",
+      "source": "eccc",
+      "name": "TIMMINS CLIMATE",
+      "label": "Timmins",
+      "lat": 48.557,
+      "lon": -81.39,
+      "role": "target"
+    },
+    {
+      "id": "6048268",
+      "source": "eccc",
+      "name": "THUNDER BAY CS",
+      "label": "Thunder Bay",
+      "lat": 48.369,
+      "lon": -89.327,
+      "role": "target"
+    },
+    {
+      "id": "6034073",
+      "source": "eccc",
+      "name": "KENORA RCS",
+      "label": "Kenora",
+      "lat": 49.791,
+      "lon": -94.378,
+      "role": "target"
+    },
+    {
+      "id": "502S001",
+      "source": "eccc",
+      "name": "WINNIPEG A CS",
+      "label": "Winnipeg A Cs",
+      "lat": 49.917,
+      "lon": -97.249,
+      "role": "upstream"
+    },
+    {
+      "id": "4016699",
+      "source": "eccc",
+      "name": "REGINA RCS",
+      "label": "Regina Rcs",
+      "lat": 50.433,
+      "lon": -104.667,
+      "role": "upstream"
+    },
+    {
+      "id": "5040681",
+      "source": "eccc",
+      "name": "DAUPHIN CS",
+      "label": "Dauphin Cs",
+      "lat": 51.1,
+      "lon": -100.057,
+      "role": "upstream"
+    },
+    {
+      "id": "5060999",
+      "source": "eccc",
+      "name": "GILLAM",
+      "label": "Gillam",
+      "lat": 56.359,
+      "lon": -94.704,
+      "role": "upstream"
+    },
+    {
+      "id": "4064149",
+      "source": "eccc",
+      "name": "LA RONGE RCS",
+      "label": "La Ronge Rcs",
+      "lat": 55.146,
+      "lon": -105.27,
+      "role": "upstream"
+    },
+    {
+      "id": "6016525",
+      "source": "eccc",
+      "name": "PICKLE LAKE (AUT)",
+      "label": "Pickle Lake (Aut)",
+      "lat": 51.449,
+      "lon": -90.218,
+      "role": "upstream"
+    },
+    {
+      "id": "6012199",
+      "source": "eccc",
+      "name": "EAR FALLS (AUT)",
+      "label": "Ear Falls (Aut)",
+      "lat": 50.631,
+      "lon": -93.221,
+      "role": "upstream"
+    },
+    {
+      "id": "6020LPQ",
+      "source": "eccc",
+      "name": "ATIKOKAN (AUT)",
+      "label": "Atikokan (Aut)",
+      "lat": 48.761,
+      "lon": -91.628,
+      "role": "upstream"
+    },
+    {
+      "id": "6040325",
+      "source": "eccc",
+      "name": "ARMSTRONG (AUT)",
+      "label": "Armstrong (Aut)",
+      "lat": 50.294,
+      "lon": -88.905,
+      "role": "upstream"
+    },
+    {
+      "id": "6049095",
+      "source": "eccc",
+      "name": "UPSALA (AUT)",
+      "label": "Upsala (Aut)",
+      "lat": 49.033,
+      "lon": -90.467,
+      "role": "upstream"
+    },
+    {
+      "id": "6073980",
+      "source": "eccc",
+      "name": "KAPUSKASING CDA ON",
+      "label": "Kapuskasing Cda On",
+      "lat": 49.406,
+      "lon": -82.444,
+      "role": "upstream"
+    },
+    {
+      "id": "7086716",
+      "source": "eccc",
+      "name": "ROUYN",
+      "label": "Rouyn",
+      "lat": 48.246,
+      "lon": -79.034,
+      "role": "upstream"
+    },
+    {
+      "id": "7034482",
+      "source": "eccc",
+      "name": "MANIWAKI AIRPORT",
+      "label": "Maniwaki Airport",
+      "lat": 46.275,
+      "lon": -75.992,
+      "role": "upstream"
+    },
+    {
+      "id": "7024745",
+      "source": "eccc",
+      "name": "MCTAVISH",
+      "label": "Mctavish",
+      "lat": 45.505,
+      "lon": -73.579,
+      "role": "upstream"
+    },
+    {
+      "id": "6158875",
+      "source": "eccc",
+      "name": "TRENTON A",
+      "label": "Trenton A",
+      "lat": 44.119,
+      "lon": -77.528,
+      "role": "upstream"
+    },
+    {
+      "id": "6122847",
+      "source": "eccc",
+      "name": "GODERICH",
+      "label": "Goderich",
+      "lat": 43.767,
+      "lon": -81.717,
+      "role": "upstream"
+    },
+    {
+      "id": "6153301",
+      "source": "eccc",
+      "name": "HAMILTON RBG CS",
+      "label": "Hamilton Rbg Cs",
+      "lat": 43.292,
+      "lon": -79.908,
+      "role": "upstream"
+    },
+    {
+      "id": "6116257",
+      "source": "eccc",
+      "name": "PARRY SOUND CCG",
+      "label": "Parry Sound Ccg",
+      "lat": 45.344,
+      "lon": -80.044,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014922",
+      "source": "ghcnd",
+      "cli": "MSP",
+      "name": "MINNEAPOLIS ST. PAUL INTERNATIONAL AIRPORT, MN US",
+      "label": "Minneapolis",
+      "lat": 44.885,
+      "lon": -93.231,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014913",
+      "source": "ghcnd",
+      "cli": "DLH",
+      "name": "DULUTH INTERNATIONAL AIRPORT, MN US",
+      "label": "Duluth",
+      "lat": 46.844,
+      "lon": -92.187,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014918",
+      "source": "ghcnd",
+      "cli": "INL",
+      "name": "INTERNATIONAL FALLS INTERNATIONAL AIRPORT, MN US",
+      "label": "International Falls",
+      "lat": 48.559,
+      "lon": -93.396,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014914",
+      "source": "ghcnd",
+      "cli": "FAR",
+      "name": "FARGO HECTOR INTERNATIONAL AIRPORT, ND US",
+      "label": "Fargo",
+      "lat": 46.924,
+      "lon": -96.812,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00024011",
+      "source": "ghcnd",
+      "cli": "BIS",
+      "name": "BISMARCK MUNICIPAL AIRPORT, ND US",
+      "label": "Bismarck",
+      "lat": 46.782,
+      "lon": -100.758,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014944",
+      "source": "ghcnd",
+      "cli": "FSD",
+      "name": "SIOUX FALLS FOSS FIELD, SD US",
+      "label": "Sioux Falls",
+      "lat": 43.578,
+      "lon": -96.754,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00024090",
+      "source": "ghcnd",
+      "cli": "RAP",
+      "name": "RAPID CITY REGIONAL AIRPORT, SD US",
+      "label": "Rapid City",
+      "lat": 44.046,
+      "lon": -103.054,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00023062",
+      "source": "ghcnd",
+      "cli": "DEN",
+      "name": "DENVER CENTRAL PARK, CO US",
+      "label": "Denver",
+      "lat": 39.767,
+      "lon": -104.869,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014933",
+      "source": "ghcnd",
+      "cli": "DSM",
+      "name": "DES MOINES INTERNATIONAL AIRPORT, IA US",
+      "label": "Des Moines",
+      "lat": 41.534,
+      "lon": -93.653,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014942",
+      "source": "ghcnd",
+      "cli": "OMA",
+      "name": "OMAHA EPPLEY AIRFIELD, NE US",
+      "label": "Omaha",
+      "lat": 41.312,
+      "lon": -95.902,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00003947",
+      "source": "ghcnd",
+      "cli": "MCI",
+      "name": "KANSAS CITY INTERNATIONAL AIRPORT, MO US",
+      "label": "Kansas City",
+      "lat": 39.297,
+      "lon": -94.731,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00013967",
+      "source": "ghcnd",
+      "cli": "OKC",
+      "name": "OKLAHOMA CITY WILL ROGERS WORLD AIRPORT, OK US",
+      "label": "Oklahoma City",
+      "lat": 35.388,
+      "lon": -97.6,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00013994",
+      "source": "ghcnd",
+      "cli": "STL",
+      "name": "ST LOUIS LAMBERT INTERNATIONAL AIRPORT, MO US",
+      "label": "St. Louis",
+      "lat": 38.752,
+      "lon": -90.373,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094846",
+      "source": "ghcnd",
+      "cli": "ORD",
+      "name": "CHICAGO OHARE INTERNATIONAL AIRPORT, IL US",
+      "label": "Chicago",
+      "lat": 41.96,
+      "lon": -87.932,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014839",
+      "source": "ghcnd",
+      "cli": "MKE",
+      "name": "MILWAUKEE MITCHELL AIRPORT, WI US",
+      "label": "Milwaukee",
+      "lat": 42.955,
+      "lon": -87.904,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014898",
+      "source": "ghcnd",
+      "cli": "GRB",
+      "name": "GREEN BAY A S INTERNATIONAL AIRPORT, WI US",
+      "label": "Green Bay",
+      "lat": 44.48,
+      "lon": -88.137,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094850",
+      "source": "ghcnd",
+      "cli": "MQT",
+      "name": "MARQUETTE WEATHER FORECAST OFFICE, MI US",
+      "label": "Marquette",
+      "lat": 46.531,
+      "lon": -87.549,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014847",
+      "source": "ghcnd",
+      "cli": "ANJ",
+      "name": "SAULT STE MARIE SANDERSON FIELD, MI US",
+      "label": "Sault Ste. Marie MI",
+      "lat": 46.48,
+      "lon": -84.358,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094849",
+      "source": "ghcnd",
+      "cli": "APN",
+      "name": "ALPENA CO REGIONAL AIRPORT, MI US",
+      "label": "Alpena",
+      "lat": 45.072,
+      "lon": -83.565,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094860",
+      "source": "ghcnd",
+      "cli": "GRR",
+      "name": "GRAND RAPIDS GERALD R FORD INTERNATIONAL AIRPORT, MI US",
+      "label": "Grand Rapids",
+      "lat": 42.882,
+      "lon": -85.523,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094847",
+      "source": "ghcnd",
+      "cli": "DTW",
+      "name": "DETROIT METRO AIRPORT, MI US",
+      "label": "Detroit",
+      "lat": 42.231,
+      "lon": -83.331,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00093819",
+      "source": "ghcnd",
+      "cli": "IND",
+      "name": "INDIANAPOLIS INTERNATIONAL AIRPORT, IN US",
+      "label": "Indianapolis",
+      "lat": 39.725,
+      "lon": -86.282,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014821",
+      "source": "ghcnd",
+      "cli": "CMH",
+      "name": "JOHN GLENN INTERNATIONAL AIRPORT, OH US",
+      "label": "Columbus",
+      "lat": 39.991,
+      "lon": -82.877,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014820",
+      "source": "ghcnd",
+      "cli": "CLE",
+      "name": "CLEVELAND HOPKINS INTERNATIONAL AIRPORT, OH US",
+      "label": "Cleveland",
+      "lat": 41.406,
+      "lon": -81.852,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00094823",
+      "source": "ghcnd",
+      "cli": "PIT",
+      "name": "PITTSBURGH INTERNATIONAL AIRPORT, PA US",
+      "label": "Pittsburgh",
+      "lat": 40.485,
+      "lon": -80.214,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014733",
+      "source": "ghcnd",
+      "cli": "BUF",
+      "name": "BUFFALO NIAGARA INTERNATIONAL AIRPOR, NY US",
+      "label": "Buffalo",
+      "lat": 42.94,
+      "lon": -78.736,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00014735",
+      "source": "ghcnd",
+      "cli": "ALB",
+      "name": "ALBANY INTERNATIONAL AIRPORT, NY US",
+      "label": "Albany",
+      "lat": 42.747,
+      "lon": -73.799,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00093821",
+      "source": "ghcnd",
+      "cli": "SDF",
+      "name": "LOUISVILLE INTERNATIONAL AIRPORT, KY US",
+      "label": "Louisville",
+      "lat": 38.177,
+      "lon": -85.731,
+      "role": "upstream"
+    },
+    {
+      "id": "USW00013897",
+      "source": "ghcnd",
+      "cli": "BNA",
+      "name": "NASHVILLE INTERNATIONAL AIRPORT, TN US",
+      "label": "Nashville",
+      "lat": 36.111,
+      "lon": -86.688,
+      "role": "upstream"
+    }
+  ]
+}

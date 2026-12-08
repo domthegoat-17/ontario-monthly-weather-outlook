@@ -1,0 +1,372 @@
+{
+  "fixed_settings": {
+    "analog_window_days": 30,
+    "analogs": 50,
+    "basis_end": "2009-12-31",
+    "basis_start": "2000-01-01",
+    "blend_decay": 0.99,
+    "blend_ridge": 2.0,
+    "burn_in_start": "2001-01-01",
+    "horizons": 7,
+    "spread_decay": 0.99,
+    "use_analogs": true,
+    "use_patterns": true
+  },
+  "frozen_before_holdout": true,
+  "grid": {
+    "forgetting": [
+      1.0,
+      0.999,
+      0.998,
+      0.995
+    ],
+    "n_components": [
+      8,
+      16,
+      24
+    ],
+    "ridge": [
+      10.0,
+      30.0,
+      100.0
+    ]
+  },
+  "holdout_start": "2015-01-01",
+  "network_file": "config/daily_network.json",
+  "objective": "mean of TMAX/TMIN CRPS skill and precipitation Brier skill vs climatology, leads 1-3, tuning period only",
+  "selected": {
+    "forgetting": 1.0,
+    "n_components": 16,
+    "ridge": 10.0
+  },
+  "trials": [
+    {
+      "objective": 0.18835313537131557,
+      "seconds": 30.7,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 8,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.19481633741009946,
+      "seconds": 50.4,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 16,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.19458366406467997,
+      "seconds": 78.4,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 24,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.18798503565139557,
+      "seconds": 34.7,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 8,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.19428474342184293,
+      "seconds": 47.5,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 16,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.19427185571064243,
+      "seconds": 77.1,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 24,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1852290067196421,
+      "seconds": 32.9,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 8,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.19113440975176665,
+      "seconds": 48.7,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 16,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.19134620670727787,
+      "seconds": 75.4,
+      "settings": {
+        "forgetting": 1.0,
+        "n_components": 24,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.18838102752962946,
+      "seconds": 33.6,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 8,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.1934537846059061,
+      "seconds": 48.7,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 16,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.19242342281521324,
+      "seconds": 75.2,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 24,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.18702675543530323,
+      "seconds": 33.9,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 8,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.19170257885262998,
+      "seconds": 50.2,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 16,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.19076789988095516,
+      "seconds": 77.1,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 24,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1807929374973031,
+      "seconds": 32.7,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 8,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.18505383901643807,
+      "seconds": 49.1,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 16,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.1845212690545423,
+      "seconds": 77.0,
+      "settings": {
+        "forgetting": 0.999,
+        "n_components": 24,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.18606404798922296,
+      "seconds": 34.4,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 8,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.18900095073015957,
+      "seconds": 49.1,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 16,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.18660986479215858,
+      "seconds": 80.1,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 24,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.1833315388023634,
+      "seconds": 34.2,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 8,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.18585975547635883,
+      "seconds": 50.1,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 16,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1836127530868367,
+      "seconds": 78.6,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 24,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1751090610723726,
+      "seconds": 34.0,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 8,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.17795489994875358,
+      "seconds": 48.6,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 16,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.17663028912823664,
+      "seconds": 77.2,
+      "settings": {
+        "forgetting": 0.998,
+        "n_components": 24,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.1779760679975172,
+      "seconds": 34.6,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 8,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.17609695691618374,
+      "seconds": 50.3,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 16,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.17080390305848164,
+      "seconds": 76.1,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 24,
+        "ridge": 10.0
+      }
+    },
+    {
+      "objective": 0.17362173289450233,
+      "seconds": 34.2,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 8,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1724110038119479,
+      "seconds": 49.3,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 16,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.1680855014318492,
+      "seconds": 76.8,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 24,
+        "ridge": 30.0
+      }
+    },
+    {
+      "objective": 0.16554342762635643,
+      "seconds": 34.3,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 8,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.16608162004974075,
+      "seconds": 50.1,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 16,
+        "ridge": 100.0
+      }
+    },
+    {
+      "objective": 0.1636321433675545,
+      "seconds": 76.3,
+      "settings": {
+        "forgetting": 0.995,
+        "n_components": 24,
+        "ridge": 100.0
+      }
+    }
+  ],
+  "tuning_period": [
+    "2010-01-01",
+    "2014-12-31"
+  ]
+}

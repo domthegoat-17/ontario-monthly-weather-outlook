@@ -19,3 +19,9 @@ To reproduce the extraction when the ignored original audit cache is present:
 ```
 
 Data Source: Environment and Climate Change Canada. Data remain subject to the [ECCC Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/), separately from the application's code licence. No ECCC endorsement is implied. A sample dashboard screenshot and offline launch are later-phase deliverables; this fixture does not claim to provide a working dashboard.
+
+## NWS daily climate report fixture
+
+`nws_cli_msp_20261207.json` holds the unchanged `productText` of one real NOAA National Weather Service Climatological Report (Daily) for the Twin Cities, MN, summarizing 7 December 2026, with its product URL and retrieval time. It tests the CLI parser of the daily adaptive track. It is a historical report, not current weather. NWS products are US government works.
+
+Arrays generated inside `tests/test_daily.py` are synthetic, test-only series used to check causality and bookkeeping. They are never written to production data directories and are not weather.
