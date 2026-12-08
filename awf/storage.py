@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import socket
 import tempfile
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -96,17 +97,46 @@ class Store:
         self.root = Path(root).resolve()
         self.directory = self.root / directory
         self.manifest_path = self.directory / "manifest.json"
+        # One lock per store makes manifest and object writes safe when downloads run in
+        # parallel threads. Network requests happen outside the lock.
+        self.lock = threading.RLock()
+        self._cached = None  # (file stamp, parsed manifest)
+
+    def _stamp(self):
+        stat = self.manifest_path.stat()
+        return stat.st_mtime_ns, stat.st_size
 
     def _manifest(self):
-        if not self.manifest_path.exists():
-            return {"schema_version": 1, "latest": {}, "revisions": {}}
-        try:
-            manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-            if manifest["schema_version"] != 1 or not isinstance(manifest["latest"], dict) or not isinstance(manifest["revisions"], dict):
-                raise ValueError("Unrecognized archive manifest")
-            return manifest
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise RetrievalError("Cannot read operational archive manifest") from error
+        """Parsed archive manifest, re-read only when the file changed on disk.
+
+        Callers that modify the result must hold self.lock and write it back with
+        _write_manifest, so the cached copy never drifts from the file.
+        """
+        with self.lock:
+            if not self.manifest_path.exists():
+                self._cached = None
+                return {"schema_version": 1, "latest": {}, "revisions": {}}
+            try:
+                stamp = self._stamp()
+                if self._cached is not None and self._cached[0] == stamp:
+                    return self._cached[1]
+                manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+                if manifest["schema_version"] != 1 or not isinstance(manifest["latest"], dict) or not isinstance(manifest["revisions"], dict):
+                    raise ValueError("Unrecognized archive manifest")
+                self._cached = (stamp, manifest)
+                return manifest
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self._cached = None
+                raise RetrievalError("Cannot read operational archive manifest") from error
+
+    def _write_manifest(self, manifest):
+        with self.lock:
+            try:
+                write_json(self.manifest_path, manifest)
+                self._cached = (self._stamp(), manifest)
+            except BaseException:
+                self._cached = None
+                raise
 
     def _verified(self, source):
         try:
@@ -123,20 +153,22 @@ class Store:
     def _archive(self, body, source):
         digest = hashlib.sha256(body).hexdigest()
         path = self.directory / "objects" / digest
-        if path.exists() and path.read_bytes() != body:
-            raise RetrievalError("Archived content-addressed object is corrupt")
-        _atomic_write(path, body)
-        source = dict(source, sha256=digest, bytes=len(body), path=path.relative_to(self.root).as_posix())
-        manifest = self._manifest()
-        history = manifest["revisions"].setdefault(source["url"], [])
-        original = next((item for item in history if item["sha256"] == digest), None)
-        if original is None:
-            history.append(source.copy())
-        else:
-            source = original.copy()
-        manifest["latest"][source["url"]] = source
-        write_json(self.manifest_path, manifest)
-        return body, source
+        with self.lock:
+            if path.exists() and path.read_bytes() != body:
+                raise RetrievalError("Archived content-addressed object is corrupt")
+            _atomic_write(path, body)
+            source = dict(source, sha256=digest, bytes=len(body), path=path.relative_to(self.root).as_posix())
+            manifest = self._manifest()
+            history = manifest["revisions"].setdefault(source["url"], [])
+            original = next((item for item in history if item["sha256"] == digest), None)
+            if original is None:
+                history.append(source.copy())
+            else:
+                source = original.copy()
+            if manifest["latest"].get(source["url"]) != source:
+                manifest["latest"][source["url"]] = source
+                self._write_manifest(manifest)
+            return body, source
 
     def has_audit(self, url):
         """True when the local audit manifest lists this URL, whatever its integrity."""
@@ -168,8 +200,9 @@ class Store:
     def fetch(self, url, refresh=False, offline=False):
         """Fetch or reuse verified bytes. Failure never replaces cached success."""
         _validate_url(url)
-        manifest = self._manifest()
-        cached = manifest["latest"].get(url)
+        with self.lock:
+            cached = self._manifest()["latest"].get(url)
+            cached = dict(cached) if cached is not None else None
         if cached is not None:
             body = self._verified(cached)
             if offline or not refresh:
@@ -262,7 +295,9 @@ class Store:
         if current.get("type") != "FeatureCollection":
             return body, source
         current.pop("timeStamp", None)
-        for previous in self._manifest()["revisions"].get(source["url"], []):
+        with self.lock:
+            history = [dict(item) for item in self._manifest()["revisions"].get(source["url"], [])]
+        for previous in history:
             prior_body = self._verified(previous)
             prior = json.loads(prior_body)
             prior.pop("timeStamp", None)

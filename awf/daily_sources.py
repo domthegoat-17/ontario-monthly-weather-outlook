@@ -11,6 +11,7 @@ import io
 import json
 import math
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -28,6 +29,10 @@ ECCC_FIELDS = {"TMAX": "MAX_TEMPERATURE", "TMIN": "MIN_TEMPERATURE", "PRCP": "TO
 ECCC_OK_FLAGS = (None, "", "T", "E")
 STORE_DIR = "data/raw/daily"
 REFRESH_DAYS = 62
+# Stations downloaded at the same time. Downloads spend most of their time waiting
+# on the servers, so a few parallel requests cut the run time a lot while staying
+# polite to free public services.
+WORKERS = 6
 SOURCE_LABELS = {"eccc": "observed", "ghcnd": "observed", "nws_cli": "preliminary"}
 
 
@@ -259,59 +264,84 @@ def cli_reports(store, code, after, through, offline, log):
 
 
 def _tag_cli_source(store, url, code, issued):
-    manifest = store._manifest()
-    entry = manifest["latest"].get(url)
-    if entry is None:
-        return None
-    entry = dict(entry, cli_location=code, issuance_time=issued)
-    manifest["latest"][url] = entry
-    from .storage import write_json
-    write_json(store.manifest_path, manifest)
-    return entry
+    with store.lock:
+        manifest = store._manifest()
+        entry = manifest["latest"].get(url)
+        if entry is None:
+            return None
+        entry = dict(entry, cli_location=code, issuance_time=issued)
+        manifest["latest"][url] = entry
+        store._write_manifest(manifest)
+        return entry
 
 
-def collect(root, today=None, offline=False, use_cli=True, progress=None):
-    """Retrieve and assemble the whole network. Returns (DailyData, sources, errors, metadata)."""
+def _station(store, station, start, today, offline, use_cli):
+    """Download and parse one station. Runs in a worker thread and touches no shared table."""
+    sid = station["id"]
+    out = {"puts": [], "sources": {}, "errors": [], "meta": None, "log": []}
+    last_good = None
+    for b_start, b_end, refresh in blocks(start, today):
+        url = (eccc_url if station["source"] == "eccc" else ghcnd_url)(sid, b_start, b_end)
+        try:
+            body, source = _get(store, url, refresh, offline, out["errors"], sid)
+            if station["source"] == "eccc":
+                body, source = store.stable_observation_source(body, source)
+                rows = parse_eccc(body, sid, b_start, b_end)
+            else:
+                rows, m = parse_ghcnd(body, sid, b_start, b_end) if body.strip() else ({}, {})
+                if m:
+                    out["meta"] = m
+            out["puts"].append((rows, False))
+            out["sources"][source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
+            filled = [d for d, v in rows.items() if "TMAX" in v]
+            if filled:
+                last_good = max(filled + ([last_good] if last_good else []))
+        except (RetrievalError, ValueError, KeyError) as exc:
+            out["errors"].append({"station": sid, "block": f"{b_start}/{b_end}", "error": str(exc)[:300]})
+    if use_cli and station.get("cli"):
+        try:
+            after = last_good or today - timedelta(days=10)
+            rows, cli_sources = cli_reports(store, station["cli"], max(after, today - timedelta(days=10)),
+                                            today - timedelta(days=1), offline, out["log"])
+            out["puts"].append((rows, True))
+            for source in cli_sources:
+                out["sources"][source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
+        except (RetrievalError, ValueError, KeyError) as exc:
+            out["errors"].append({"station": sid, "source": "nws_cli", "error": str(exc)[:300]})
+    return out
+
+
+def collect(root, today=None, offline=False, use_cli=True, progress=None, workers=None):
+    """Retrieve and assemble the whole network. Returns (DailyData, sources, errors, metadata, log).
+
+    Stations download in parallel threads. Results are merged in network order, so the
+    output is identical to a one-at-a-time run.
+    """
     root = Path(root)
     config = load_network(root)
     today = today or datetime.now(timezone.utc).date()
     start = date.fromisoformat(config["history_start"])
     store = Store(root, STORE_DIR)
     data = DailyData(config["stations"], start, today)
+    stations = config["stations"]
+    workers = max(1, workers or (1 if offline else WORKERS))
+    results = [None] * len(stations)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(_station, store, st, start, today, offline, use_cli): n for n, st in enumerate(stations)}
+        for done, future in enumerate(as_completed(futures), 1):
+            n = futures[future]
+            results[n] = future.result()
+            if progress:
+                progress(f"{done}/{len(stations)} {stations[n]['id']} {stations[n]['label']}")
     sources, errors, log, meta = {}, [], [], {}
-    for n, station in enumerate(config["stations"]):
-        sid = station["id"]
-        if progress:
-            progress(f"{n + 1}/{len(config['stations'])} {sid} {station['label']}")
-        last_good = None
-        for b_start, b_end, refresh in blocks(start, today):
-            url = (eccc_url if station["source"] == "eccc" else ghcnd_url)(sid, b_start, b_end)
-            try:
-                body, source = _get(store, url, refresh, offline, errors, sid)
-                if station["source"] == "eccc":
-                    body, source = store.stable_observation_source(body, source)
-                    rows = parse_eccc(body, sid, b_start, b_end)
-                else:
-                    rows, m = parse_ghcnd(body, sid, b_start, b_end) if body.strip() else ({}, {})
-                    if m:
-                        meta[sid] = m
-                data.put(sid, rows)
-                sources[source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
-                filled = [d for d, v in rows.items() if "TMAX" in v]
-                if filled:
-                    last_good = max(filled + ([last_good] if last_good else []))
-            except (RetrievalError, ValueError, KeyError) as exc:
-                errors.append({"station": sid, "block": f"{b_start}/{b_end}", "error": str(exc)[:300]})
-        if use_cli and station.get("cli"):
-            try:
-                after = last_good or today - timedelta(days=10)
-                rows, cli_sources = cli_reports(store, station["cli"], max(after, today - timedelta(days=10)),
-                                                today - timedelta(days=1), offline, log)
-                data.put(sid, rows, preliminary=True)
-                for source in cli_sources:
-                    sources[source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
-            except (RetrievalError, ValueError, KeyError) as exc:
-                errors.append({"station": sid, "source": "nws_cli", "error": str(exc)[:300]})
+    for station, out in zip(stations, results):
+        for rows, preliminary in out["puts"]:
+            data.put(station["id"], rows, preliminary=preliminary)
+        sources.update(out["sources"])
+        errors.extend(out["errors"])
+        log.extend(out["log"])
+        if out["meta"]:
+            meta[station["id"]] = out["meta"]
     return data, sorted(sources.values(), key=lambda s: s["url"]), errors, meta, log
 
 
