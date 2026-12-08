@@ -32,7 +32,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .brand span{color:var(--sub);font-weight:500}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%}
-.cities{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+.scroller{position:relative;margin-bottom:14px}
+.cities{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;position:relative;
+-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%);
+mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%)}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
+color:#f5f5f7;background:rgba(32,34,42,.94);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.55);
+backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .2s,background .2s}
+.arrow.show{opacity:1;pointer-events:auto}
+.arrow:hover{background:rgba(58,61,74,.96)}
+.arrow:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+.arrow.l{left:-8px}.arrow.r{right:-8px}
 .cities::-webkit-scrollbar{display:none}
 .cities button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:500;padding:7px 15px;border-radius:999px;cursor:pointer;transition:background .2s}
 .cities button:hover{background:rgba(255,255,255,.12)}
@@ -106,7 +116,7 @@ footer a{color:var(--sub)}
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div><div class="pill" id="status"></div></header>
 <div id="sample"></div>
-<nav class="cities" id="cities" aria-label="City"></nav>
+<div class="scroller"><nav class="cities" id="cities" aria-label="City"></nav></div>
 <div class="hero" id="hero"></div>
 <div class="grid">
   <div class="card" id="week"></div>
@@ -166,6 +176,19 @@ let cur=0;
 const cities=document.getElementById('cities');
 F.forecasts.forEach((p,i)=>{const b=el('button',{text:p.label,'aria-pressed':i===0?'true':'false'});b.onclick=()=>{cur=i;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i?'true':'false'));history.replaceState(null,'','#'+encodeURIComponent(p.label));render()};cities.appendChild(b)});
 const want=decodeURIComponent(location.hash.slice(1));const wi=F.forecasts.findIndex(p=>p.label===want);if(wi>0){cur=wi;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===wi?'true':'false'))}
+// Carousel arrows: round buttons that appear only when there is more to scroll that way.
+(function(){
+  const box=cities.parentElement;
+  const arrow=(cls,label,d)=>{const b=el('button',{cls:'arrow '+cls,'aria-label':label,type:'button'});const s=S('svg',{viewBox:'0 0 16 16',width:16,height:16,'aria-hidden':'true'});s.appendChild(S('path',{d,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));b.appendChild(s);box.appendChild(b);return b};
+  const L=arrow('l','Previous cities','M10 3L5 8l5 5'),R=arrow('r','More cities','M6 3l5 5-5 5');
+  const update=()=>{const max=cities.scrollWidth-cities.clientWidth,x=cities.scrollLeft,canL=x>2,canR=x<max-2;
+    L.classList.toggle('show',canL);R.classList.toggle('show',canR);cities.style.setProperty('--fl',canL?'56px':'0px');cities.style.setProperty('--fr',canR?'56px':'0px')};
+  L.onclick=()=>cities.scrollBy({left:-cities.clientWidth*.7,behavior:'smooth'});
+  R.onclick=()=>cities.scrollBy({left:cities.clientWidth*.7,behavior:'smooth'});
+  cities.addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
+  const sel=cities.children[cur];if(sel&&cur>0)cities.scrollLeft=sel.offsetLeft-(cities.clientWidth-sel.offsetWidth)/2;
+  update();
+})();
 
 function upcoming(p){const u=p.leads.filter(l=>l.valid_date>=today);return u.length?u:p.leads}
 
