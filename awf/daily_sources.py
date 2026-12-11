@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from .storage import Store, RetrievalError, CacheMiss
+from .storage import Store, RetrievalError, CacheMiss, _atomic_write
 
 VARS = ("TMAX", "TMIN", "PRCP", "SNOW", "SNWD")
 UNITS = {"TMAX": "degC", "TMIN": "degC", "PRCP": "mm", "SNOW": "cm", "SNWD": "cm"}
@@ -271,7 +271,12 @@ def _tag_cli_source(store, url, code, issued):
             return None
         entry = dict(entry, cli_location=code, issuance_time=issued)
         manifest["latest"][url] = entry
-        store._write_manifest(manifest)
+        try:
+            store._write_manifest(manifest)
+        except OSError:
+            # The tag is only a convenience. A file still locked by Windows after the
+            # retries in _atomic_write must not abort the run; the next run tags it again.
+            pass
         return entry
 
 
@@ -348,11 +353,13 @@ def collect(root, today=None, offline=False, use_cli=True, progress=None, worker
 def save(root, data, sources, errors, log):
     folder = Path(root) / "data/daily"
     folder.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(folder / "observations.npz", values=data.values, preliminary=data.preliminary,
+    # Write both files atomically, with the Windows lock retry in storage._atomic_write.
+    buffer = io.BytesIO()
+    np.savez_compressed(buffer, values=data.values, preliminary=data.preliminary,
                         stations=np.array(data.stations), start=str(data.start), end=str(data.end))
-    (folder / "observations_sources.json").write_text(json.dumps(
-        {"variables": VARS, "units": UNITS, "sources": sources, "errors": errors, "log": log}, indent=1),
-        encoding="utf-8")
+    _atomic_write(folder / "observations.npz", buffer.getvalue())
+    _atomic_write(folder / "observations_sources.json", json.dumps(
+        {"variables": VARS, "units": UNITS, "sources": sources, "errors": errors, "log": log}, indent=1).encode("utf-8"))
 
 
 def load(root):

@@ -19,10 +19,19 @@ echo.
 set CODE=%ERRORLEVEL%
 echo.
 
+set STATUS=unknown
+for /f "usebackq delims=" %%S in (`.venv\Scripts\python.exe -c "import json; print(json.load(open(r'outputs\daily\health.json', encoding='utf-8')).get('status', 'unknown'))" 2^>nul`) do set STATUS=%%S
+
 if "%CODE%"=="0" (
   echo Done. Forecast, dashboard and scoreboard are up to date.
 ) else if "%CODE%"=="2" (
-  echo Done, but some sources were unavailable. The forecast was still published.
+  if "%STATUS%"=="stale" (
+    echo Done. No newer weather data is available yet, so the last forecast was kept.
+  ) else if "%STATUS%"=="degraded" (
+    echo Done, but some sources were unavailable. The forecast was still published.
+  ) else (
+    echo Done with warnings. Status: %STATUS%. See the message above.
+  )
 ) else (
   echo The update failed, so the last good forecast was kept. See the message above.
 )
