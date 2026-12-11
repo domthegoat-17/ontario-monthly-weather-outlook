@@ -355,6 +355,12 @@ def update(root, offline=False, today=None, progress=None, render=True):
               "run_id": published["run_id"], "anchor_date": str(anchor), "errors": errors[:50],
               "error_count": len(errors)}
     write_json(root / "outputs/daily/health.json", health)
+    try:
+        # Score archived forecasts against new observations. Never blocks a forecast.
+        from .scoreboard import build as build_scoreboard
+        build_scoreboard(root)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Scoreboard not updated: {exc}", file=sys.stderr)
     if render:
         from .dashboard import render as render_dashboard
         render_dashboard(root)

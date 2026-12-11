@@ -1,0 +1,106 @@
+"""Tests for the accuracy scoreboard.
+
+The arrays and forecasts below are TEST-ONLY values used to check bookkeeping. They are
+written to temporary folders only and are not weather.
+"""
+
+import json
+import tempfile
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy as np
+
+from awf import scoreboard
+from awf.storage import write_json
+
+STATIONS = [{"id": "A1", "label": "Alpha", "name": "ALPHA", "lat": 44.0, "lon": -79.0, "role": "target", "source": "eccc"},
+            {"id": "B2", "label": "Beta", "name": "BETA", "lat": 45.0, "lon": -76.0, "role": "target", "source": "eccc"}]
+START = date(2026, 1, 1)
+
+
+def lead(day, L, awf, gem, ecmwf, gfs, clim=0.0, source="awf_v2", pop=0.5):
+    return {"lead_days": L, "valid_date": str(day + timedelta(days=L)), "source": source,
+            "tmax_c": awf, "tmin_c": awf - 5, "tmax_climatology_c": clim, "tmin_climatology_c": clim - 5,
+            "gem_seamless_tmax_c": gem, "gem_seamless_tmin_c": gem - 5, "ecmwf_ifs025_tmax_c": ecmwf, "ecmwf_ifs025_tmin_c": ecmwf - 5,
+            "gfs_seamless_tmax_c": gfs, "gfs_seamless_tmin_c": gfs - 5, "statistical_tmax_c": awf + 1, "statistical_tmin_c": awf - 4,
+            "pop": pop, "pop_climatology": 0.3, "statistical_pop": 0.4}
+
+
+class Scoreboard(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_json(self.root / "config/daily_network.json", {"schema_version": "t", "stations": STATIONS})
+        n = 40
+        values = np.full((n, 2, 5), np.nan)
+        values[:, :, 0] = 10.0          # observed max: 10 everywhere
+        values[:, :, 1] = 5.0
+        values[:, :, 2] = 2.0           # precipitation >= 1 mm every day
+        prelim = np.zeros((n, 2), bool)
+        prelim[5, 1] = True             # Beta on day 5 is preliminary
+        (self.root / "data/daily").mkdir(parents=True)
+        np.savez(self.root / "data/daily/observations.npz", values=values, preliminary=prelim,
+                 stations=np.array(["A1", "B2"]), start=str(START), end=str(START + timedelta(days=n - 1)))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def issue(self, day, forecasts, issued="2026-01-01T12:00:00+00:00", tag="x"):
+        write_json(self.root / scoreboard.ARCHIVE / f"{day}_{tag}.json",
+                   {"issue_date": str(day), "issued_at_utc": issued, "model": "awf_v2", "forecasts": forecasts})
+
+    def test_paired_scores_and_first_issue_rule(self):
+        for k in range(5, 25):     # valid days 6-25, clear of the preliminary day 5
+            d = START + timedelta(days=k)
+            pts = [{"station_identifier": "A1", "leads": [lead(d, 1, 11.0, 12.0, 13.0, 8.0)]},
+                   {"station_identifier": "B2", "leads": [lead(d, 1, 9.5, 12.0, 13.0, 8.0)]}]
+            self.issue(d, pts)
+        # A later rerun of day 0 with a perfect forecast must not replace the first issue.
+        d0 = START + timedelta(days=5)
+        self.issue(d0, [{"station_identifier": "A1", "leads": [lead(d0, 1, 10.0, 10.0, 10.0, 10.0)]}],
+                   issued="2026-01-01T18:00:00+00:00", tag="rerun")
+        board = scoreboard.build(self.root)
+        T = board["live"]["variables"]["tmax"]["by_lead"][1]
+        self.assertEqual(T["n"], 40)
+        self.assertAlmostEqual(T["sources"]["awf"]["mae"], 0.75)        # (1 + 0.5) / 2
+        self.assertAlmostEqual(T["sources"]["gem_seamless"]["mae"], 2.0)
+        self.assertAlmostEqual(T["sources"]["gfs_seamless"]["mae"], 2.0)
+        self.assertAlmostEqual(T["sources"]["consensus"]["mae"], 1.0)   # mean(12, 13, 8) = 11
+        self.assertAlmostEqual(T["sources"]["awf"]["bias"], 0.25)
+        self.assertEqual(T["best_rival"], "consensus")
+        self.assertEqual(T["verdict"], "beats_all")
+        self.assertLess(T["sources"]["consensus"]["awf_minus_mae_ci95"][1], 0)
+        self.assertEqual(board["live"]["issue_days_scored"], 20)
+        self.assertTrue((self.root / "outputs/daily/scoreboard/index.html").exists())
+        html = (self.root / "outputs/daily/scoreboard/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("\u2014", html)
+
+    def test_skips_fallback_preliminary_and_incomplete(self):
+        d = START + timedelta(days=4)            # lead 1 valid on day 5
+        bad = lead(d, 1, 11.0, 12.0, 13.0, 8.0); bad["ecmwf_ifs025_tmax_c"] = None; bad["ecmwf_ifs025_tmin_c"] = None
+        self.issue(d, [{"station_identifier": "A1", "leads": [bad, lead(d, 2, 11.0, 12.0, 13.0, 8.0, source="statistical_fallback")]},
+                       {"station_identifier": "B2", "leads": [lead(d, 1, 11.0, 12.0, 13.0, 8.0)]},
+                       {"station_identifier": "GONE", "leads": [lead(d, 1, 11.0, 12.0, 13.0, 8.0)]}])
+        board = scoreboard.build(self.root, render=False)
+        self.assertEqual(board["live"]["cases"], 0)
+        self.assertEqual(board["live"]["variables"]["tmax"]["by_lead"][2]["n"], 0)
+        # Rain chances are scored where temperatures were incomplete; preliminary still skipped.
+        self.assertEqual(board["live"]["variables"]["pop"]["by_lead"][1]["n"], 1)
+
+    def test_verdict_waits_for_enough_days(self):
+        for k in range(3):
+            d = START + timedelta(days=k)
+            self.issue(d, [{"station_identifier": "A1", "leads": [lead(d, 1, 10.5, 12.0, 13.0, 8.0)]}])
+        board = scoreboard.build(self.root, render=False)
+        self.assertEqual(board["live"]["variables"]["tmax"]["by_lead"][1]["verdict"], "early_lead")
+
+    def test_empty_archive_renders(self):
+        board = scoreboard.build(self.root)
+        self.assertEqual(board["live"]["issue_days_scored"], 0)
+        self.assertIsNone(board["backtest"])
+
+
+if __name__ == "__main__":
+    unittest.main()

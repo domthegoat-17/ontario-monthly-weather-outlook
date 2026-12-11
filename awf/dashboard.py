@@ -10,7 +10,7 @@ three models. The statistical network model's views remain for fallback forecast
 
 Design: one scrolling page in the style of a phone weather app. A hero card for the
 chosen city, a 7-day list with temperature range bars, a few tiles, a temperature
-chart, a regional map and a short accuracy summary. Method details, the station table
+chart, an interactive regional map (awf/dashboard_map.py) and a short accuracy summary. Method details, the station table
 and downloads sit in a collapsed "About" section so nothing honest is removed, only
 moved out of the way. Chart colours were checked with the dataviz palette validator
 on the dark card surface (#0A84FF, #F76A1C, passing; lines carry direct labels).
@@ -18,6 +18,8 @@ on the dark card surface (#0A84FF, #F76A1C, passing; lines carry direct labels).
 
 import json
 from pathlib import Path
+
+from .dashboard_map import inject as inject_map
 
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -29,11 +31,18 @@ TEMPLATE = r"""<!DOCTYPE html>
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
 -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
-background:radial-gradient(1100px 560px at 12% -10%,rgba(10,132,255,.26),transparent 60%),radial-gradient(900px 520px at 100% 0%,rgba(191,90,242,.18),transparent 60%),#05070d;background-attachment:fixed;min-height:100vh}
+background:#05070d;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1100px 560px at 12% -10%,rgba(10,132,255,.26),transparent 60%),radial-gradient(900px 520px at 100% 0%,rgba(191,90,242,.18),transparent 60%),#05070d}
 .wrap{max-width:1100px;margin:0 auto;padding:22px 22px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
 .brand span{color:var(--sub);font-weight:500}
+.hnav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.hnav a{color:var(--sub);font-size:13.5px;font-weight:500;padding:5px 13px;border-radius:999px;text-decoration:none;transition:background .2s,color .2s}
+.hnav a:hover{color:var(--text);background:rgba(255,255,255,.08);text-decoration:none}
+.hnav a[aria-current=page]{background:#f5f5f7;color:#05070d}
+.hnav a:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+.morelink{display:inline-block;margin-top:12px;font-weight:600;font-size:14px}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%}
 .scroller{position:relative;margin-bottom:14px}
@@ -66,7 +75,7 @@ box-shadow:0 20px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
 .chip b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em}
 .chip span{font-size:12.5px;opacity:.88}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px}.grid>*,.tiles>*,.mapwrap>*{min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 20px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 20px}
 .card h3{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--sub);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .full{grid-column:1/-1}
 .day{display:grid;grid-template-columns:64px 58px 40px 1fr 40px;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
@@ -118,7 +127,7 @@ footer a{color:var(--sub)}
 @media (max-width:820px){.wrap{padding:16px 14px 40px}.grid,.mapwrap{grid-template-columns:minmax(0,1fr)}.pill{font-size:12px}.day{grid-template-columns:48px 54px 34px 1fr 34px;gap:8px}.tile{min-height:130px}.tile .v{font-size:30px}.hero{grid-template-columns:1fr}.chips{flex-direction:row;flex-wrap:wrap}.big{font-size:88px}.kv{grid-template-columns:1fr}}
 </style></head><body>
 <div class="wrap">
-<header><div class="brand">AWF <span>Ontario</span></div><div class="pill" id="status"></div></header>
+<header><div class="brand">AWF <span>Ontario</span></div><nav class="hnav" aria-label="Pages"><a href="index.html" aria-current="page">Forecast</a><a href="../scoreboard/index.html">Scoreboard</a><a href="../../graph/index.html">Weather web</a></nav><div class="pill" id="status"></div></header>
 <div id="sample"></div>
 <div class="scroller"><nav class="cities" id="cities" aria-label="City"></nav></div>
 <div class="hero" id="hero"></div>
@@ -146,7 +155,11 @@ const sgn=(v,d=0)=>ok(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(d):'–';
 const day=d=>new Date(d+'T12:00:00');
 const wk=d=>day(d).toLocaleDateString('en-CA',{weekday:'short'});
 const md=d=>day(d).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
-const today=new Date(F.checked_at_utc).toLocaleDateString('en-CA');
+// "Today" is the viewer's real date, not the day the forecast was made, so an old forecast
+// never labels a past day as today. runDay is the local date the forecast was made.
+const today=new Date().toLocaleDateString('en-CA');
+const runDay=new Date(F.checked_at_utc).toLocaleDateString('en-CA');
+const staleDays=Math.round((day(today)-day(runDay))/864e5);
 const tip=document.getElementById('tip');
 function showTip(ev,rows){tip.replaceChildren();rows.forEach(([c,val,lab])=>{const d=el('div');if(c){const k=el('span',{cls:'key'});k.style.background=c;d.appendChild(k)}d.appendChild(el('b',{text:val}));if(lab)d.appendChild(document.createTextNode(' '+lab));tip.appendChild(d)});tip.style.display='block';const x=Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(ev.clientY+12)+'px'}
 function hideTip(){tip.style.display='none'}
@@ -174,6 +187,9 @@ function h3(text,right){const h=el('h3',{},el('span',{text}));if(right)h.appendC
 const st=document.getElementById('status');const when=new Date(health.checked_at||F.checked_at_utc).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const STATUS={ok:['var(--ok)','Updated '+when],cached:['var(--ok)','Built from saved data '+when],degraded:['var(--warn)','Updated '+when+', some sources unavailable'],stale:['var(--warn)','Showing last good forecast']};
 const [dc,dtext]=STATUS[health.status]||['var(--faint)','Status unknown'];const dt=el('span',{cls:'dot'});dt.style.background=dc;st.append(dt,dtext);
+if(!P.offline_sample&&staleDays>=1){const lastLead=F.forecasts[0].leads.slice(-1)[0].valid_date;
+  dt.style.background='var(--warn)';st.lastChild.textContent='Not updated since '+md(runDay);
+  document.getElementById('sample').appendChild(el('div',{cls:'sample',text:'This forecast was made on '+wk(runDay)+', '+md(runDay)+' and has not been updated since ('+staleDays+' day'+(staleDays>1?'s':'')+' ago). '+(today>lastLead?'All of its days are now in the past.':'Days before today are hidden.')}))}
 if(P.offline_sample)document.getElementById('sample').appendChild(el('div',{cls:'sample',text:'Archived sample, not current weather.'}));
 
 let cur=0;
@@ -276,34 +292,7 @@ function tempChart(p){
   c.append(svg,el('div',{cls:'muted',text:'Faded lines are what happened; dotted where a station sent no report. Shading shows where the forecast will land 8 times out of 10.'}));
 }
 
-function mapSvg(val,lim,focus){
-  const stn=F.network_state.filter(s=>s.lat!=null);const H=470,pad=22;
-  const lats=stn.map(s=>s.lat),lons=stn.map(s=>s.lon);const la0=Math.min(...lats)-1,la1=Math.max(...lats)+1,lo0=Math.min(...lons)-1,lo1=Math.max(...lons)+1;
-  const k=Math.cos((la0+la1)/2*Math.PI/180),sc=(H-2*pad)/(la1-la0),W=Math.round(2*pad+(lo1-lo0)*k*sc);
-  const x=lo=>pad+(lo-lo0)*k*sc,y=la=>pad+(la1-la)*sc;
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Map of network stations'});
-  for(let la=Math.ceil(la0/5)*5;la<=la1;la+=5)svg.appendChild(S('line',{x1:x(lo0),x2:x(lo1),y1:y(la),y2:y(la),stroke:'rgba(255,255,255,.05)'}));
-  for(let lo=Math.ceil(lo0/5)*5;lo<=lo1;lo+=5)svg.appendChild(S('line',{x1:x(lo),x2:x(lo),y1:y(la0),y2:y(la1),stroke:'rgba(255,255,255,.05)'}));
-  const col=z=>{if(!ok(z))return'#3a3a44';const c=Math.max(-lim,Math.min(lim,z))/lim,a=[0x5b,0x5b,0x63],b=c<0?[0x0a,0x84,0xff]:[0xff,0x45,0x3a],t=Math.abs(c);return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`};
-  stn.forEach(s=>{const v=val(s);const tgt=s.role==='target';const r=tgt?7.5:5.5;
-    svg.appendChild(S('circle',{cx:x(s.lon),cy:y(s.lat),r:r+5,fill:col(v),opacity:ok(v)?.18:0}));
-    svg.appendChild(S('circle',{cx:x(s.lon),cy:y(s.lat),r,fill:col(v),stroke:s.id===focus?'#fff':(tgt?'rgba(255,255,255,.85)':'#141822'),'stroke-width':s.id===focus?3:tgt?1.5:1.5}));
-    const hit=S('circle',{cx:x(s.lon),cy:y(s.lat),r:13,fill:'transparent'});svg.appendChild(hit);
-    hit.addEventListener('pointermove',ev=>showTip(ev,[[null,nice(s.label),''],[null,fmt(s.tmax_c,1,'°'),'high on '+md(F.anchor_date)+(s.preliminary?' (preliminary)':'')],[null,ok(s.tmax_anomaly_sd)?sgn(s.tmax_anomaly_sd,1):'–','vs normal, in standard deviations'],[null,fmt(s.precip_mm,1,' mm'),'precipitation']]));hit.addEventListener('pointerleave',hideTip)});
-  const off={'Toronto':[11,13],'London':[6,22],'Windsor':[-11,11,'end'],'Barrie':[-11,-4,'end'],'Ottawa':[11,4],'North Bay':[11,-6],'Sudbury':[-11,-8,'end'],'Sault Ste. Marie':[-11,13,'end'],'Timmins':[11,4],'Thunder Bay':[0,25,'middle'],'Kenora':[-11,-8,'end']};
-  // Greedy label placement: the chosen city first, then the rest in network order. Each label
-  // tries its preferred spot, then right, left, above and below, and is skipped if all collide
-  // with a placed label or another city's dot (hover still names every station).
-  const tg=stn.filter(s=>s.role==='target');const order=tg.filter(s=>s.id===focus).concat(tg.filter(s=>s.id!==focus));
-  const boxes=[],dots=tg.map(s=>({id:s.id,x:x(s.lon),y:y(s.lat)}));
-  const hits=(b,self)=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0)||dots.some(d=>d.id!==self&&d.x>b.x0-7&&d.x<b.x1+7&&d.y>b.y0-7&&d.y<b.y1+7)||b.x0<0||b.x1>W;
-  order.forEach(s=>{const cx=x(s.lon),cy=y(s.lat),w=s.label.length*6.7,isF=s.id===focus;
-    const cands=[off[s.label],[11,4],[-11,4,'end'],[0,-13,'middle'],[0,22,'middle'],[16,22],[-16,22,'end'],[16,-12],[-16,-12,'end'],[24,4],[-24,4,'end'],[0,34,'middle'],[0,-25,'middle']].filter(Boolean);
-    const box=o=>{const a=o[2]||'start',x0=a==='start'?cx+o[0]:a==='end'?cx+o[0]-w:cx+o[0]-w/2;return{x0,x1:x0+w,y0:cy+o[1]-11,y1:cy+o[1]+3}};
-    let pick=cands.find(o=>!hits(box(o),s.id));if(!pick&&isF)pick=cands[0];if(!pick)return;boxes.push(box(pick));
-    const t=S('text',{x:cx+pick[0],y:cy+pick[1],'text-anchor':pick[2]||'start'});t.textContent=s.label;t.style.fill=isF?'#fff':'rgba(235,235,245,.75)';if(isF)t.style.fontWeight=600;svg.appendChild(t)});
-  return svg;
-}
+__MAP_JS__
 let regionMode='now';
 function region(p){
   const c=document.getElementById('region');c.replaceChildren();
@@ -365,6 +354,7 @@ function accuracyV2(c){
     hit.addEventListener('pointermove',ev=>showTip(ev,[[null,l.lead_days===0?'Today':'Day '+l.lead_days,''],[cols[0],fmt(l.awf_v2_mae,2,'°'),'AWF'],[cols[1],fmt(l.bias_corrected_consensus_mae,2,'°'),'three models, bias removed'],[null,fmt(l.raw_consensus_mae,2,'°'),'three models, raw'],[cols[2],fmt(l.climatology_mae,2,'°'),'normal temperatures']]));hit.addEventListener('pointerleave',hideTip);svg.appendChild(g)});
   const leg=el('div',{cls:'legend'});[[cols[0],'AWF'],[cols[1],'GEM, ECMWF, GFS averaged (bias removed)'],[cols[2],'Normal temperatures']].forEach(([col,t])=>{const k=el('span',{cls:'key'});k.style.background=col;leg.appendChild(el('span',{},k,t))});
   c.append(leg,svg,el('div',{cls:'muted',text:'Average miss in the daily high, in degrees, '+V.TMAX[1].n.toLocaleString()+' test forecasts per day. Lower is better. Day 7 is not shown because it was not separately testable.'}));
+  c.appendChild(el('a',{cls:'morelink',href:'../scoreboard/index.html',text:'Live scoreboard: AWF against GEM, ECMWF and GFS, day by day →'}));
 }
 
 function accuracy(){
@@ -443,5 +433,5 @@ def render(root, offline_sample=False):
     text = json.dumps(payload, allow_nan=False).replace("</", "<\\/")
     out = root / "outputs/daily/dashboard/index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(TEMPLATE.replace("__PAYLOAD__", text), encoding="utf-8")
+    out.write_text(inject_map(TEMPLATE).replace("__PAYLOAD__", text), encoding="utf-8")
     return out
