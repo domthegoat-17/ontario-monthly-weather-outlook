@@ -1,0 +1,2 @@
+# Daily forecast and dashboard only (used by the cloud run in .github/workflows/daily.yml)
+numpy==2.5.5

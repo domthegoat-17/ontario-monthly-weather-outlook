@@ -1,20 +1,60 @@
 # AWF: Adaptive Weather Forecasting for Ontario
 
-A Python project with two tracks:
+**Live forecast: https://domthegoat-17.github.io/ontario-monthly-weather-outlook/**
 
-- **Daily adaptive track** (new). Forecasts daily max and min temperature and the chance of precipitation for 23 Ontario cities, 1 to 7 days ahead. It learns from 70 stations across the Prairies, the US Midwest, the Great Lakes and Quebec, because most Ontario weather arrives from upwind. The model updates every day as new observations arrive. It has an offline dashboard and a holdout evaluation. Label: experimental.
+AWF forecasts daily highs, lows and the chance of precipitation for 23 Ontario cities, from today out to 7 days. It learns every day from what actually happened, and it keeps score of itself in public. All outputs are labelled experimental: this is a personal research project, not an official forecast.
+
+The project has two tracks:
+
+- **Daily track** (the live forecast). AWF v2 takes the newest GEM, ECMWF and GFS model forecasts and corrects them using what each model has recently got wrong at each city, learned from Environment and Climate Change Canada (ECCC) observations. A station-network model that learns from 70 upwind stations across the Prairies, the US Midwest, the Great Lakes and Quebec runs alongside it and fills in when model forecasts are missing.
 - **Monthly track**. Monthly observation summaries, station climatology and uncalibrated CanSIPS diagnostics, with a separate verification of the raw ensemble.
 
-## Daily adaptive track
+## What you can see
+
+- **Forecast dashboard**: a weather-app style page with a city picker, today's forecast, a 7-day list, a temperature chart, an interactive regional map (current conditions, and a view of which stations' weather is pushing the forecast up or down), an accuracy summary, and an About section with the method, station table and downloads.
+- **Scoreboard**: scores every archived AWF forecast against what was observed, side by side with the raw GEM, ECMWF and GFS forecasts, their three-model average, the station-network model and normal temperatures, so you can see whether AWF is really beating the models it learns from. Rules in [docs/SCOREBOARD.md](docs/SCOREBOARD.md).
+- **Weather web**: a research view linking Ontario weather events to global drivers such as the Arctic Oscillation and tropical storms. Details in [docs/WEATHER_WEB.md](docs/WEATHER_WEB.md).
+
+## How it stays up to date
+
+The live site is rebuilt in the cloud every morning by GitHub Actions ([.github/workflows/daily.yml](.github/workflows/daily.yml)), at 09:30 Toronto time in winter and 10:30 in summer. Each run fetches the newest observations and model forecasts, updates what AWF has learned, issues and archives a new forecast, rescores the scoreboard and publishes the pages to GitHub Pages. No computer needs to be on.
+
+The archives each run learns from (station observations, model forecast history, every issued forecast) are too large for Git, so they travel between runs as one compressed file attached to the [`awf-state` release](../../releases/tag/awf-state). `scripts/ci_state.py` packs and restores it, and the previous copy is kept as a backup. If a run fails, the last good forecast stays online and the next run picks up from the last good data.
+
+To run an update right now instead of waiting for the morning:
+
+```powershell
+gh workflow run daily.yml
+```
+
+or press **Run workflow** on the repository's Actions tab.
+
+## Run it on your own computer
+
+Double-click `update.bat` in the project folder (or type `update` in a terminal there). It fetches the newest data, re-runs the forecast, rebuilds the dashboard and scoreboard, and opens the dashboard. It needs the project's `.venv` (see Setup). The same thing by hand:
 
 ```powershell
 .\.venv\Scripts\python.exe -m awf.daily              # fetch, learn, forecast, archive, verify, render
 .\.venv\Scripts\python.exe -m awf.daily --offline    # replay from archived responses only
+.\.venv\Scripts\python.exe -m awf.scoreboard         # rescore archived forecasts, no network
 ```
 
-On a fresh clone the first online run downloads the network history from 2000 (about 400 requests, roughly 25 minutes, mostly waiting on NCEI). Every response is archived in `data/raw/daily`, which is gitignored, and later runs refresh only the last two months. Open `outputs/daily/dashboard/index.html` in a browser. It works offline and shows, per city, today's forecast, a 7-day list, a temperature chart, a regional map (with a view of which stations' weather is pushing the forecast up or down) and a short accuracy summary. Method details, the station table and downloads are in the collapsed About section.
+Then open `outputs/daily/dashboard/index.html`. On a fresh clone the first online run downloads the network history from 2000 (about 400 requests, roughly 25 minutes, mostly waiting on NCEI); every response is archived in `data/raw/daily` (gitignored) and later runs refresh only the last two months.
 
-Holdout results (2015 to 2026, settings frozen on 2010-2014, 95% intervals from resampling whole years):
+A Windows scheduled task, "AWF Daily Adaptive Update", can also run it locally at 09:30 (`scripts/schedule_daily.py`; remove it with `scripts/schedule_daily.py --remove --yes`). With the cloud run in place it is optional.
+
+## How good is it
+
+AWF v2 was tested once on a frozen holdout, 2025-04-01 to 2026-12-01, with settings fixed beforehand (about 13,700 cases per lead). Full results: [docs/AWF_V2_CORRECTION_LAYER.md](docs/AWF_V2_CORRECTION_LAYER.md).
+
+| Day-1 forecast | AWF v2 | Raw three-model mean | Bias-corrected three-model mean | Station-network model |
+| --- | --- | --- | --- | --- |
+| High temperature error (MAE) | 1.19 degC | 1.42 degC | 1.21 degC | 2.21 degC |
+| Low temperature error (MAE) | 1.43 degC | | 1.49 degC | |
+
+Precipitation-chance Brier skill on day 1 is 0.49, against 0.32 for counting how many models show rain, and it stays positive through day 6. 80% ranges contain the outcome 81 to 84% of the time. In plain terms: much better than the raw models, slightly better than routinely bias-corrected models for lows, level for highs, and much better for the chance of rain. The live scoreboard checks whether this holds up day by day.
+
+The station-network model (method in [docs/DAILY_ADAPTIVE_MODEL.md](docs/DAILY_ADAPTIVE_MODEL.md)) was evaluated on 2015 to 2026 with settings frozen on 2010 to 2014:
 
 | Lead | Max temp MAE | Climatology MAE | Skill vs climatology | Skill vs persistence |
 | --- | --- | --- | --- | --- |
@@ -24,8 +64,6 @@ Holdout results (2015 to 2026, settings frozen on 2010-2014, 95% intervals from 
 | Day 5 | 4.00 degC | 4.15 degC | 0.04 [0.03, 0.05] | 0.24 |
 | Day 7 | 4.12 degC | 4.16 degC | 0.01 [0.00, 0.02] | 0.25 |
 
-Without the upstream network, day-1 skill falls from 0.45 to 0.26. Precipitation occurrence (at least 1 mm) has Brier skill 0.14 on day 1 and about zero from day 3. This is a transparent statistical model, not a replacement for professional forecasts, which were not available for comparison and are expected to be better at short leads. See [the method](docs/DAILY_ADAPTIVE_MODEL.md).
-
 Re-tune or re-evaluate (tuning overwrites the frozen settings, so do it only deliberately):
 
 ```powershell
@@ -34,15 +72,14 @@ Re-tune or re-evaluate (tuning overwrites the frozen settings, so do it only del
 .\.venv\Scripts\python.exe scripts/verify_daily.py
 ```
 
-Daily scheduling: the Windows task "AWF Daily Adaptive Update" was installed with the user's approval on 2026-12-08. It runs daily at 09:30, catches up after the computer was off or asleep, runs windowless (`pythonw scripts/run_daily_task.pyw`), and logs to `logs/daily_task.log`. Remove it with `scripts/schedule_daily.py --remove --yes`. `scripts/schedule_daily.py` defaults to a dry run, and `--inspect` shows the last and next run. It runs only while the computer is on and you are logged in.
-
 ## Setup
 
-Tested with Python 3.14 on Windows. From the repository root:
+Tested with Python 3.14 on Windows. The daily forecast itself needs only NumPy (`requirements-daily.txt`, which the cloud run uses). From the repository root:
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-phase1.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-research.txt   # weather web and residual learner only
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
@@ -94,7 +131,7 @@ Each track declares its own reference period in `config/project.json`: 1996-2025
 - [CanSIPS samples](docs/CANSIPS_SAMPLE_AUDIT.md)
 - [Specification](docs/PROJECT_SPECIFICATION.md)
 
-Raw downloads, generated outputs and the virtual environment are excluded from Git. The only scheduled task is the daily update described above.
+Raw downloads, generated outputs and the virtual environment are excluded from Git.
 
 The daily track also uses NOAA NCEI GHCN-Daily and NOAA National Weather Service daily climate reports (US government data).
 

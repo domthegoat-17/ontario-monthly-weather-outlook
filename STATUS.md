@@ -2,6 +2,14 @@
 
 Updated 2026-12-08. AWF v2, a correction layer on professional model forecasts, is now the published daily forecast (section below). Before that, a daily adaptive track was added at the user's request (make AWF learn from everyday data and use upstream weather to forecast Ontario). It is working end to end and evaluated on a frozen holdout. The monthly track is unchanged from 2026-12-07; its section follows. Nothing here is a professionally validated forecast. Daily outputs are labelled experimental.
 
+## Cloud hosting on GitHub (2026-12-11, user approved)
+
+- Live site: https://domthegoat-17.github.io/ontario-monthly-weather-outlook/ (dashboard, scoreboard, weather web).
+- `.github/workflows/daily.yml` runs `python -m awf.daily` daily at 14:30 UTC (09:30 Toronto in winter) and on demand (`gh workflow run daily.yml`), then deploys to GitHub Pages. Exit 2 (some sources unavailable) still publishes; any other failure keeps the last good site.
+- Working data (data/raw/daily, data/raw/nwp_comparison, data/raw/nwp_live, data/daily, published outputs, newest 14 run folders) travels between runs as `awf-state.tar.gz` on the `awf-state` release, with the previous copy kept as `awf-state-previous.tar.gz`. `scripts/ci_state.py` packs, restores and builds the site. Raw data stays out of Git. About 45 MB compressed.
+- Tested before enabling: restored the bundle into a clean clone and ran the full online update (exit 0, about 9 minutes, anchor 2026-12-09).
+- The local Windows task is now optional. It had failed since 2026-12-09 with WinError 5 renaming data/raw/daily/manifest.json; the repository's .git folder is owned by another Windows account (CodexSandboxOffline), which is a likely cause.
+
 ## Research layer: weather web, residual learner, monthly re-tuning (2026-12-08)
 
 Details in `docs/WEATHER_WEB.md`. None of this changes the published forecast.
