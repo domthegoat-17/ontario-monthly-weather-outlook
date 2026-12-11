@@ -218,6 +218,32 @@ def replay_cases(inp, out, start=RECORD_START):
             "pop": Cases.concat(rain, [k for k, _, _ in RAIN_SOURCES])}
 
 
+MODEL_NAMES = {"gem_seamless": "GEM", "ecmwf_ifs025": "ECMWF", "gfs_seamless": "GFS"}
+
+
+def replay_gaps(inp, out, start=RECORD_START):
+    """Valid days in the full record that could not be scored, by lead, with the reason:
+    {"5": {"2026-06-12": "GEM"}} means GEM's run for that lead is missing from the model
+    archive, so no case has all three models."""
+    dates = inp.dates
+    first = max(out["start"], dates.index(start) if start in dates else out["start"])
+    gaps = {}
+    for L in LEADS:
+        item = {}
+        for r in range(first, out["last_issue"] + 1):
+            t = r + L
+            if t >= len(dates) or not np.isfinite(inp.obs[t, :, 0]).any():
+                continue
+            if (out["n_models"][r, L] == len(MODELS)).any():
+                continue
+            have = np.isfinite(out["raw_model"][r, L, :, :, 0]).any(0)
+            missing = [MODEL_NAMES[m] for k, m in enumerate(MODELS) if not have[k]]
+            item[str(dates[t])] = ", ".join(missing) or "model"
+        if item:
+            gaps[str(L)] = item
+    return gaps
+
+
 def compute_replay(root):
     """Run the full causal replay on its own (the daily update hands over its own run)."""
     from . import mos, mos_eval, nwp
@@ -444,6 +470,7 @@ def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
     record = None
     if replay is not None:
         record = score_book(replay_cases(*replay), labels)
+        record["gaps"] = replay_gaps(*replay)
         record["label"] = "walk-forward replay with frozen settings; model inputs from the Open-Meteo Previous Runs archive"
         record["record_start"] = str(RECORD_START)
     elif previous.exists():
@@ -459,6 +486,7 @@ def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
             print(f"Full record not rebuilt: {exc}", file=sys.stderr)
         if replay is not None:
             record = score_book(replay_cases(*replay), labels)
+            record["gaps"] = replay_gaps(*replay)
             record["label"] = "walk-forward replay with frozen settings; model inputs from the Open-Meteo Previous Runs archive"
             record["record_start"] = str(RECORD_START)
     board = {

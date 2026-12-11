@@ -136,6 +136,8 @@ class FullRecord(unittest.TestCase):
                "pop_models": np.full((n, L, J), 1.0), "pop_clim": np.full((n, L, J), 0.4)}
         out["raw_model"][:, :, :, 1] = 9.0                  # ECMWF misses by 1, others by 2
         out["n_models"][10, 1, 0] = 2                       # one incomplete case is skipped
+        out["n_models"][12, 2] = 2                          # a whole day missing GFS at lead 2
+        out["raw_model"][12, 2, :, 2] = np.nan
         inp = SimpleNamespace(dates=dates, stations=["A1", "B2"], obs=obs, v1=None, v1_pop=None)
         return inp, out
 
@@ -158,6 +160,7 @@ class FullRecord(unittest.TestCase):
         self.assertEqual(w["all_three_models"]["wins"], w["all_three_models"]["days"])
         self.assertGreater(w["all_three_models"]["days"], 20)
         self.assertEqual(rec["variables"]["pop"]["by_lead"][1]["sources"]["model_fraction"]["brier"], 0.0)
+        self.assertEqual(rec["gaps"], {"2": {str(scoreboard.RECORD_START + timedelta(days=9)): "GFS"}})
 
     def test_record_is_kept_when_no_replay_is_handed_over(self):
         first = scoreboard.build(self.root, render=False, replay=self.fake_replay())

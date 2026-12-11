@@ -103,6 +103,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:rgba(255,255,255,.0
 .cal>div:not(.days){white-space:nowrap}
 .cal .days{display:grid;grid-template-columns:repeat(31,minmax(0,14px));gap:3px}
 .cal .d{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.05)}.cal .d.w{background:var(--awf)}.cal .d.l{background:var(--rival)}.cal .d.n{background:rgba(255,255,255,.12)}
+.cal .d.x{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(235,235,245,.28)}
 .cal .d:hover{outline:2px solid #f5f5f7;outline-offset:1px}
 details{margin-top:16px}summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:16px 20px}
 summary::-webkit-details-marker{display:none}details>summary::after{content:"＋";float:right;color:var(--sub)}details[open]>summary::after{content:"－"}
@@ -384,6 +385,13 @@ function dayResult(d,k){const n=d.awf_n||0;if(n<B.min_cases_per_day)return null;
 function dayRows(v){const V=book().variables[v];if(st.lead==null||!V.daily_by_lead)return V.timeline||[];const D=V.daily_by_lead,X=D.by_lead[String(st.lead)];if(!X)return[];
   return D.dates.map((d,i)=>{const o={date:d,n:X.n[i]};for(const k of Object.keys(X)){if(k==='n'||k.endsWith('_n'))continue;const n=(X[k+'_n']||X.n)[i];if(n){o[k+'_sum']=X[k][i];o[k+'_n']=n}}return o}).filter(o=>o.n)}
 function tally(rows,k){let days=0,wins=0,l30d=0,l30w=0;const N=rows.length;rows.forEach((d,i)=>{const r=dayResult(d,k);if(!r)return;days++;if(r.win)wins++;if(i>=N-30){l30d++;if(r.win)l30w++}});return{days,wins,last30_days:l30d,last30_wins:l30w}}
+function gapWhy(date,v){const L=st.lead==null?null:st.lead;const b=book();
+  if(st.mode!=='live'&&rec){const start=rec.record_start||rec.first_issue;const issued=new Date(date+'T12:00:00');issued.setDate(issued.getDate()-(L==null?1:L));
+    if(issued.toISOString().slice(0,10)<start)return'The record starts with forecasts issued '+mdy(start)+', so no forecast this far ahead exists for this day.';
+    const leads=L==null?['1','2','3']:[String(L)];const miss=leads.map(l=>(rec.gaps||{})[l]&&(rec.gaps||{})[l][date]).filter(Boolean);
+    if(miss.length)return miss[0]+'\u2019s forecast for this day is missing from the model archive, and every day is scored only when all three models are there.';
+    return'Fewer than '+B.min_cases_per_day+' cities had both a forecast and an observation that day.'}
+  return'No forecast was issued or observed for this day, or fewer than '+B.min_cases_per_day+' cities could be scored.'}
 const aheadText=()=>st.lead==null?'forecasts 1 to 3 days ahead':st.lead===0?'forecasts for the day they were issued':'forecasts '+st.lead+' day'+(st.lead>1?'s':'')+' ahead';
 function wins(){
   const c=document.getElementById('wins');c.replaceChildren(el('h3',{},el('span',{text:'Daily wins'}),el('span',{text:modeName()+' · '+(st.v==='tmin'?'lows':'highs')+' · '+(st.lead==null?'days 1 to 3':leadName(st.lead).toLowerCase())})));
@@ -406,12 +414,13 @@ function wins(){
     cal.appendChild(el('div',{text:monYr(y,mo)}));
     const row=el('div',{cls:'days'});
     const lastV=book().last_valid||'';for(let dd=1;dd<=31;dd++){if(dd>dim||(mk+'-'+String(dd).padStart(2,'0'))>lastV){row.appendChild(el('span'));continue}const d=byMonth.get(mk)[dd];const r=d&&dayResult(d,winKey);
-      const sq=el('span',{cls:'d'+(r?(r.win?' w':r.tie?' n':' l'):'')});
-      if(r){const date=mk+'-'+String(dd).padStart(2,'0');sq.addEventListener('pointermove',ev=>showTip(ev,mdy(date)+(r.win?' · AWF won':' · AWF lost'),[['#0A84FF',r.a.toFixed(2)+'°','AWF average miss'],['#F76A1C',r.b.toFixed(2)+'°',winKey==='all_three_models'?'best of GEM, ECMWF, GFS':SHORT[winKey]],[null,String(d.n),'city forecasts']]));sq.addEventListener('pointerleave',hideTip)}
+      const date=mk+'-'+String(dd).padStart(2,'0');const sq=el('span',{cls:'d'+(r?(r.win?' w':r.tie?' n':' l'):' x')});
+      if(!r){const why=gapWhy(date,v);sq.addEventListener('pointermove',ev=>showTip(ev,mdy(date)+' · not scored',[[null,'',why]]));sq.addEventListener('pointerleave',hideTip)}
+      if(r){sq.addEventListener('pointermove',ev=>showTip(ev,mdy(date)+(r.win?' · AWF won':' · AWF lost'),[['#0A84FF',r.a.toFixed(2)+'°','AWF average miss'],['#F76A1C',r.b.toFixed(2)+'°',winKey==='all_three_models'?'best of GEM, ECMWF, GFS':SHORT[winKey]],[null,String(d.n),'city forecasts']]));sq.addEventListener('pointerleave',hideTip)}
       row.appendChild(sq)}
     cal.appendChild(row)});
   c.appendChild(cal);
-  const leg=el('div',{cls:'legend'});leg.style.marginTop='12px';[['#0A84FF','AWF won the day'],['#F76A1C','Rival won the day'],['rgba(255,255,255,.05)','Not scored']].forEach(([col,t])=>{const k=el('span',{cls:'key'});k.style.background=col;leg.appendChild(el('span',{},k,t))});c.appendChild(leg);
+  const leg=el('div',{cls:'legend'});leg.style.marginTop='12px';[['#0A84FF','AWF won the day'],['#F76A1C','Rival won the day'],['transparent','Not scored (hover for why)']].forEach(([col,t])=>{const k=el('span',{cls:'key'});k.style.background=col;if(col==='transparent')k.style.boxShadow='inset 0 0 0 1.5px rgba(235,235,245,.28)';leg.appendChild(el('span',{},k,t))});c.appendChild(leg);
   c.appendChild(el('div',{cls:'muted',text:'A day is a win when AWF\'s average miss over all cities, for '+aheadText()+', is smaller than the rival\'s'+(winKey==='all_three_models'?' (here: smaller than each of GEM, ECMWF and GFS)':'')+'. '+(st.v==='pop'?'Shown for daily highs. ':'')+(st.mode==='live'?'Live days fill in about two days after each forecast.':'New days are added by every daily run.')}));
 }
 
