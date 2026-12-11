@@ -98,9 +98,18 @@ summary::-webkit-details-marker{display:none}details>summary::after{content:"＋
 a{color:var(--rain);text-decoration:none}a:hover{text-decoration:underline}
 footer{color:var(--faint);font-size:12px;margin-top:22px;text-align:center}
 @media (max-width:820px){.wrap{padding:16px 14px 40px}.grid{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:1fr;padding:24px}.ring{margin:0 auto}.headline{font-size:24px}
-.row{grid-template-columns:22px minmax(90px,130px) 1fr 54px;gap:8px}.controls{top:6px}
+.row{grid-template-columns:22px minmax(90px,130px) 1fr 54px;gap:8px}.controls{top:6px;position:static}.leads{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
 .mbar{display:none}#cities th:nth-child(5),#cities td:nth-child(5){display:none}table{font-size:12.5px}th,td{padding:7px 5px}.hero .ring{order:-1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* QA pass: consistency with the forecast page */
+.hnav a:hover{text-decoration:none}
+.seg button{padding:6px 10px}
+summary:focus-visible{outline:2px solid var(--rain);outline-offset:-2px;border-radius:24px}
+details.card{padding:0}
+footer a{color:var(--sub)}
+.ring .cap{text-wrap:balance}p,.muted{text-wrap:pretty}
+@media (max-width:820px){.row{grid-template-columns:22px minmax(90px,40%) 1fr 54px}}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div>
@@ -129,7 +138,7 @@ const ok=v=>v!=null&&!Number.isNaN(v);
 const sgn=(v,d=1)=>{if(!ok(v))return'–';const r=+v.toFixed(d);return(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(d)};
 const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});
 const nice=n=>String(n).replace(/\s*\(Aut\)/i,'').replace(/\s+(Rbg Cs|A Cs|Cda On|Rcs|Cs|Ccg|Airport|A)$/,'');
-const LABEL=Object.fromEntries(B.sources.map(s=>[s.key,s.label]));const RIVAL=new Set(B.sources.filter(s=>s.rival).map(s=>s.key));
+const LABEL=Object.fromEntries(B.sources.map(s=>[s.key,s.label]));const lab=k=>st.v==='pop'&&k==='climatology'?'Normal odds':(LABEL[k]||k);const RIVAL=new Set(B.sources.filter(s=>s.rival).map(s=>s.key));
 const SHORT={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Model average',consensus_bias_corrected:'Average, bias removed',statistical:'Station network',climatology:'Normals',model_fraction:'Model count'};
 const leadName=L=>L==null?'All days':L===0?'Today':L===1?'Tomorrow':'Day '+L;
 const tip=document.getElementById('tip');
@@ -140,7 +149,7 @@ const hideTip=()=>{tip.style.display='none'};
 // State
 const live=B.live,bt=B.backtest;const liveDays=live.issue_days_scored||0;
 const st={mode:liveDays>=3||!bt?'live':'backtest',v:'tmax',lead:null};
-const h=decodeURIComponent(location.hash.slice(1)).split('/');if(['live','backtest'].includes(h[0]))st.mode=h[0];if(['tmax','tmin','pop'].includes(h[1]))st.v=h[1];if(h[2]!==undefined&&h[2]!=='all'&&!isNaN(+h[2]))st.lead=+h[2];
+const h=decodeURIComponent(location.hash.slice(1)).split('/');if(['live','backtest'].includes(h[0]))st.mode=h[0];if(['tmax','tmin','pop'].includes(h[1]))st.v=h[1];if(h[2]!==undefined&&h[2]!=='all'&&!isNaN(+h[2]))st.lead=+h[2];if(st.lead!=null&&!(Number.isInteger(st.lead)&&st.lead>=0&&st.lead<=7))st.lead=null;if(st.mode==='backtest'&&st.lead===7)st.lead=null;
 const metric=()=>st.v==='pop'?'brier':'mae';
 const unit=v=>st.v==='pop'?(ok(v)?v.toFixed(3):'–'):(ok(v)?v.toFixed(2)+'°':'–');
 const unit1=v=>st.v==='pop'?(ok(v)?v.toFixed(3):'–'):(ok(v)?v.toFixed(1)+'°':'–');
@@ -217,13 +226,13 @@ function board(){
   c.appendChild(el('p',{cls:'ask',text:'Who is closest on the '+whatV()+', '+leadName(st.lead).toLowerCase()+'?'}));
   if(!list.length){empty(c,'No scores yet',st.mode==='live'?'Live results appear once the first forecasts are observed.':'No back-test for this view.');return}
   const br=bestRival(list);const max=Math.max(...list.map(x=>x.m))*1.04;
-  list.forEach((x,i)=>{const row=el('div',{cls:'row'+(x.k==='awf'?' me':'')});const nm=el('div',{cls:'nm'},LABEL[x.k]||x.k);
+  list.forEach((x,i)=>{const row=el('div',{cls:'row'+(x.k==='awf'?' me':'')});const nm=el('div',{cls:'nm'},lab(x.k));
     if(x.k==='awf')nm.appendChild(el('span',{cls:'tag b',text:'You'}));if(br&&x.k===br.k)nm.appendChild(el('span',{cls:'tag o',text:'Top rival'}));
     const subs=[];if(ok(x.bias))subs.push('bias '+sgn(x.bias,1)+'°');if(ok(x.awf_win_rate))subs.push('AWF closer '+Math.round(x.awf_win_rate*100)+'%');if(subs.length)nm.appendChild(el('small',{text:subs.join(' · ')}));
     const tr=el('div',{cls:'track'});const bar=el('i');bar.style.background=colorOf(x.k,br&&br.k);if(x.k==='awf')bar.style.boxShadow='0 0 12px rgba(10,132,255,.6)';tr.appendChild(bar);
     row.append(el('div',{cls:'rk',text:String(i+1)}),nm,tr,el('div',{cls:'v',text:unit(x.m)}));c.appendChild(row);
     requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width=(x.m/max*100)+'%'));
-    row.addEventListener('pointermove',ev=>showTip(ev,LABEL[x.k],[[colorHex(x.k,br&&br.k),unit(x.m),st.v==='pop'?'Brier score':'average miss'],...(ok(x.bias)?[[null,sgn(x.bias,2)+'°','bias (+ too warm)']]:[]),...(ok(x.rmse)?[[null,x.rmse.toFixed(2)+'°','RMSE']]:[]),...(ok(x.n)?[[null,x.n.toLocaleString(),'cases']]:[])]));row.addEventListener('pointerleave',hideTip)});
+    row.addEventListener('pointermove',ev=>showTip(ev,lab(x.k),[[colorHex(x.k,br&&br.k),unit(x.m),st.v==='pop'?'Brier score':'average miss'],...(ok(x.bias)?[[null,sgn(x.bias,2)+'°','bias (+ too warm)']]:[]),...(ok(x.rmse)?[[null,x.rmse.toFixed(2)+'°','RMSE']]:[]),...(ok(x.n)?[[null,x.n.toLocaleString(),'cases']]:[])]));row.addEventListener('pointerleave',hideTip)});
   c.appendChild(el('div',{cls:'muted',text:(st.v==='pop'?'Brier score of the chance of at least 1 mm. ':'Average miss in degrees. ')+'Lower is better. '+(r.n?r.n.toLocaleString()+' cases.':'')}));
 }
 
@@ -235,7 +244,7 @@ function h2h(){
   if(!a||!list.length){empty(c,'Nothing to compare yet',st.v==='pop'&&st.mode==='live'?'Raw model rain chances are not saved, so AWF is compared with the station network and normal odds in the leaderboard.':'Results appear here once forecasts are scored.');return}
   const items=list.map(x=>{let ci=x.awf_minus_mae_ci95||null;if(st.mode==='backtest'&&x.k==='consensus_bias_corrected'&&st.lead!=null){const L=bt.variables[st.v].by_lead.find(y=>y.lead_days===st.lead);ci=L&&L.awf_minus_bias_corrected_consensus_ci95}return{k:x.k,d:a[metric()]-x.m,ci,win:x.awf_win_rate}}).sort((p,q)=>p.d-q.d);
   const ext=Math.max(0.05,...items.map(i=>Math.max(Math.abs(i.d),...(i.ci?i.ci.map(Math.abs):[0]))))*1.15;
-  const W=440,rowH=44,m={l:150,r:56,t:22,b:26},H=m.t+m.b+rowH*items.length;const x=v=>m.l+(v+ext)/(2*ext)*(W-m.l-m.r);
+  const W=Math.max(320,Math.min(1060,c.clientWidth-40)),rowH=44,m={l:W<400?120:150,r:56,t:22,b:26},H=m.t+m.b+rowH*items.length;const x=v=>m.l+(v+ext)/(2*ext)*(W-m.l-m.r);
   const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'AWF error minus each rival error; left of centre means AWF is closer'});
   const band=S('rect',{x:m.l,y:m.t-6,width:x(0)-m.l,height:H-m.t-m.b+12,fill:'rgba(10,132,255,.06)',rx:8});svg.appendChild(band);
   svg.appendChild(S('line',{x1:x(0),x2:x(0),y1:m.t-8,y2:H-m.b+6,stroke:'rgba(255,255,255,.28)'}));
@@ -247,22 +256,22 @@ function h2h(){
     g.appendChild(S('circle',{cx:x(it.d),cy:y,r:6,fill:better?'#0A84FF':'#F76A1C',stroke:'#11131a','stroke-width':2}));
     const v=S('text',{x:W-4,y:y+4,'text-anchor':'end'});v.textContent=st.v==='pop'?sgn(it.d,3):sgn(it.d,2)+'°';v.style.fill='#f5f5f7';v.style.fontWeight=600;g.appendChild(v);
     const hit=S('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'transparent'});g.appendChild(hit);
-    hit.addEventListener('pointermove',ev=>showTip(ev,'AWF vs '+LABEL[it.k],[[better?'#0A84FF':'#F76A1C',(st.v==='pop'?sgn(it.d,3):sgn(it.d,2)+'°'),better?'AWF closer on average':'rival closer on average'],...(it.ci?[[null,(st.v==='pop'?it.ci.map(v=>sgn(v,3)):it.ci.map(v=>sgn(v,2)+'°')).join(' to '),'95% interval']]:[]),...(ok(it.win)?[[null,Math.round(it.win*100)+'%','of cases AWF was closer']]:[])]));hit.addEventListener('pointerleave',hideTip);svg.appendChild(g)});
+    hit.addEventListener('pointermove',ev=>showTip(ev,'AWF vs '+lab(it.k),[[better?'#0A84FF':'#F76A1C',(st.v==='pop'?sgn(it.d,3):sgn(it.d,2)+'°'),better?'AWF closer on average':'rival closer on average'],...(it.ci?[[null,(st.v==='pop'?it.ci.map(v=>sgn(v,3)):it.ci.map(v=>sgn(v,2)+'°')).join(' to '),'95% interval']]:[]),...(ok(it.win)?[[null,Math.round(it.win*100)+'%','of cases AWF was closer']]:[])]));hit.addEventListener('pointerleave',hideTip);svg.appendChild(g)});
   c.appendChild(svg);
   const sure=items.filter(i=>i.ci&&i.ci[1]<0).length;
-  c.appendChild(el('div',{cls:'muted',text:'Left of the line means AWF misses by less. Whiskers show the 95% range from resampling whole days'+(st.mode==='live'?'; '+sure+' of '+items.length+' rivals are clearly beaten.':', available against the bias-corrected average in the back-test.')}));
+  c.appendChild(el('div',{cls:'muted',text:'Left of the line means AWF misses by less. Whiskers show the 95% range from resampling whole days'+(st.mode==='live'?'; '+sure+' of '+items.length+' rivals are clearly beaten.':(st.v==='pop'?'.':', available against the bias-corrected average in the back-test.'))}));
 }
 
 // Error by forecast day: one line per source.
 function bylead(){
   const c=document.getElementById('bylead');c.replaceChildren(el('h3',{},el('span',{text:'Error by forecast day'})));
   c.appendChild(el('p',{cls:'ask',text:'How fast does each source lose accuracy further ahead?'}));
-  const src=st.mode==='live'?live:bt;const V=src&&src.variables[st.v];const L=V?V.by_lead.filter(x=>x.n&&(st.mode==='live'||x.tested!==false)):[];
+  const src=st.mode==='live'?live:bt;const V=src&&src.variables[st.v];const L=V?V.by_lead.filter(x=>x.n&&(st.mode==='live'||(x.tested!==false&&x.lead_days<7))):[];
   if(L.length<2){empty(c,'Needs at least two forecast days',st.mode==='live'?'Each forecast day fills in as its observations arrive.':'');return}
   const keys=[...new Set(L.flatMap(x=>Object.keys(x.sources)))].filter(k=>L.some(x=>ok(x.sources[k]?.[metric()])));
   const pooled=ranked(rowsFor(null)||{sources:{}});const br=(bestRival(pooled)||{}).k;
   const order=keys.sort((a,b)=>(a==='awf')-(b==='awf')||(a===br)-(b===br));
-  const W=Math.max(340,Math.min(1060,c.clientWidth-40)),H=270,m={l:40,r:W<600?110:150,t:16,b:30};
+  const W=Math.max(340,Math.min(1060,c.clientWidth-40)),H=270,m={l:40,r:150,t:16,b:30};
   const vals=L.flatMap(x=>keys.map(k=>x.sources[k]?.[metric()]).filter(ok));const top=st.v==='pop'?Math.ceil(Math.max(...vals)*20)/20:Math.ceil(Math.max(...vals)+.2);
   const leads=L.map(x=>x.lead_days),x0=Math.min(...leads),x1=Math.max(...leads);
   const X=l=>m.l+(l-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(top-v)/top*(H-m.t-m.b);
@@ -329,7 +338,7 @@ function cities(){
   if(!rows.length){empty(c,'No city results yet','They fill in as forecasts are observed.');return}
   const get={name:r=>r.name,awf:r=>r.awf,rv:r=>r.rv,margin:r=>r.margin,n:r=>r.n};rows.sort((a,b)=>{const x=get[sortKey](a),y=get[sortKey](b);return(x<y?-1:x>y?1:0)*sortDir});
   const ext=Math.max(.1,...rows.map(r=>Math.abs(r.margin)));
-  const t=el('table');const th=el('tr');[['name','City'],['awf','AWF'],['rv',st.mode==='live'?'Best model':'Models, bias removed'],['margin','AWF vs it'],['n','Cases']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});const f=()=>{sortDir=sortKey===k?-sortDir:1;sortKey=k;cities()};e.onclick=f;e.onkeydown=ev=>{if(ev.key==='Enter')f()};th.appendChild(e)});
+  const t=el('table');const th=el('tr');[['name','City'],['awf','AWF'],['rv',st.mode==='live'?'Best model':'Models, bias removed'],['margin','AWF vs it'],['n','Cases']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});const f=()=>{sortDir=sortKey===k?-sortDir:1;sortKey=k;cities();const nt=[...document.querySelectorAll('th')].find(x=>x.textContent.startsWith(lab));if(nt)nt.focus()};e.onclick=f;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();f()}};th.appendChild(e)});
   const thead=el('thead');thead.appendChild(th);t.appendChild(thead);const tb=el('tbody');
   rows.forEach(r=>{const tr=el('tr');const mb=el('span',{cls:'mbar'});const i=el('i');const w=Math.abs(r.margin)/ext*50;i.style.width=w+'%';i.style.left=r.margin<0?(50-w)+'%':'50%';i.style.background=r.margin<0?'#0A84FF':'#F76A1C';mb.appendChild(i);
     const mt=el('td');mt.append(sgn(r.margin,2)+'°',mb);
@@ -346,7 +355,7 @@ function about(){
 
 function go(){history.replaceState(null,'','#'+[st.mode,st.v,st.lead==null?'all':st.lead].join('/'));hideTip();controls();board();h2h();bylead();timeline();cities()}
 hero();go();about();
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{bylead();timeline();},150)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{bylead();timeline();h2h();},150)});
 document.getElementById('footer').append('Observations: Environment and Climate Change Canada. Model forecasts (GEM, ECMWF IFS, GFS): weather data by ',el('a',{href:'https://open-meteo.com/',text:'Open-Meteo.com'}),' (',el('a',{href:'https://creativecommons.org/licenses/by/4.0/',text:'CC BY 4.0'}),'). Experimental, not an official forecast.');
 </script></body></html>
 """

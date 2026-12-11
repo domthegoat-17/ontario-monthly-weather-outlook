@@ -63,17 +63,18 @@ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity
 .mv .na{fill:none;stroke:rgba(235,235,245,.32);stroke-width:1.1;stroke-dasharray:6 4}
 .mv .pv{fill:none;stroke:rgba(235,235,245,.09);stroke-width:1;stroke-dasharray:3 4}
 .mv .st{cursor:pointer}
+.mv .st circle{pointer-events:none}.mv .st .hit{pointer-events:all}
 .mv .st .core{transform-box:fill-box;transform-origin:center;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
-.mv .st:hover .core,.mv .st.hov .core{transform:scale(1.4)}
+.mv .st.hov .core{transform:scale(1.4)}
 .mv .st .halo{transform-box:fill-box;transform-origin:center;transition:opacity .2s}
-.mv .st:hover .halo{opacity:.4}
+.mv .st.hov .halo{opacity:.4}
 .mv .pulse{fill:none;stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:mvp 2.4s cubic-bezier(.2,.6,.3,1) infinite}
 .mv .pulse.p2{animation-delay:1.2s}
 @keyframes mvp{0%{transform:scale(.6);opacity:.75}100%{transform:scale(3.2);opacity:0}}
 .mv .lb{font-size:12px;fill:rgba(235,235,245,.78);paint-order:stroke;stroke:rgba(5,8,14,.85);stroke-width:3px;stroke-linejoin:round;pointer-events:none;transition:opacity .25s}
 .mv .lb.f{fill:#fff;font-weight:600;font-size:13px}
 .mv .lb.u{font-size:10.5px;fill:rgba(235,235,245,.5)}
-@media (max-width:820px){.mv{height:380px}.mv-coord{display:none}}
+@media (max-width:820px){.mv{height:380px}.mv-coord{display:none}.mv-hint{top:16px;bottom:auto;left:14px;transform:none}.mv-hint.gone{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mv .pulse{animation:none;opacity:0}.mv>svg{transition:none}}
 """
 
@@ -109,11 +110,10 @@ function mapSvg(val,lim,focus){
     if(isF){g.append(S('circle',{r:r+2,class:'pulse'}),S('circle',{r:r+2,class:'pulse p2'}))}
     g.appendChild(S('circle',{r:r+7,fill:col(v),opacity:ok(v)?.16:0,class:'halo'}));
     g.appendChild(S('circle',{r,fill:col(v),stroke:isF?'#fff':tgt?'rgba(255,255,255,.85)':'rgba(5,8,14,.9)','stroke-width':isF?2.5:1.5,class:'core'}));
-    g.appendChild(S('circle',{r:14,fill:'transparent'}));
-    g.addEventListener('pointermove',ev=>{if(drag)return;showTip(ev,[[null,nice(s.label),''],[null,fmt(s.tmax_c,1,'°'),'high on '+md(F.anchor_date)+(s.preliminary?' (preliminary)':'')],[null,ok(s.tmax_anomaly_sd)?sgn(s.tmax_anomaly_sd,1):'–','vs normal, in standard deviations'],[null,fmt(s.precip_mm,1,' mm'),'precipitation']].concat(tgt&&!isF&&fIdx(s.id)>=0?[[null,'','Click to open this city']]:[]))});
-    g.addEventListener('pointerleave',hideTip);
+    g.appendChild(S('circle',{r:Math.max(7,r+2),fill:'transparent',class:'hit'}));
+    g.addEventListener('pointermove',ev=>{if(drag||ev.isTrusted)return;showTip(ev,[[null,nice(s.label),''],[null,fmt(s.tmax_c,1,'°'),'high on '+md(F.anchor_date)+(s.preliminary?' (preliminary)':'')],[null,ok(s.tmax_anomaly_sd)?sgn(s.tmax_anomaly_sd,1):'–','vs normal, in standard deviations'],[null,fmt(s.precip_mm,1,' mm'),'precipitation']].concat(tgt&&!isF&&fIdx(s.id)>=0?[[null,'','Click to open this city']]:[]))});
     g.dataset.id=s.id;gSt.appendChild(g);
-    return{s,g,X:wx(s.lon),Y:wy(s.lat),tgt,isF}});
+    return{s,g,X:wx(s.lon),Y:wy(s.lat),tgt,isF,hr:matchMedia('(pointer:coarse)').matches?18:14}});
   // Labels, measured once so collision boxes match the rendered text.
   const cx2=document.createElement('canvas').getContext('2d');
   const labs=order.slice().reverse().map(s=>{const tgt=s.role==='target',isF=s.id===focus;const txt=tgt?s.label:nice(s.label);
@@ -128,7 +128,7 @@ function mapSvg(val,lim,focus){
   const scl=el('div',{cls:'mv-hud mv-scale'});const sclT=el('span'),sclB=el('i');scl.append(sclT,sclB);
   const ctl=el('div',{cls:'mv-ctl'});
   const btn=(label,d,fn)=>{const b=el('button',{type:'button','aria-label':label,title:label});const s=S('svg',{viewBox:'0 0 16 16',width:15,height:15,'aria-hidden':'true'});s.appendChild(S('path',{d,fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'}));b.appendChild(s);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();fn()});ctl.appendChild(b)};
-  const hint=el('div',{cls:'mv-hint'+(MV.hinted?' gone':''),text:'Drag to pan  ·  Scroll to zoom'});
+  const hint=el('div',{cls:'mv-hint'+(MV.hinted?' gone':''),text:matchMedia('(pointer:coarse)').matches?'Drag to pan  ·  Pinch to zoom':'Drag to pan  ·  Scroll to zoom'});
   box.append(svg,coord,zl,scl,ctl,hint);
   const dismissHint=()=>{if(!MV.hinted){MV.hinted=true;hint.classList.add('gone')}};
 
@@ -163,9 +163,9 @@ function mapSvg(val,lim,focus){
         if(n.tx!==ux)vel[0]=0;if(n.ty!==uy)vel[1]=0;v=n;if(Math.hypot(vel[0],vel[1])<.02)anim=null;else more=true}}
     draw();save();if(more)kick()};
   const kick=()=>{if(!raf)raf=requestAnimationFrame(step)};
-  const zoomAt=(px,py,f)=>{dismissHint();const base=anim&&anim.kind==='zoom'?anim.s:v.s;const [wxp,wyp]=toWorld(px,py);
+  const zoomAt=(px,py,f)=>{if(!v)return;dismissHint();const base=anim&&anim.kind==='zoom'?anim.s:v.s;const [wxp,wyp]=toWorld(px,py);
     const s=Math.max(minS(),Math.min(maxS(),base*f));anim={kind:'zoom',s,ax:px,ay:py,wx:wxp,wy:wyp,t0:performance.now(),last:performance.now(),dur:1};kick()};
-  const flyTo=(b,dur=650)=>{anim={kind:'fly',a:{...v},b:clamp(b),t0:performance.now(),dur};kick()};
+  const flyTo=(b,dur=650)=>{if(!v)return;anim={kind:'fly',a:{...v},b:clamp(b),t0:performance.now(),dur};kick()};
   btn('Zoom in','M8 3.5v9M3.5 8h9',()=>zoomAt(Wd/2,Hd/2,1.6));
   btn('Zoom out','M3.5 8h9',()=>zoomAt(Wd/2,Hd/2,1/1.6));
   btn('Recentre','M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4M8 4.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8',()=>{dismissHint();flyTo(MV.fit)});
@@ -217,13 +217,15 @@ function mapSvg(val,lim,focus){
 
   // Input
   const local=e=>{const r=box.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-  const ptrs=new Map();let pinch=null,moved=0,hist=[];
-  box.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;box.focus({preventScroll:true});
+  const ptrs=new Map();let pinch=null,moved=0,hist=[],hovM=null;
+  const nearest=p=>{let best=null,bd=1e9;marks.forEach(m=>{if(m.g.style.display==='none')return;const d=Math.hypot(m.X*v.s+v.tx-p[0],m.Y*v.s+v.ty-p[1]);if(d<=m.hr&&d<bd){bd=d;best=m}});return best};
+  const setHov=(m,e)=>{if(hovM&&hovM!==m)hovM.g.classList.remove('hov');hovM=m;if(m){m.g.classList.add('hov');m.g.dispatchEvent(new PointerEvent('pointermove',{clientX:e.clientX,clientY:e.clientY}))}else hideTip()};
+  box.addEventListener('pointerdown',e=>{if(!v||(e.button!==0&&e.pointerType==='mouse'))return;box.focus({preventScroll:true});
     ptrs.set(e.pointerId,local(e));try{box.setPointerCapture(e.pointerId)}catch(_){}
     if(anim&&anim.kind!=='fly')anim=null;
-    if(ptrs.size===1){drag={start:local(e),last:local(e),target:e.target.closest&&e.target.closest('.st')};moved=0;hist=[[performance.now(),...local(e)]];vel=[0,0]}
+    if(ptrs.size===1){drag={start:local(e),last:local(e),target:(e.target.closest&&e.target.closest('.mv-ctl'))?null:((nearest(local(e))||{}).g||null)};moved=0;hist=[[performance.now(),...local(e)]];vel=[0,0]}
     else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:v.s,w:toWorld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=null}});
-  box.addEventListener('pointermove',e=>{const p=local(e);hoverPt=p;
+  box.addEventListener('pointermove',e=>{const p=local(e);hoverPt=p;if(v&&!drag&&!pinch&&e.pointerType==='mouse'){const ctl=e.target.closest&&e.target.closest('.mv-ctl');setHov(ctl?null:nearest(p),e)}else if(drag&&moved>4&&hovM)setHov(null,e);
     if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,p);
     if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
       const s=Math.max(minS(),Math.min(maxS(),pinch.s*d/pinch.d));v=clamp({s,tx:m[0]-pinch.w[0]*s,ty:m[1]-pinch.w[1]*s});dismissHint();kick();return}
@@ -234,18 +236,20 @@ function mapSvg(val,lim,focus){
   const end=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
     if(pinch){if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];drag={start:q,last:q,target:null};moved=99;hist=[[performance.now(),...q]]}return}
     if(!drag)return;box.classList.remove('drag');
-    if(moved<=4){const t=drag.target;if(t){const i=fIdx(t.dataset.id);if(i>=0&&i!==cur){const b=document.getElementById('cities').children[i];if(b){
+    if(moved<=4){const t=drag.target;if(t&&e.pointerType!=='mouse'){const i=fIdx(t.dataset.id);if(i<0||i===cur){drag=null;t.dispatchEvent(new PointerEvent('pointermove',{clientX:e.clientX,clientY:e.clientY}));return}}else if(!t&&e.pointerType!=='mouse')hideTip();
+      if(t){const i=fIdx(t.dataset.id);if(i>=0&&i!==cur){const b=document.getElementById('cities').children[i];if(b){
       // Switching city re-renders the page; keep the map where it is on screen so nothing jumps.
       hideTip();const top=box.getBoundingClientRect().top;b.click();
       const nb=document.querySelector('#region .mv');if(nb){const d=nb.getBoundingClientRect().top-top;if(Math.abs(d)>.5)scrollBy({top:d,left:0,behavior:'instant'})}}}}}
     else if(hist.length>1){const a=hist[0],b=hist[hist.length-1],dt=b[0]-a[0];if(dt>0&&performance.now()-b[0]<60){vel=[(b[1]-a[1])/dt,(b[2]-a[2])/dt];const sp=Math.hypot(...vel);if(sp>3){vel=vel.map(q=>q*3/sp)}if(sp>.15){anim={kind:'coast',last:performance.now(),t0:performance.now(),dur:1};kick()}}}
     drag=null};
   box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
-  box.addEventListener('pointerleave',()=>{hoverPt=null;cLat.textContent='--';cLon.textContent='--'});
-  box.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*Hd:e.deltaY;
+  box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setHov(null,e);hoverPt=null;cLat.textContent='--';cLon.textContent='--'});
+  box.addEventListener('wheel',e=>{if(!v)return;const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*Hd:e.deltaY;const bs=anim&&anim.kind==='zoom'?anim.s:v.s;
+    if(!e.ctrlKey&&((dy>0&&bs<=minS()*1.001)||(dy<0&&bs>=maxS()*.999))){setHov(null,e);return}e.preventDefault();const p=local(e);
     zoomAt(p[0],p[1],Math.exp(-Math.max(-300,Math.min(300,dy))*(e.ctrlKey?.01:.0022)))},{passive:false});
-  box.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('.mv-ctl'))return;const p=local(e);zoomAt(p[0],p[1],e.shiftKey?1/2:2)});
-  box.addEventListener('keydown',e=>{const k=e.key,d=60;let h=true;
+  box.addEventListener('dblclick',e=>{if(!v)return;if(e.target.closest&&e.target.closest('.mv-ctl'))return;const p=local(e);zoomAt(p[0],p[1],e.shiftKey?1/2:2)});
+  box.addEventListener('keydown',e=>{if(!v)return;const k=e.key,d=60;let h=true;
     if(k==='+'||k==='=')zoomAt(Wd/2,Hd/2,1.5);else if(k==='-'||k==='_')zoomAt(Wd/2,Hd/2,1/1.5);
     else if(k==='0')flyTo(MV.fit);
     else if(k.startsWith('Arrow')){const dx=k==='ArrowLeft'?d:k==='ArrowRight'?-d:0,dy=k==='ArrowUp'?d:k==='ArrowDown'?-d:0;flyTo({s:v.s,tx:v.tx+dx,ty:v.ty+dy},260)}
