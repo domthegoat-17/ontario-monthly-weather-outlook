@@ -48,7 +48,7 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%}
 .scroller{position:relative;margin-bottom:14px}
-.cities{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;position:relative;
+.cities{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;position:relative;scroll-padding-inline:56px;
 -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%);
 mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%)}
 .arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
@@ -61,6 +61,7 @@ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;pointer-
 .cities::-webkit-scrollbar{display:none}
 .cities button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:500;padding:7px 15px;border-radius:999px;cursor:pointer;transition:background .2s}
 .cities button:hover{background:rgba(255,255,255,.12)}
+.cities button:focus-visible{outline:2px solid var(--rain);outline-offset:-2px}
 .cities button[aria-pressed=true]{background:#f5f5f7;color:#05070d;border-color:#f5f5f7}
 .sample{background:#3a2a00;border:1px solid #6b5200;color:#ffe08a;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:500}
 .hero{position:relative;overflow:hidden;border-radius:30px;padding:30px 34px;color:#fff;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;
@@ -127,6 +128,18 @@ a{color:var(--rain);text-decoration:none}a:hover{text-decoration:underline}
 footer{color:var(--faint);font-size:12px;margin-top:22px;text-align:center}
 footer a{color:var(--sub)}
 @media (max-width:820px){.wrap{padding:16px 14px 40px}.grid,.mapwrap{grid-template-columns:minmax(0,1fr)}.pill{font-size:12px}.day{grid-template-columns:48px 54px 34px 1fr 34px;gap:8px}.tile{min-height:130px}.tile .v{font-size:30px}.hero{grid-template-columns:1fr}.chips{flex-direction:row;flex-wrap:wrap}.big{font-size:88px}.kv{grid-template-columns:1fr}}
+
+/* QA pass: consistency with the scoreboard page */
+.seg{background:rgba(255,255,255,.07);border-radius:12px;padding:3px;gap:2px}
+.seg button{font-size:13px;padding:6px 10px;border-radius:9px;transition:background .2s,color .2s;white-space:nowrap}
+.seg button:hover{color:var(--text)}.seg button[aria-pressed=true]{box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.seg button:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+summary:focus-visible{outline:2px solid var(--rain);outline-offset:-2px;border-radius:24px}
+details.card{padding:0}
+.card h3{flex-wrap:wrap}.card h3 .seg{margin:-6px 0}
+.tile .s{margin-top:8px}
+.legend{flex-wrap:wrap;gap:6px 16px}.legend>span{display:inline-flex;align-items:center;white-space:nowrap}
+@media (max-width:820px){.chip{flex:1 1 0;min-width:0}}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div><nav class="hnav" aria-label="Pages"><a href="index.html" aria-current="page">Forecast</a><a href="../scoreboard/index.html">Scoreboard</a><a href="../../graph/index.html">Weather web</a></nav><div class="pill" id="status"></div></header>
@@ -150,8 +163,8 @@ const F=P.forecast,E=P.evaluation,V=F.forecast_source==='awf_v2'?P.evaluation_v2
 const el=(t,a={},...kids)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='text')e.textContent=v;else if(k==='cls')e.className=v;else e.setAttribute(k,v)}kids.forEach(k=>k&&e.appendChild(typeof k==='string'?document.createTextNode(k):k));return e};
 const S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e};
 const ok=v=>v!=null&&!Number.isNaN(v);
-const deg=v=>ok(v)?Math.round(v)+'°':'–';
-const fmt=(v,d=1,u='')=>ok(v)?(+v).toFixed(d)+u:'–';
+const deg=v=>{if(!ok(v))return'–';const r=Math.round(v);return(r<0?'−':'')+Math.abs(r)+'°'};
+const fmt=(v,d=1,u='')=>{if(!ok(v))return'–';const t=(+v).toFixed(d);return(/^-0?\.?0*$/.test(t)?t.slice(1):t.replace(/^-/,'−'))+u};
 const pct=v=>ok(v)?Math.round(v*100)+'%':'–';
 const sgn=(v,d=0)=>ok(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(d):'–';
 const day=d=>new Date(d+'T12:00:00');
@@ -163,7 +176,7 @@ const today=new Date().toLocaleDateString('en-CA');
 const runDay=new Date(F.checked_at_utc).toLocaleDateString('en-CA');
 const staleDays=Math.round((day(today)-day(runDay))/864e5);
 const tip=document.getElementById('tip');
-function showTip(ev,rows){tip.replaceChildren();rows.forEach(([c,val,lab])=>{const d=el('div');if(c){const k=el('span',{cls:'key'});k.style.background=c;d.appendChild(k)}d.appendChild(el('b',{text:val}));if(lab)d.appendChild(document.createTextNode(' '+lab));tip.appendChild(d)});tip.style.display='block';const x=Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(ev.clientY+12)+'px'}
+function showTip(ev,rows){tip.replaceChildren();rows.forEach(([c,val,lab])=>{const d=el('div');if(c){const k=el('span',{cls:'key'});k.style.background=c;d.appendChild(k)}d.appendChild(el('b',{text:val}));if(lab)d.appendChild(document.createTextNode(' '+lab));tip.appendChild(d)});tip.style.display='block';const x=Math.max(8,Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8));let y=ev.clientY+12;if(y+tip.offsetHeight>innerHeight-8)y=ev.clientY-tip.offsetHeight-12;tip.style.left=x+'px';tip.style.top=Math.max(8,y)+'px'}
 function hideTip(){tip.style.display='none'}
 
 // Apple-style temperature colour scale, used for range bars and the hero.
@@ -196,17 +209,21 @@ if(P.offline_sample)document.getElementById('sample').appendChild(el('div',{cls:
 
 let cur=0;
 const cities=document.getElementById('cities');
-F.forecasts.forEach((p,i)=>{const b=el('button',{text:p.label,'aria-pressed':i===0?'true':'false'});b.onclick=()=>{cur=i;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i?'true':'false'));history.replaceState(null,'','#'+encodeURIComponent(p.label));render()};cities.appendChild(b)});
+F.forecasts.forEach((p,i)=>{const b=el('button',{text:p.label,'aria-pressed':i===0?'true':'false'});b.onclick=()=>{cur=i;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i?'true':'false'));history.replaceState(null,'','#'+encodeURIComponent(p.label));showTab(b);render()};cities.appendChild(b)});
+function showTab(b){const pad=56,l=b.offsetLeft,r=l+b.offsetWidth,x=cities.scrollLeft,w=cities.clientWidth;if(l-pad<x)cities.scrollTo({left:l-pad,behavior:'smooth'});else if(r+pad>x+w)cities.scrollTo({left:r+pad-w,behavior:'smooth'})}
+cities.addEventListener('focusin',e=>{if(e.target.tagName==='BUTTON')showTab(e.target)});
+ addEventListener('hashchange',()=>{const i=F.forecasts.findIndex(p=>p.label===decodeURIComponent(location.hash.slice(1)));if(i>=0&&i!==cur)cities.children[i].click()});
 const want=decodeURIComponent(location.hash.slice(1));const wi=F.forecasts.findIndex(p=>p.label===want);if(wi>0){cur=wi;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===wi?'true':'false'))}
 // Carousel arrows: round buttons that appear only when there is more to scroll that way.
 (function(){
   const box=cities.parentElement;
-  const arrow=(cls,label,d)=>{const b=el('button',{cls:'arrow '+cls,'aria-label':label,type:'button'});const s=S('svg',{viewBox:'0 0 16 16',width:16,height:16,'aria-hidden':'true'});s.appendChild(S('path',{d,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));b.appendChild(s);box.appendChild(b);return b};
+  const arrow=(cls,label,d)=>{const b=el('button',{cls:'arrow '+cls,'aria-label':label,type:'button',tabindex:'-1'});const s=S('svg',{viewBox:'0 0 16 16',width:16,height:16,'aria-hidden':'true'});s.appendChild(S('path',{d,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));b.appendChild(s);box.appendChild(b);return b};
   const L=arrow('l','Previous cities','M10 3L5 8l5 5'),R=arrow('r','More cities','M6 3l5 5-5 5');
   const update=()=>{const max=cities.scrollWidth-cities.clientWidth,x=cities.scrollLeft,canL=x>2,canR=x<max-2;
     L.classList.toggle('show',canL);R.classList.toggle('show',canR);cities.style.setProperty('--fl',canL?'56px':'0px');cities.style.setProperty('--fr',canR?'56px':'0px')};
-  L.onclick=()=>cities.scrollBy({left:-cities.clientWidth*.7,behavior:'smooth'});
-  R.onclick=()=>cities.scrollBy({left:cities.clientWidth*.7,behavior:'smooth'});
+  const bs=()=>[...cities.children];
+  R.onclick=()=>{const x=cities.scrollLeft,w=cities.clientWidth,t=bs().find(b=>b.offsetLeft+b.offsetWidth>x+w-56);if(t)cities.scrollTo({left:t.offsetLeft-56,behavior:'smooth'})};
+  L.onclick=()=>{const x=cities.scrollLeft,w=cities.clientWidth,t=bs().filter(b=>b.offsetLeft<x+56).pop();if(t)cities.scrollTo({left:Math.max(0,t.offsetLeft+t.offsetWidth+56-w),behavior:'smooth'})};
   cities.addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
   const sel=cities.children[cur];if(sel&&cur>0)cities.scrollLeft=sel.offsetLeft-(cities.clientWidth-sel.offsetWidth)/2;
   update();
@@ -285,11 +302,11 @@ function tempChart(p){
     pts.forEach((q,i)=>{if(q.fc&&ok(q[key]))svg.appendChild(S('circle',{cx:x(i),cy:y(q[key]),r:4.5,fill:col,stroke:'#141822','stroke-width':2}))});
     const last=pts.length-1;if(ok(pts[last][key])){const t=S('text',{x:x(last)+10,y:y(pts[last][key])+4});t.textContent=name;t.style.fill='#f5f5f7';t.style.fontWeight=600;svg.appendChild(t)}
   }
-  const stride=Math.max(2,Math.ceil(pts.length*56/W));pts.forEach((q,i)=>{if(i%stride===(pts.length-1)%stride){const t=S('text',{x:x(i),y:H-8,'text-anchor':'middle'});t.textContent=md(q.date);svg.appendChild(t)}});
+  const stride=Math.max(2,Math.ceil(pts.length*72/W));pts.forEach((q,i)=>{if(i%stride===(pts.length-1)%stride){const t=S('text',{x:x(i),y:H-8,'text-anchor':'middle'});t.textContent=md(q.date);svg.appendChild(t)}});
   const hair=S('line',{y1:m.t,y2:H-m.b,stroke:'rgba(255,255,255,.5)',opacity:0});svg.appendChild(hair);
   const hit=S('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'});svg.appendChild(hit);
   hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)*W/r.width;const i=Math.max(0,Math.min(pts.length-1,Math.round((px-m.l)/((W-m.l-m.r)/(pts.length-1)))));const q=pts[i];hair.setAttribute('x1',x(i));hair.setAttribute('x2',x(i));hair.setAttribute('opacity',1);
-    showTip(ev,[[null,md(q.date),q.fc?'forecast':'observed'],['#F76A1C',fmt(q.hi,1,'°'),'high'+(ok(q.shi)?' ±'+fmt(1.2816*q.shi,1):'')],['#0A84FF',fmt(q.lo,1,'°'),'low'+(ok(q.slo)?' ±'+fmt(1.2816*q.slo,1):'')]])});
+    showTip(ev,[[null,md(q.date),q.fc?(q.date<today?'forecast (no report yet)':'forecast'):'observed'],['#F76A1C',fmt(q.hi,1,'°'),'high'+(ok(q.shi)?' ±'+fmt(1.2816*q.shi,1):'')],['#0A84FF',fmt(q.lo,1,'°'),'low'+(ok(q.slo)?' ±'+fmt(1.2816*q.slo,1):'')]])});
   hit.addEventListener('pointerleave',()=>{hideTip();hair.setAttribute('opacity',0)});
   c.append(svg,el('div',{cls:'muted',text:'Faded lines are what happened; dotted where a station sent no report. Shading shows where the forecast will land 8 times out of 10.'}));
 }
@@ -309,7 +326,7 @@ function region(p){
     const parts={};MODELS.forEach(([k,n])=>parts[n]=(tm[k]||0)+(tm[k+'_other_variable']||0));
     let adj=0;Object.entries(tm).forEach(([k,v])=>{if(!MODELS.some(([m])=>k===m||k===m+'_other_variable'))adj+=v});grp[0][1]=adj;
     const rows=MODELS.map(([k,n])=>[n+' (said '+deg(dv.raw_models_c[k])+')',parts[n]]).concat(grp);
-    side.appendChild(el('p',{cls:'lede',text:'How AWF built '+wk(dv.valid_date)+'\'s high for '+p.label}));
+    side.appendChild(el('p',{cls:'lede',text:'How AWF built '+(dv.valid_date<today?'the high for '+wk(dv.valid_date)+', '+md(dv.valid_date)+' (a past day)':(dv.valid_date===today?'today\'s high':wk(dv.valid_date)+'\'s high'))+' for '+p.label}));
     side.appendChild(el('div',{cls:'muted',text:'Starts from the normal high of '+deg(dv.climatology_c)+'. Each bar is the degrees that part adds or takes away, using weights AWF learned from how each model has done here lately.'}));
     const g=el('div',{cls:'inf'});g.style.marginTop='14px';const Lm=Math.max(0.5,...rows.map(r=>Math.abs(r[1])));
     rows.forEach(([n,v])=>{const b=el('div',{cls:'ibar'});const i=el('i');const w=Math.abs(v)/Lm*50;i.style.width=w+'%';i.style.left=(v>=0?50:50-w)+'%';i.style.background=v>=0?'var(--warm)':'var(--cold)';b.appendChild(i);g.append(el('div',{cls:'n',text:n}),b,el('div',{cls:'v',text:sgn(v,1)+'°'}))});
@@ -397,7 +414,7 @@ function about(){
   add(V?'Backup model':'Settings',s.n_components+' regional patterns, forgetting '+s.forgetting+', ridge '+s.ridge+', '+s.analogs+' similar days');
   if(!V)add('Live forecasts checked',String(pv.cases||0));
   add('Run',F.run_id+(F.source_errors.length?' ('+F.source_errors.length+' source errors, archived copies used)':''));
-  const dl=el('div');[['Forecast JSON',P.links.json],['Forecast CSV',P.links.csv],['Test results',V?'../../evidence/awf_v2_holdout_test.json':'../../evidence/daily_holdout_evaluation.json']].forEach(([t,h],i)=>{if(i)dl.append('  ·  ');dl.appendChild(el('a',{href:h,text:t}))});add('Downloads','');kv.lastChild.appendChild(dl);
+  const dl=el('div');[['Forecast JSON',P.links.json],['Forecast CSV',P.links.csv],['Test results',V?'../../../evidence/awf_v2_holdout_test.json':'../../../evidence/daily_holdout_evaluation.json']].forEach(([t,h],i)=>{if(i)dl.append('  ·  ');dl.appendChild(el('a',{href:h,text:t}))});add('Downloads','');kv.lastChild.appendChild(dl);
   a.appendChild(kv);
   const t=el('table');const tr=el('tr');['Station','Role','High on '+md(F.anchor_date),'Vs normal (sd)'].forEach(h=>tr.appendChild(el('th',{text:h})));t.appendChild(tr);
   F.network_state.forEach(s=>{const r=el('tr');[nice(s.label)+(s.preliminary?' *':''),s.role==='target'?'Ontario city':'upwind',fmt(s.tmax_c,1,'°'),ok(s.tmax_anomaly_sd)?sgn(s.tmax_anomaly_sd,1):'–'].forEach(v=>r.appendChild(el('td',{text:v})));t.appendChild(r)});
@@ -431,7 +448,7 @@ def render(root, offline_sample=False):
         evaluation_v2 = {"period": v2["test_period"],
                          **{k: [{f: r[f] for f in keep if f in r} for r in v2["test"][k]] for k in ("TMAX", "TMIN", "PRECIP_OCCURRENCE")}}
     payload = {"forecast": forecast, "evaluation": evaluation, "evaluation_v2": evaluation_v2, "health": health, "offline_sample": offline_sample,
-               "links": {"json": "../../" + latest["json"], "csv": "../../" + latest["csv"]}}
+               "links": {"json": "../../../" + latest["json"], "csv": "../../../" + latest["csv"]}}
     text = json.dumps(payload, allow_nan=False).replace("</", "<\\/")
     out = root / "outputs/daily/dashboard/index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
