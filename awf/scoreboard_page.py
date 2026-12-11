@@ -326,10 +326,10 @@ function bylead(){
 
 // Live: rolling 7-day error for the next three days, over time.
 function timeline(){
-  const win=st.mode==='live'?7:30;const c=document.getElementById('time');c.replaceChildren(el('h3',{},el('span',{text:'Over time'}),el('span',{text:'Next 3 days, '+win+'-day rolling'})));
+  const win=st.mode==='live'?7:30;const c=document.getElementById('time');c.replaceChildren(el('h3',{},el('span',{text:'Over time'}),el('span',{text:(st.lead==null?'Days 1 to 3':leadName(st.lead))+', '+win+'-day rolling'})));
   c.appendChild(el('p',{cls:'ask',text:st.mode==='live'?'Is AWF staying ahead week after week?':'Is AWF staying ahead month after month?'}));
   if(!isBook()||st.v==='pop'){empty(c,st.v==='pop'?'Shown for highs and lows':'Live view only','Switch to Live'+(st.v==='pop'?' and Highs or Lows':'')+' to see the trend as days accumulate.');return}
-  const T=book().variables[st.v].timeline||[];if(T.length<2){empty(c,'Building up','The trend line starts after two observed days. '+T.length+' so far.');return}
+  const T=dayRows(st.v);if(T.length<2){empty(c,'Building up','The trend line starts after two observed days. '+T.length+' so far.');return}
   const keys=['awf','gem_seamless','ecmwf_ifs025','gfs_seamless','consensus'];const br=(bestRival(ranked(book().variables[st.v].all_leads).filter(x=>keys.includes(x.k)))||{}).k;
   const roll=T.map((d,i)=>{const w=T.slice(Math.max(0,i-win+1),i+1);const o={date:d.date};keys.forEach(k=>{const s=w.reduce((a,x)=>a+(x[k+'_sum']||0),0),n=w.reduce((a,x)=>a+(x[k+'_n']||0),0);o[k]=n?s/n:null});return o});
   const W=Math.max(340,Math.min(1060,c.clientWidth-40)),H=240,m={l:40,r:W<600?100:120,t:12,b:30};const vals=roll.flatMap(r=>keys.map(k=>r[k]).filter(ok));const lo=Math.max(0,Math.floor(Math.min(...vals)-.3)),hi=Math.ceil(Math.max(...vals)+.3);
@@ -349,13 +349,13 @@ function timeline(){
   hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;const i=Math.max(0,Math.min(roll.length-1,Math.round((px-m.l)/(W-m.l-m.r)*(roll.length-1))));cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
     showTip(ev,win+' days to '+mdy(roll[i].date),keys.filter(k=>ok(roll[i][k])).sort((a,b)=>roll[i][a]-roll[i][b]).map(k=>[colorHex(k,br),unit(roll[i][k]),SHORT[k]]))});
   hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);hideTip()});
-  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Average miss over the previous '+win+' observed days, forecasts 1 to 3 days ahead. Shaded where AWF is ahead of '+(SHORT[br]||'the best rival')+'.'}));
+  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Average miss over the previous '+win+' observed days, '+aheadText()+'. Shaded where AWF is ahead of '+(SHORT[br]||'the best rival')+'.'}));
 }
 
 // By city
 let sortKey='margin',sortDir=1;
 function cities(){
-  const c=document.getElementById('cities');c.replaceChildren(el('h3',{},el('span',{text:'By city'}),el('span',{text:isBook()?'Next 3 days':'Back-test, tomorrow'})));
+  const c=document.getElementById('cities');c.replaceChildren(el('h3',{},el('span',{text:'By city'}),el('span',{text:isBook()?'Days 1 to 3':'Back-test, tomorrow'})));
   c.appendChild(el('p',{cls:'ask',text:'Where does AWF help most?'}));
   if(st.v==='pop'){empty(c,'Shown for highs and lows','City results compare temperature errors.');return}
   let rows;
@@ -380,11 +380,16 @@ const WIN_KEYS=[['all_three_models','All three models'],['gem_seamless','GEM'],[
 function dayResult(d,k){const n=d.awf_n||0;if(n<B.min_cases_per_day)return null;const a=d.awf_sum/n;const m=x=>d[x+'_n']?d[x+'_sum']/d[x+'_n']:null;
   if(k==='all_three_models'){const v=['gem_seamless','ecmwf_ifs025','gfs_seamless'].map(m);if(v.some(x=>x==null))return null;return{a,b:Math.min(...v),win:v.every(x=>a<x)}}
   const b=m(k);if(b==null)return null;return{a,b,win:a<b,tie:a===b}}
+// Day rows for the chosen lead: leads 1-3 pooled for "All days", otherwise that lead alone.
+function dayRows(v){const V=book().variables[v];if(st.lead==null||!V.daily_by_lead)return V.timeline||[];const D=V.daily_by_lead,X=D.by_lead[String(st.lead)];if(!X)return[];
+  return D.dates.map((d,i)=>{const o={date:d,n:X.n[i]};for(const k of Object.keys(X)){if(k==='n'||k.endsWith('_n'))continue;const n=(X[k+'_n']||X.n)[i];if(n){o[k+'_sum']=X[k][i];o[k+'_n']=n}}return o}).filter(o=>o.n)}
+function tally(rows,k){let days=0,wins=0,l30d=0,l30w=0;const N=rows.length;rows.forEach((d,i)=>{const r=dayResult(d,k);if(!r)return;days++;if(r.win)wins++;if(i>=N-30){l30d++;if(r.win)l30w++}});return{days,wins,last30_days:l30d,last30_wins:l30w}}
+const aheadText=()=>st.lead==null?'forecasts 1 to 3 days ahead':st.lead===0?'forecasts for the day they were issued':'forecasts '+st.lead+' day'+(st.lead>1?'s':'')+' ahead';
 function wins(){
-  const c=document.getElementById('wins');c.replaceChildren(el('h3',{},el('span',{text:'Daily wins'}),el('span',{text:modeName()+' · '+(st.v==='tmin'?'lows':'highs')})));
+  const c=document.getElementById('wins');c.replaceChildren(el('h3',{},el('span',{text:'Daily wins'}),el('span',{text:modeName()+' · '+(st.v==='tmin'?'lows':'highs')+' · '+(st.lead==null?'days 1 to 3':leadName(st.lead).toLowerCase())})));
   c.appendChild(el('p',{cls:'ask',text:'On how many days did AWF beat each rival?'}));
   if(!isBook()){empty(c,'Daily results need day-by-day scores','Switch to Live'+(B.backtest&&!rec?'':' or Full record')+' to see each day.');return}
-  const v=st.v==='pop'?'tmax':st.v;const T=book().variables[v].timeline||[];const W=book().variables[v].day_wins||{};
+  const v=st.v==='pop'?'tmax':st.v;const T=dayRows(v);const W=Object.fromEntries(WIN_KEYS.map(([k])=>[k,tally(T,k)]));
   const keys=WIN_KEYS.filter(([k])=>W[k]&&W[k].days);if(!keys.length){empty(c,'No complete days yet','A day counts once at least '+B.min_cases_per_day+' city forecasts for it are scored.');return}
   if(!keys.some(([k])=>k===winKey))winKey=keys[0][0];
   const tiles=el('div',{cls:'wt',role:'group','aria-label':'Choose a rival'});
@@ -407,7 +412,7 @@ function wins(){
     cal.appendChild(row)});
   c.appendChild(cal);
   const leg=el('div',{cls:'legend'});leg.style.marginTop='12px';[['#0A84FF','AWF won the day'],['#F76A1C','Rival won the day'],['rgba(255,255,255,.05)','Not scored']].forEach(([col,t])=>{const k=el('span',{cls:'key'});k.style.background=col;leg.appendChild(el('span',{},k,t))});c.appendChild(leg);
-  c.appendChild(el('div',{cls:'muted',text:'A day is a win when AWF\'s average miss over all cities, for forecasts 1 to 3 days ahead, is smaller than the rival\'s'+(winKey==='all_three_models'?' (here: smaller than each of GEM, ECMWF and GFS)':'')+'. '+(st.v==='pop'?'Shown for daily highs. ':'')+(st.mode==='live'?'Live days fill in about two days after each forecast.':'New days are added by every daily run.')}));
+  c.appendChild(el('div',{cls:'muted',text:'A day is a win when AWF\'s average miss over all cities, for '+aheadText()+', is smaller than the rival\'s'+(winKey==='all_three_models'?' (here: smaller than each of GEM, ECMWF and GFS)':'')+'. '+(st.v==='pop'?'Shown for daily highs. ':'')+(st.mode==='live'?'Live days fill in about two days after each forecast.':'New days are added by every daily run.')}));
 }
 
 function about(){

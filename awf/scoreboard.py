@@ -328,6 +328,35 @@ def _by_day(c, keys):
     return timeline, wins
 
 
+def _daily_by_lead(c):
+    """Per valid day and single lead: case count and summed absolute error for AWF and
+    the day rivals, as compact aligned arrays (lets the page show wins for any lead)."""
+    if not len(c):
+        return {"dates": [], "by_lead": {}}
+    days, inv = np.unique(c.valid, return_inverse=True)
+    keys = ("awf", *DAY_RIVALS, "consensus_bias_corrected")
+    out = {"dates": [str(d) for d in days], "by_lead": {}}
+    for L in LEADS:
+        sel = c.lead == L
+        if not sel.any():
+            continue
+        item = {}
+        for k in keys:
+            e = np.abs(c.fc[k] - c.obs)
+            f = sel & np.isfinite(e)
+            if not f.any():
+                continue
+            n = np.bincount(inv[f], minlength=len(days))
+            sm = np.bincount(inv[f], weights=e[f], minlength=len(days))
+            item[k] = [round(float(x), 2) for x in sm]
+            if k == "awf":
+                item["n"] = [int(x) for x in n]
+            elif not np.array_equal(n, item.get("n")):
+                item[k + "_n"] = [int(x) for x in n]
+        out["by_lead"][str(L)] = item
+    return out
+
+
 def _stations(c, keys, labels):
     near = (c.lead >= NEAR[0]) & (c.lead <= NEAR[1])
     rows = []
@@ -353,7 +382,7 @@ def score_book(cases, labels, seed=0):
         by_lead = [dict(_summarize_temp(c, c.lead == L, rng), lead_days=L) for L in LEADS]
         timeline, wins = _by_day(c, keys)
         result["variables"][var] = {"by_lead": by_lead, "all_leads": dict(_summarize_temp(c, every, rng), lead_days=None),
-                                    "timeline": timeline, "day_wins": wins, "stations": _stations(c, keys, labels)}
+                                    "timeline": timeline, "day_wins": wins, "daily_by_lead": _daily_by_lead(c), "stations": _stations(c, keys, labels)}
     p = cases["pop"]
     result["variables"]["pop"] = {"by_lead": [dict(_summarize_rain(p, p.lead == L), lead_days=L) for L in LEADS],
                                   "all_leads": _summarize_rain(p, np.ones(len(p), bool))}
