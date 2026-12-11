@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 STATE_DIRS = ["data/raw/daily", "data/raw/nwp_comparison", "data/raw/nwp_live", "data/daily",
               "outputs/daily/dashboard", "outputs/daily/scoreboard"]
-STATE_FILES = ["outputs/daily/latest.json", "outputs/daily/health.json", "outputs/graph/index.html"]
+STATE_FILES = ["outputs/daily/latest.json", "outputs/daily/health.json", "outputs/graph/index.html",
+               "outputs/graph/weather_graph.json"]
 KEEP_RUNS = 14
 
 
