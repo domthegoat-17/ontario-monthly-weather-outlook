@@ -10,6 +10,12 @@ scoreboard_page.py. The web fills the window as a night sky: events are soft glo
 lights blended additively so busy regions bloom, drivers are named lights that glow in
 the colour of the events they link to most, and names appear zoom by zoom (drivers
 first, events from 3x) without overlapping. Click a name to fly in on it.
+
+Ambient motion keeps the sky alive (twinkling stars, lights drifting a pixel or two,
+breathing drivers, sparks running along links) and is switched off when the system asks
+for reduced motion. For smooth panning the glow layer is cached offscreen and only
+repainted when movement settles; links and cores are drawn in one path per colour and
+names are cached sprites.
 """
 
 import json
@@ -138,41 +144,96 @@ const SPR={};const sprite=c=>{if(SPR[c])return SPR[c];const s=document.createEle
 // Stars: fixed pseudo-random field that drifts slowly as you move, for depth.
 const STARS=(()=>{let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:340},()=>({x:rnd(),y:rnd(),r:rnd()<.08?1.3:.6+rnd()*.5,a:.15+rnd()*.55}))})();
 let LBOX=[];
-function draw(){
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);const z=zoom();
-  for(const s of STARS){const x=((s.x*W*1.4+ox*.04)%(W*1.4)+W*1.4)%(W*1.4)-W*.2,y=((s.y*H*1.4+oy*.04)%(H*1.4)+H*1.4)%(H*1.4)-H*.2;ctx.globalAlpha=s.a;ctx.fillStyle='#dfe6ff';ctx.fillRect(x,y,s.r,s.r)}
-  ctx.globalAlpha=1;ctx.globalCompositeOperation='lighter';
-  // Links: barely there at a distance, clearer up close; lit chains are bright.
-  ctx.lineWidth=.6;const la=Math.min(.14,.035*Math.sqrt(z));
-  for(const e of E){if(!visible(e.s)||!visible(e.t))continue;const lit=hi&&hi.edges.has(e);if(hi&&!lit)continue;
-    const o=e.s.type==='driver'?e.t:e.s;ctx.strokeStyle=lit?'rgba(255,255,255,.5)':o.col;ctx.globalAlpha=lit?1:(e.relation==='followed_by'?la*.6:la);
-    ctx.beginPath();ctx.moveTo(sx(e.s),sy(e.s));ctx.lineTo(sx(e.t),sy(e.t));ctx.stroke()}
-  // Glow pass then crisp cores.
-  const vis=[];for(const n of N){if(!visible(n))continue;const x=sx(n),y=sy(n),r=rad(n);if(x<-60||y<-60||x>W+60||y>H+60)continue;
-    const dim=(hi&&!hi.nodes.has(n))||(query&&!match(n));vis.push([n,x,y,r,dim])}
-  for(const [n,x,y,r,dim] of vis){const g=(n.type==='driver'?r*6:r*5+5/Math.sqrt(z));ctx.globalAlpha=dim?.04:(n.type==='driver'?.7:Math.min(.5,.28+.06*z));ctx.drawImage(sprite(n.col),x-g,y-g,2*g,2*g)}
+// Ambient motion: the sky twinkles, every light drifts a pixel or two, drivers breathe and small
+// signals run along links. Off for people who ask their system for reduced motion.
+const AMB=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PH=N.map((n,i)=>{const a=Math.sin(i*12.9898)*43758.5453;return[(a-Math.floor(a))*6.283,.25+((a*7)%1+1)%1*.35]});
+let T=0;const drift=(n,k)=>AMB?[Math.sin(T*PH[n.i][1]+PH[n.i][0])*k,Math.cos(T*PH[n.i][1]*.83+PH[n.i][0]*1.7)*k]:[0,0];
+// Glow layer: the expensive part (thousands of soft sprites) is painted into an offscreen canvas
+// and reused while you pan and zoom; it is repainted once movement settles or the view outgrows it.
+const GL=document.createElement('canvas'),gctx=GL.getContext('2d');let gl=null,glKey='',lastMove=0;
+const stateKey=()=>JSON.stringify(show)+yearMin+'|'+query+'|'+(hi?hi.nodes.size+':'+(sel&&sel.id):'')+'|'+W+'x'+H;
+function paintGlow(){const M=Math.round(Math.max(W,H)*.35),cw=W+2*M,ch=H+2*M;GL.width=cw;GL.height=ch;gctx.clearRect(0,0,cw,ch);gctx.globalCompositeOperation='lighter';
+  const z=zoom();for(const n of N){if(!visible(n))continue;const x=ox+n.x*scale+M,y=oy+n.y*scale+M;if(x<-40||y<-40||x>cw+40||y>ch+40)continue;
+    const dim=(hi&&!hi.nodes.has(n))||(query&&!match(n)),r=rad(n),g=n.type==='driver'?r*6:r*5+5/Math.sqrt(z);
+    gctx.globalAlpha=dim?.04:(n.type==='driver'?.7:Math.min(.5,.28+.06*z));gctx.drawImage(sprite(n.col),x-g,y-g,2*g,2*g)}
+  gl={s:scale,ox,oy,M,cw,ch};glKey=stateKey()}
+// Signals: short-lived sparks that travel from a driver to an event along a visible link.
+const SIG=[];let sigNext=0;
+function spawnSignals(now){if(!AMB||now<sigNext)return;sigNext=now+140;if(SIG.length>(hi?40:26))return;
+  const pool=hi?[...hi.edges]:E;for(let k=0;k<6;k++){const e=pool[(Math.random()*pool.length)|0];if(!e||!visible(e.s)||!visible(e.t))continue;
+    const a=e.s.type==='driver'?e.s:e.t,b=a===e.s?e.t:e.s,ax=sx(a),ay=sy(a),bx=sx(b),by=sy(b);
+    if(Math.max(ax,bx)<0||Math.min(ax,bx)>W||Math.max(ay,by)<TOP||Math.min(ay,by)>H)continue;
+    SIG.push({a,b,t0:now,dur:1400+Math.random()*1600,col:b.col});break}}
+// Batched drawing: one path per colour for links and for cores.
+const COLS=[...new Set(N.map(n=>n.col))];
+function render(now=performance.now()){
+  T=now/1000;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);const z=zoom();
+  // Stars twinkle and drift slowly with time and a little with the view.
+  ctx.fillStyle='#dfe6ff';
+  for(let i=0;i<STARS.length;i++){const s=STARS[i],x=((s.x*W*1.4+ox*.04+T*1.5)%(W*1.4)+W*1.4)%(W*1.4)-W*.2,y=((s.y*H*1.4+oy*.04)%(H*1.4)+H*1.4)%(H*1.4)-H*.2;
+    ctx.globalAlpha=AMB?s.a*(.55+.45*Math.sin(T*(.6+i%7*.23)+i)):s.a;ctx.fillRect(x,y,s.r,s.r)}
+  ctx.globalAlpha=1;
+  // Glow layer from cache, scaled and moved to the current view.
+  const key=stateKey(),f=gl?scale/gl.s:0,idle=now-lastMove>140;
+  const out=gl&&(ox-(gl.M+gl.ox)*f>0||oy-(gl.M+gl.oy)*f>0||ox-(gl.M+gl.ox)*f+gl.cw*f<W||oy-(gl.M+gl.oy)*f+gl.ch*f<H);
+  if(!gl||key!==glKey||f<.7||f>1.45||out||(idle&&Math.abs(f-1)>.002))paintGlow();
+  {const g=gl,ff=scale/g.s;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=AMB?.92+.08*Math.sin(T*.7):1;
+    ctx.drawImage(GL,ox-(g.M+g.ox)*ff,oy-(g.M+g.oy)*ff,g.cw*ff,g.ch*ff);ctx.globalAlpha=1}
+  // Links, batched by colour (lit chains drawn bright on top).
+  ctx.lineWidth=.6;const la=Math.min(.14,.035*Math.sqrt(z));const paths={};let lit=null;
+  for(const e of E){if(!visible(e.s)||!visible(e.t))continue;if(hi&&!hi.edges.has(e))continue;
+    const ax=sx(e.s),ay=sy(e.s),bx=sx(e.t),by=sy(e.t);if((ax<0&&bx<0)||(ax>W&&bx>W)||(ay<0&&by<0)||(ay>H&&by>H))continue;
+    const o=e.s.type==='driver'?e.t:e.s,k=hi?'lit':o.col;(paths[k]||(paths[k]=new Path2D())).moveTo(ax,ay);paths[k].lineTo(bx,by)}
+  for(const [k,pth] of Object.entries(paths)){ctx.strokeStyle=k==='lit'?'rgba(255,255,255,.5)':k;ctx.globalAlpha=k==='lit'?1:la;ctx.stroke(pth)}
+  // Signals along links.
+  if(AMB){spawnSignals(now);for(let i=SIG.length-1;i>=0;i--){const s=SIG[i],t=(now-s.t0)/s.dur;if(t>=1||!visible(s.b)){SIG.splice(i,1);continue}
+    const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,ax=sx(s.a),ay=sy(s.a),bx=sx(s.b),by=sy(s.b),x=ax+(bx-ax)*e,y=ay+(by-ay)*e,tx=ax+(bx-ax)*Math.max(0,e-.08),ty=ay+(by-ay)*Math.max(0,e-.08);
+    const fade=Math.sin(Math.PI*t);const gr=ctx.createLinearGradient(tx,ty,x,y);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,s.col);
+    ctx.globalAlpha=.85*fade;ctx.strokeStyle=gr;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+    const g=7;ctx.drawImage(sprite(s.col),x-g,y-g,2*g,2*g)}}
   ctx.globalCompositeOperation='source-over';
-  for(const [n,x,y,r,dim] of vis){ctx.globalAlpha=dim?.12:1;ctx.fillStyle=n.type==='driver'?tint(n.col,.75):tint(n.col,.35);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
-    if(sel===n){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r+5,0,7);ctx.stroke()}}
+  // Cores: one path per colour, dim ones separately. Each light drifts a little.
+  const vis=[],core={},dimP=new Path2D(),dk=Math.min(1.6,.9*Math.sqrt(z));
+  for(const n of N){if(!visible(n))continue;const [dx,dy]=drift(n,n.type==='driver'?.6:dk),x=sx(n)+dx,y=sy(n)+dy,r=rad(n);if(x<-20||y<-20||x>W+20||y>H+20)continue;
+    const dim=(hi&&!hi.nodes.has(n))||(query&&!match(n));vis.push([n,x,y,r,dim]);
+    if(n.type==='driver')continue;const p=dim?dimP:(core[n.col]||(core[n.col]=new Path2D()));p.moveTo(x+r,y);p.arc(x,y,r,0,6.2832)}
+  ctx.globalAlpha=.12;ctx.fillStyle='#8890a8';ctx.fill(dimP);ctx.globalAlpha=1;
+  for(const c of COLS)if(core[c]){ctx.fillStyle=tint(c,.35);ctx.fill(core[c])}
+  // Drivers: breathing halo and bright core.
+  for(const [n,x,y,r,dim] of vis){if(n.type!=='driver')continue;const br=AMB?1+.12*Math.sin(T*1.1+PH[n.i][0]):1;
+    if(!dim){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35;const g=r*4.5*br;ctx.drawImage(sprite(n.col),x-g,y-g,2*g,2*g);ctx.globalCompositeOperation='source-over'}
+    ctx.globalAlpha=dim?.12:1;ctx.fillStyle=tint(n.col,.75);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill()}
+  for(const [n,x,y,r] of vis)if(sel===n){ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r+5+(AMB?Math.sin(T*3)*1.2:0),0,6.2832);ctx.stroke()}
   // Names, zoom by zoom: drivers are always candidates (bigger for more links); events earn
-  // labels from 3x, at most one per 16,000 square pixels. Higher-ranked names go first and nothing overlaps.
+  // labels from 3x, at most one per 16,000 square pixels. Each name is a cached glowing sprite.
   LBOX=[];const boxes=[];
   const cand=vis.filter(([n])=>n.type==='driver'||(z>=3&&n.tier==='core')||sel===n||(hi&&hi.nodes.has(n)&&z>=1.6));let evl=0;const EVMAX=Math.round(W*H/16000);
   const rank=([n])=>(n===sel?1e7:0)+(hi&&hi.nodes.has(n)?1e6:0)+(n.type==='driver'?1e5+n.deg:(n.severity||0)*10+(n.days||0));
   cand.sort((a,b)=>rank(b)-rank(a));
   for(const [n,x,y,r,dim] of cand){const drv=n.type==='driver';if(!drv&&n!==sel&&++evl>EVMAX)continue;
     const fs=drv?Math.round((11.5+6.5*Math.sqrt(n.deg/MAXDEG))*Math.min(1.3,.9+.12*Math.sqrt(z))):11;
-    const text=drv?n.label:(n.type==='reported'?n.label:NAME[n.kind].toLowerCase()+' · '+n.start.slice(0,7));
-    ctx.font=(drv?'600 ':'500 ')+fs+'px '+FONT;const w=ctx.measureText(text).width,h=fs;
+    const L=label(n,fs),w=L.w,h=fs;
     // Try above the light, then below; skip the name if both would overlap a placed one.
     const pad=drv?6:5,spots=drv?[y-r-7,y+r+fs+3]:[y+r+fs+2,y-r-5];let yy=null,b=null;
     for(const t of spots){const c={x0:x-w/2-pad,x1:x+w/2+pad,y0:t-h-1,y1:t+4};if(c.x0<6||c.x1>W-6||c.y0<TOP||c.y1>H-30)continue;if(boxes.some(o=>c.x0<o.x1&&c.x1>o.x0&&c.y0<o.y1&&c.y1>o.y0))continue;yy=t;b=c;break}
     if(!b)continue;boxes.push(b);
     const fade=drv?1:Math.min(1,(z-3)/1.5+.35);ctx.globalAlpha=(dim?.18:1)*(n===sel||(hi&&hi.nodes.has(n))?1:fade);
-    ctx.textAlign='center';ctx.shadowColor='rgba(2,3,10,.95)';ctx.shadowBlur=drv?10:6;ctx.fillStyle='rgba(2,3,10,.55)';ctx.fillText(text,x,yy);ctx.shadowColor=n.col;ctx.shadowBlur=drv?14:6;ctx.fillStyle=drv?(n.has_data?tint(n.col,.72):'rgba(235,235,245,.5)'):tint(n.col,.55);
-    ctx.fillText(text,x,yy);ctx.shadowBlur=0;LBOX.push([b,n])}
-  ctx.globalAlpha=1;ctx.textAlign='left';
+    ctx.drawImage(L.c,Math.round(x-L.cw/2/LDPR),Math.round(yy-L.base/LDPR),L.cw/LDPR,L.ch/LDPR);LBOX.push([b,n])}
+  ctx.globalAlpha=1;
 }
+// Label sprites: text with a dark halo and a coloured glow, rendered once per name and size.
+const LDPR=Math.min(2,devicePixelRatio||1),LC=new Map();
+function label(n,fs){const drv=n.type==='driver',text=drv?n.label:(n.type==='reported'?n.label:NAME[n.kind].toLowerCase()+' · '+n.start.slice(0,7));
+  const key=n.id+'|'+fs;let L=LC.get(key);if(L)return L;
+  const font=(drv?'600 ':'500 ')+fs+'px '+FONT;const m=document.createElement('canvas').getContext('2d');m.font=font;const w=m.measureText(text).width,padX=18,padY=14;
+  const c=document.createElement('canvas');c.width=Math.ceil((w+2*padX)*LDPR);c.height=Math.ceil((fs+2*padY)*LDPR);const g=c.getContext('2d');g.scale(LDPR,LDPR);g.font=font;g.textAlign='center';
+  const cx=(w+2*padX)/2,base=padY+fs*.82;
+  g.shadowColor='rgba(2,3,10,.95)';g.shadowBlur=drv?10:6;g.fillStyle='rgba(2,3,10,.55)';g.fillText(text,cx,base);
+  g.shadowColor=n.col;g.shadowBlur=drv?14:6;g.fillStyle=drv?(n.has_data?tint(n.col,.72):'rgba(235,235,245,.5)'):tint(n.col,.55);g.fillText(text,cx,base);
+  L={c,w,cw:c.width,ch:c.height,base:base*LDPR};if(LC.size>1500)LC.clear();LC.set(key,L);return L}
+// Requests from the rest of the page: with ambient motion the frame loop is already running.
+function draw(){if(AMB)kick();else render()}
 const match=n=>(n.label||'').toLowerCase().includes(query)||(n.type==='event'&&(NAME[n.kind]||'').toLowerCase().includes(query))||(n.cities||[]).join(' ').toLowerCase().includes(query)||(n.start||'').includes(query);
 function pick(mx,my){const L=LBOX.find(([b])=>mx>=b.x0&&mx<=b.x1&&my>=b.y0&&my<=b.y1);if(L)return L[1];
   let best=null,bd=1e9;for(const n of N){if(!visible(n))continue;const d=Math.hypot(sx(n)-mx,sy(n)-my);if(d<Math.max(8,rad(n)+5)&&d<bd){bd=d;best=n}}return best}
@@ -196,7 +257,7 @@ function step(){raf=0;let more=false;const now=performance.now();
       ox=W/2-(ca[0]+(cb[0]-ca[0])*e)*scale;oy=H/2-(ca[1]+(cb[1]-ca[1])*e)*scale;if(t>=1)anim=null;else more=true}
     else if(anim.kind==='coast'){const dt=Math.min(40,now-anim.last);anim.last=now;const f=Math.pow(.92,dt/16.7);vel=[vel[0]*f,vel[1]*f];ox+=vel[0]*dt;oy+=vel[1]*dt;
       if(clampView()||Math.hypot(vel[0],vel[1])<.02)anim=null;else more=true}}
-  draw();if(more)kick()}
+  if(anim||drag||pinch)lastMove=now;render(now);if(more||(AMB&&!document.hidden))kick()}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(step)};
 function zoomAt(px,py,f){dismissHint();const base=anim&&anim.kind==='zoom'?anim.s:scale;anim={kind:'zoom',s:clampS(base*f),ax:px,ay:py,wx:(px-ox)/scale,wy:(py-oy)/scale,last:performance.now()};kick()}
 function fly(b,dur=650){anim={kind:'fly',a:{scale,ox,oy},b:{scale:clampS(b.scale),ox:b.ox,oy:b.oy},t0:performance.now(),dur};kick()}
@@ -293,6 +354,7 @@ function showAbout(){sel=null;hi=null;const p=document.getElementById('panel');p
   st.append(d,'Built '+(isNaN(b)?G.generated:b.toLocaleDateString('en-CA',{month:'short',day:'numeric'})));
   document.getElementById('footer').textContent='Data: Environment and Climate Change Canada, NOAA NCEI, CPC, CSL and NESDIS, NOAA/NSIDC and the Australian Bureau of Meteorology. Links are co-occurrences, not proof of cause.'}
 new ResizeObserver(()=>size()).observe(stage);size();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
 </script></body></html>
 """
 

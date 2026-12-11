@@ -110,6 +110,11 @@ details.card{padding:0}
 footer a{color:var(--sub)}
 .ring .cap{text-wrap:balance}p,.muted{text-wrap:pretty}
 @media (max-width:820px){.row{grid-template-columns:22px minmax(90px,40%) 1fr 54px}}
+
+/* One tab style across the site: inactive = grey text, hover = faint fill, active = white pill */
+.cities button{color:var(--sub)}.cities button:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.seg button[aria-pressed=true]{background:#f5f5f7;color:#05070d;box-shadow:none}
+.seg button:hover:not([aria-pressed=true]):not(:disabled){color:var(--text);background:rgba(255,255,255,.08)}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div>
@@ -136,10 +141,10 @@ const el=(t,a={},...kids)=>{const e=document.createElement(t);for(const[k,v]of O
 const S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e};
 const ok=v=>v!=null&&!Number.isNaN(v);
 const sgn=(v,d=1)=>{if(!ok(v))return'–';const r=+v.toFixed(d);return(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(d)};
-const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});const mdy=d=>new Date(String(d).slice(0,10)+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
 const nice=n=>String(n).replace(/\s*\(Aut\)/i,'').replace(/\s+(Rbg Cs|A Cs|Cda On|Rcs|Cs|Ccg|Airport|A)$/,'');
 const LABEL=Object.fromEntries(B.sources.map(s=>[s.key,s.label]));const lab=k=>st.v==='pop'&&k==='climatology'?'Normal odds':(LABEL[k]||k);const RIVAL=new Set(B.sources.filter(s=>s.rival).map(s=>s.key));
-const SHORT={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Model average',consensus_bias_corrected:'Average, bias removed',statistical:'Station network',climatology:'Normals',model_fraction:'Model count'};
+const SHORT={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Models averaged',consensus_bias_corrected:'Averaged, bias removed',statistical:'Station network',climatology:'Normal temps',model_fraction:'Share of models'};
 const leadName=L=>L==null?'All days':L===0?'Today':L===1?'Tomorrow':'Day '+L;
 const tip=document.getElementById('tip');
 function showTip(ev,head,rows){tip.replaceChildren();if(head)tip.appendChild(el('div',{cls:'h',text:head}));rows.forEach(([c,val,lab])=>{const d=el('div');const k=el('span',{cls:'key'});k.style.background=c||'transparent';d.append(k,el('b',{text:val}),' '+lab);tip.appendChild(d)});tip.style.display='block';
@@ -172,7 +177,7 @@ const colorHex=(k,best)=>k==='awf'?'#0A84FF':k===best?'#F76A1C':'rgba(235,235,24
 
 // Header status
 (function(){const s=document.getElementById('status');const d=el('span',{cls:'dot'});const g=new Date(B.generated_at_utc).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  d.style.background=liveDays?'var(--ok)':'var(--warn)';s.append(d,liveDays?'Scored '+g:'Waiting for first results')})();
+  d.style.background=liveDays?'var(--ok)':'var(--warn)';s.append(d,liveDays?'Scored '+liveDays+' day'+(liveDays>1?'s':''):'Waiting for first results')})();
 
 // Hero
 function hero(){
@@ -294,7 +299,7 @@ function bylead(){
     const rows=keys.filter(k=>ok(l.sources[k]?.[metric()])).sort((a,b)=>l.sources[a][metric()]-l.sources[b][metric()]).map(k=>[colorHex(k,br),unit(l.sources[k][metric()]),SHORT[k]]);showTip(ev,leadName(l.lead_days)+' · '+(l.n||0).toLocaleString()+' cases',rows)});
   hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);hideTip()});
   hit.addEventListener('click',ev=>{const l=near(ev);st.lead=st.lead===l.lead_days?null:l.lead_days;go()});
-  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Click a day to focus the leaderboard on it. '+(st.mode==='backtest'?'Back-test '+bt.period[0]+' to '+bt.period[1]+'; day 7 was not separately testable.':'')}));
+  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Click a day to focus the leaderboard on it. '+(st.mode==='backtest'?'Back-test '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+'; day 7 was not separately testable.':'')}));
 }
 
 // Live: rolling 7-day error for the next three days, over time.
@@ -349,7 +354,7 @@ function cities(){
 
 function about(){
   const a=document.getElementById('about');a.replaceChildren();const ul=el('ul');B.rules.forEach(r=>ul.appendChild(el('li',{text:r})));a.appendChild(ul);
-  if(bt)a.appendChild(el('p',{cls:'muted',text:'Back-test: '+bt.period[0]+' to '+bt.period[1]+', '+(bt.label||'retrospective')+'. In the back-test, model inputs were a day older than live inputs, so live accuracy should be at least as good if the models behave the same.'}));
+  if(bt)a.appendChild(el('p',{cls:'muted',text:'Back-test: '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+', '+(bt.label||'retrospective')+'. In the back-test, model inputs were a day older than live inputs, so live accuracy should be at least as good if the models behave the same.'}));
   const dl=el('p',{cls:'muted'});dl.append('Data: ',el('a',{href:'scoreboard.json',text:'scoreboard.json'}),'  ·  ',el('a',{href:'../../../evidence/awf_v2_holdout_test.json',text:'back-test evidence'}));a.appendChild(dl);
 }
 

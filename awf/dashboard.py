@@ -109,8 +109,8 @@ box-shadow:0 20px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
 .legend{display:flex;gap:16px;font-size:12.5px;color:var(--sub);margin:6px 0}
 .key{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:6px}
 svg text{fill:var(--sub);font-size:12px;font-family:inherit}
-.tip{position:fixed;pointer-events:none;background:rgba(30,32,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 11px;font-size:12.5px;display:none;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.tip b{color:#fff}
+.tip{position:fixed;pointer-events:none;background:rgba(30,32,40,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 11px;font-size:12.5px;display:none;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tip b{color:#fff}.tip div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 details{margin-top:16px}.about details{margin-top:14px}.about details summary{padding:12px 20px;font-size:14px;color:var(--sub)}.about details table{margin:0 20px;width:calc(100% - 40px)}.about details .muted{margin:8px 20px 0}
 summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:16px 20px}
 summary::-webkit-details-marker{display:none}
@@ -140,6 +140,11 @@ details.card{padding:0}
 .tile .s{margin-top:8px}
 .legend{flex-wrap:wrap;gap:6px 16px}.legend>span{display:inline-flex;align-items:center;white-space:nowrap}
 @media (max-width:820px){.chip{flex:1 1 0;min-width:0}}
+
+/* One tab style across the site: inactive = grey text, hover = faint fill, active = white pill */
+.cities button{color:var(--sub)}.cities button:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.seg button[aria-pressed=true]{background:#f5f5f7;color:#05070d;box-shadow:none}
+.seg button:hover:not([aria-pressed=true]):not(:disabled){color:var(--text);background:rgba(255,255,255,.08)}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div><nav class="hnav" aria-label="Pages"><a href="index.html" aria-current="page">Forecast</a><a href="../scoreboard/index.html">Scoreboard</a><a href="../../graph/index.html">Weather web</a></nav><div class="pill" id="status"></div></header>
@@ -170,6 +175,7 @@ const sgn=(v,d=0)=>ok(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(d):'–';
 const day=d=>new Date(d+'T12:00:00');
 const wk=d=>day(d).toLocaleDateString('en-CA',{weekday:'short'});
 const md=d=>day(d).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+const ym=d=>new Date(String(d).slice(0,7)+'-15T12:00:00').toLocaleDateString('en-CA',{month:'short',year:'numeric'});
 // "Today" is the viewer's real date, not the day the forecast was made, so an old forecast
 // never labels a past day as today. runDay is the local date the forecast was made.
 const today=new Date().toLocaleDateString('en-CA');
@@ -200,7 +206,7 @@ function h3(text,right){const h=el('h3',{},el('span',{text}));if(right)h.appendC
 
 // Header
 const st=document.getElementById('status');const when=new Date(health.checked_at||F.checked_at_utc).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const STATUS={ok:['var(--ok)','Updated '+when],cached:['var(--ok)','Built from saved data '+when],degraded:['var(--warn)','Updated '+when+', some sources unavailable'],stale:['var(--warn)','Showing last good forecast']};
+const STATUS={ok:['var(--ok)','Up to date'],cached:['var(--ok)','Up to date (saved data)'],degraded:['var(--warn)','Up to date, some sources unavailable'],stale:['var(--warn)','Showing last good forecast']};
 const [dc,dtext]=STATUS[health.status]||['var(--faint)','Status unknown'];const dt=el('span',{cls:'dot'});dt.style.background=dc;st.append(dt,dtext);
 if(!P.offline_sample&&staleDays>=1){const lastLead=F.forecasts[0].leads.slice(-1)[0].valid_date;
   dt.style.background='var(--warn)';st.lastChild.textContent='Not updated since '+md(runDay);
@@ -258,7 +264,7 @@ function week(p){
     const tr=el('div',{cls:'track'});
     if(ok(l.tmin_c)&&ok(l.tmax_c)){const f=el('div',{cls:'fill'});f.style.left=((l.tmin_c-lo)/span*100)+'%';f.style.width=Math.max(4,(l.tmax_c-l.tmin_c)/span*100)+'%';f.style.background=`linear-gradient(90deg,${tcol(l.tmin_c)},${tcol(l.tmax_c)})`;tr.appendChild(f)}
     r.append(tr,el('div',{cls:'dhi',text:deg(l.tmax_c)}));
-    r.addEventListener('pointermove',ev=>showTip(ev,[[null,md(l.valid_date),''],[null,fmt(l.tmax_c,1,'°'),'high'+(ok(l.tmax_sd_c)?' (±'+fmt(1.2816*l.tmax_sd_c,1)+')':'')],[null,fmt(l.tmin_c,1,'°'),'low'+(ok(l.tmin_sd_c)?' (±'+fmt(1.2816*l.tmin_sd_c,1)+')':'')],[null,pct(l.pop),'chance of 1 mm or more'],[null,deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'normal high / low']].concat(MODELS.filter(([k])=>ok(l[k+'_tmax_c'])).map(([k,n])=>[null,deg(l[k+'_tmax_c']),n+' raw high'])).concat(l.source==='statistical_fallback'?[[null,'','station-network model only']]:[])));
+    r.addEventListener('pointermove',ev=>showTip(ev,[[null,md(l.valid_date),''],[null,fmt(l.tmax_c,1,'°'),'high'+(ok(l.tmax_sd_c)?' ±'+fmt(1.2816*l.tmax_sd_c,1):'')],[null,fmt(l.tmin_c,1,'°'),'low'+(ok(l.tmin_sd_c)?' ±'+fmt(1.2816*l.tmin_sd_c,1):'')],[null,pct(l.pop),'chance of 1 mm or more'],[null,deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'normal high / low']].concat(MODELS.filter(([k])=>ok(l[k+'_tmax_c'])).map(([k,n])=>[null,deg(l[k+'_tmax_c']),n+' raw high'])).concat(l.source==='statistical_fallback'?[[null,'','station-network model only']]:[])));
     r.addEventListener('pointerleave',hideTip);w.appendChild(r)});
 }
 
@@ -268,7 +274,7 @@ function tiles(p){
   t.append(tile('Normal',deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'Typical high and low for '+md(l.valid_date)+', with the warming trend'));
   t.append(tile('Precipitation',pct(l.pop),ok(l.precip_expected_mm)?'Chance of 1 mm or more. '+(l.source==='awf_v2'?'Expected about ':'Similar past days averaged ')+fmt(l.precip_expected_mm,1)+' mm':'Chance of 1 mm or more'));
   t.append(tile('Snow',pct(l.frozen_precip_chance_derived),'Chance of snow or other frozen precipitation (estimate)'));
-  if(V){const a=V.TMAX.find(r=>r.lead_days===1);t.append(tile('Accuracy','±'+fmt(a.awf_v2_mae,1)+'°','Typical error in tomorrow\'s high on test days never used to build the model ('+V.period[0].slice(0,7)+' to '+V.period[1].slice(0,7)+')'));return}
+  if(V){const a=V.TMAX.find(r=>r.lead_days===1);t.append(tile('Accuracy','±'+fmt(a.awf_v2_mae,1)+'°','Typical error in tomorrow\'s high on test days never used to build the model ('+ym(V.period[0])+' to '+ym(V.period[1])+')'));return}
   const a=E&&E.tiers&&E.tiers.full?E.tiers.full.variables.TMAX[0]:null;
   t.append(tile('Accuracy',a?'±'+fmt(a.mae,1)+'°':'–',a?'Typical error in tomorrow\'s high, tested on '+E.holdout[0].slice(0,4)+' to '+E.holdout[1].slice(0,4):'No test results found'));
 }
@@ -359,7 +365,7 @@ function accuracyV2(c){
   const vsC=Math.round((1-d1.awf_v2_mae/d1.climatology_mae)*100),vsM=Math.round((1-d1.awf_v2_mae/d1.bias_corrected_consensus_mae)*100);
   c.appendChild(el('p',{cls:'lede',text:'Tomorrow\'s high misses by '+fmt(d1.awf_v2_mae,1)+'° on average, '+vsC+'% closer than normal temperatures and '+(vsM>=0?vsM+'% closer than':Math.abs(vsM)+'% further off than')+' the three models averaged with their recent bias removed.'}));
   const r1=R.find(r=>r.lead_days===1);
-  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1, against '+Math.round(r1.model_fraction_brier_skill_vs_climatology*100)+'% for counting how many models show precipitation. ':'')+'Tested on '+V.period[0].slice(0,7)+' to '+V.period[1].slice(0,7)+', days held back and never used to build or tune the model.'}));
+  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1, against '+Math.round(r1.model_fraction_brier_skill_vs_climatology*100)+'% for counting how many models show precipitation. ':'')+'Tested on '+ym(V.period[0])+' to '+ym(V.period[1])+', days held back and never used to build or tune the model.'}));
   const W=Math.max(320,Math.min(1060,c.clientWidth-40)),H=210,m={l:38,r:10,t:22,b:28},n=T.length,bw=(W-m.l-m.r)/n;const top=Math.ceil(Math.max(...T.map(l=>l.climatology_mae))+0.5);
   const y=v=>m.t+(top-v)*(H-m.t-m.b)/top;const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Typical error in the daily high by forecast day: AWF, the three models, and normal temperatures'});
   for(let v=0;v<=top;v+=1){svg.appendChild(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===0?'rgba(255,255,255,.22)':'rgba(255,255,255,.06)'}));const t=S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'});t.textContent=v+'°';svg.appendChild(t)}
