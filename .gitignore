@@ -1,10 +1,18 @@
+# Python
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Created at run time
 data/
 outputs/
 logs/
+proposals/
+_site/
+awf-state*.tar.gz
+
+# Large binary formats
 *.grib
 *.grib2
 *.nc
@@ -12,6 +20,17 @@ logs/
 *.pkl
 *.joblib
 
+# Evaluation results: only the frozen results the site displays are tracked
+evidence/*
+!evidence/awf_v2_holdout_test.json
+!evidence/daily_holdout_evaluation.json
+!evidence/nwp_comparison.json
+!evidence/phase3_verification.json
+!evidence/residual_learner_test.json
+!evidence/weather_graph_summary.json
+
+# Private working notes, kept on disk only
+archive/
 AGENTS.md
-evidence/
+STATUS.md
 docs/COMMANDS.md

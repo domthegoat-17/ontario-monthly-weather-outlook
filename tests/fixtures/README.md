@@ -15,7 +15,7 @@ Tests require only Python's standard library. They are also discoverable by pyte
 To reproduce the extraction when the ignored original audit cache is present:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\build_observation_fixture.py
+.\.venv\Scripts\python.exe tests\fixtures\build_observation_fixture.py
 ```
 
 Data Source: Environment and Climate Change Canada. Data remain subject to the [ECCC Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/), separately from the application's code licence. No ECCC endorsement is implied. A sample dashboard screenshot and offline launch are later-phase deliverables; this fixture does not claim to provide a working dashboard.
