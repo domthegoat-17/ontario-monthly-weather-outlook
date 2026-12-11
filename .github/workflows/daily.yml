@@ -27,9 +27,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -77,9 +74,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
-      - id: deploy
-        uses: actions/deploy-pages@v4
 
       - name: Keep the schedule enabled
         if: always()
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily.yml/enable" || true
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
