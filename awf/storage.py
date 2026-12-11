@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 import socket
 import tempfile
+import time
 import threading
 import urllib.error
 import urllib.parse
@@ -63,7 +64,16 @@ def _atomic_write(path, data):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(name, path)
+        # Windows can briefly lock a file (antivirus, indexer, cloud sync) and refuse the
+        # rename with "Access is denied". Retry for a few seconds before giving up.
+        for attempt in range(6):
+            try:
+                os.replace(name, path)
+                break
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.2 * 2 ** attempt)
     finally:
         if name is not None and os.path.exists(name):
             os.unlink(name)

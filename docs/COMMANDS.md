@@ -143,3 +143,11 @@ git diff --check
 ```
 
 The refactored pipeline reproduced run `e4c6fadb744ac1e5f760` byte for byte before any behaviour change. The inventory script listed 413 month directories with no failures and downloaded 58 operational files. Verification and power outputs were byte-identical across repeated runs.
+
+## Accuracy scoreboard
+
+```powershell
+.\.venv\Scripts\python.exe -m awf.scoreboard   # rebuild outputs/daily/scoreboard from archived forecasts
+```
+
+The daily update runs this automatically. See docs/SCOREBOARD.md.
