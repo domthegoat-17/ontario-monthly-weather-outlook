@@ -12,3 +12,6 @@ logs/
 *.pkl
 *.joblib
 
+AGENTS.md
+evidence/
+docs/COMMANDS.md
