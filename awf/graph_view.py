@@ -59,11 +59,13 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12
 .glass{background:rgba(18,20,34,.62);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 input[type=search]{width:230px;color:var(--text);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px}
 input[type=search]::placeholder{color:var(--faint)}
-.chip{color:var(--text);font:inherit;font-size:13.5px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;user-select:none;-webkit-user-select:none;transition:background .2s,opacity .2s}
-.chip:hover{background:rgba(40,44,66,.75)}
-.chip[aria-pressed=false]{opacity:.42}
+/* One tab style across the site: off = grey text, hover = faint fill, on = white pill. The dot stays as the colour key. */
+.chip{color:var(--sub);font:inherit;font-size:13.5px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;user-select:none;-webkit-user-select:none;transition:background .2s,color .2s,border-color .2s}
+.chip:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.chip[aria-pressed=true]{background:#f5f5f7;color:#05070d;border-color:#f5f5f7;box-shadow:none}
 .chip .dot{width:9px;height:9px;box-shadow:0 0 8px currentColor}
-.yr{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:500}
+.chip[aria-pressed=true] .dot{box-shadow:none}
+.yr{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:500;color:var(--sub)}
 .yr span{min-width:70px}
 input[type=range]{width:110px;accent-color:#64D2FF;margin:0}
 .chip:focus-visible,.btn:focus-visible,.x:focus-visible,input:focus-visible,.ctl button:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
@@ -86,7 +88,7 @@ border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 20px;over
 .edge{border-top:1px solid var(--line);padding:10px 0;font-size:13.5px}.edge b{font-weight:600}
 .btn{background:#f5f5f7;color:#05070d;border:1px solid #f5f5f7;border-radius:999px;padding:7px 15px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;margin:12px 6px 4px 0;transition:background .2s}
 .btn:hover{background:#fff}
-.btn.ghost{background:var(--card);border-color:var(--line);color:var(--text)}.btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn.ghost{background:var(--card);border-color:var(--line);color:var(--text)}.btn.ghost:hover{background:rgba(255,255,255,.08)}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:13px;color:var(--sub)}.key span{display:inline-flex;align-items:center;gap:6px}
 #tip{position:fixed;pointer-events:none;background:rgba(22,24,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 11px;font-size:12.5px;display:none;z-index:9;max-width:280px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 svg.spark{display:block;margin-top:6px;max-width:100%;height:auto}
@@ -350,8 +352,8 @@ function showAbout(){sel=null;hi=null;const p=document.getElementById('panel');p
     el('p',{text:'Every small light is a heat, cold, heavy rain or snow, big swing or model-miss event in Ontario. The named lights are global drivers, such as the Arctic Oscillation or El Niño, and each glows in the colour of the events it links to most.'}),key,
     el('p',{cls:'sub',text:'Links are co-occurrences in measured data, not proof of cause. Each driver’s lift says whether that kind of link beats chance. Grey names still have no data source'+(N.some(n=>n.from_articles)?'; purple ones are causes named in NOAA articles':'')+'. This is a research view and does not change the forecast.'}),
     el('p',{cls:'sub',text:N.length.toLocaleString('en-CA')+' events and drivers, '+E.length.toLocaleString('en-CA')+' links.'}));draw()}
-{const st=document.getElementById('status'),d=el('span',{cls:'dot'});d.style.background='var(--ok)';const b=new Date(G.generated+'T12:00:00');
-  st.append(d,'Built '+(isNaN(b)?G.generated:b.toLocaleDateString('en-CA',{month:'short',day:'numeric'})));
+{const st=document.getElementById('status'),d=el('span',{cls:'dot'});d.style.background='var(--ok)';
+  st.append(d,N.filter(n=>n.type!=='driver').length.toLocaleString('en-CA')+' events');
   document.getElementById('footer').textContent='Data: Environment and Climate Change Canada, NOAA NCEI, CPC, CSL and NESDIS, NOAA/NSIDC and the Australian Bureau of Meteorology. Links are co-occurrences, not proof of cause.'}
 new ResizeObserver(()=>size()).observe(stage);size();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
