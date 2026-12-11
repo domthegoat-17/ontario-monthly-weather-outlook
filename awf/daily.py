@@ -212,7 +212,8 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
     info = {"model_change_check": model_check, "issue_date": str(today), "manifest": mos_eval.MANIFEST, "manifest_sha256_16": digest,
             "settings": settings.as_dict(), "model_retrieved_utc": retrieved,
             "stations_with_model_inputs": len(live_days), "stations": len(inp.stations)}
-    return forecasts, errors, {"info": info, "drivers": drivers}
+    # The causal replay above also feeds the scoreboard's full record (awf/scoreboard.py).
+    return forecasts, errors, {"info": info, "drivers": drivers, "replay": (inp, out)}
 
 
 def flat_rows(result):
@@ -358,7 +359,7 @@ def update(root, offline=False, today=None, progress=None, render=True):
     try:
         # Score archived forecasts against new observations. Never blocks a forecast.
         from .scoreboard import build as build_scoreboard
-        build_scoreboard(root)
+        build_scoreboard(root, replay=(v2 or {}).get("replay"), rebuild_missing=True)
     except Exception as exc:  # noqa: BLE001
         print(f"Scoreboard not updated: {exc}", file=sys.stderr)
     if render:

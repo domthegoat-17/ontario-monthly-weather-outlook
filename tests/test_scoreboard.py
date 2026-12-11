@@ -104,3 +104,62 @@ class Scoreboard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FullRecord(unittest.TestCase):
+    """Replay scoring on a tiny TEST-ONLY replay output (not weather)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_json(self.root / "config/daily_network.json", {"schema_version": "t", "stations": STATIONS})
+        (self.root / "data/daily").mkdir(parents=True)
+        n = 30
+        values = np.full((n, 2, 5), np.nan); values[:, :, :3] = 1.0
+        np.savez(self.root / "data/daily/observations.npz", values=values, preliminary=np.zeros((n, 2), bool),
+                 stations=np.array(["A1", "B2"]), start=str(START), end=str(START + timedelta(days=n - 1)))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fake_replay(self, n=40):
+        from types import SimpleNamespace
+        dates = [scoreboard.RECORD_START + timedelta(days=i - 5) for i in range(n)]
+        J, L, M = 2, 8, 3
+        obs = np.full((n, J, 3), 10.0); obs[:, :, 2] = 2.0
+        obs[-6:] = np.nan                                   # not observed yet
+        out = {"start": 0, "last_issue": n - 1,
+               "fc": np.full((n, L, J, 2), 10.5), "clim": np.full((n, L, J, 2), 6.0),
+               "raw_model": np.full((n, L, J, M, 2), 12.0), "raw_mean": np.full((n, L, J, 2), 12.0),
+               "bc_mean": np.full((n, L, J, 2), 10.25), "bc_ready": np.ones((n, L, J), bool),
+               "n_models": np.full((n, L, J), 3), "pop": np.full((n, L, J), 0.8),
+               "pop_models": np.full((n, L, J), 1.0), "pop_clim": np.full((n, L, J), 0.4)}
+        out["raw_model"][:, :, :, 1] = 9.0                  # ECMWF misses by 1, others by 2
+        out["n_models"][10, 1, 0] = 2                       # one incomplete case is skipped
+        inp = SimpleNamespace(dates=dates, stations=["A1", "B2"], obs=obs, v1=None, v1_pop=None)
+        return inp, out
+
+    def test_replay_scores_and_day_wins(self):
+        from unittest import mock
+        with mock.patch.object(scoreboard, "MIN_CASES_PER_DAY", 2):     # two test cities only
+            board = scoreboard.build(self.root, render=False, replay=self.fake_replay())
+        rec = board["record"]
+        L1 = rec["variables"]["tmax"]["by_lead"][1]
+        # Issue days from RECORD_START (row 5) whose lead-1 day is observed (valid row <= 33).
+        self.assertEqual(L1["n"], (33 - 5) * 2 - 1)
+        self.assertAlmostEqual(L1["sources"]["awf"]["mae"], 0.5)
+        self.assertAlmostEqual(L1["sources"]["ecmwf_ifs025"]["mae"], 1.0)
+        self.assertAlmostEqual(L1["sources"]["consensus_bias_corrected"]["mae"], 0.25)
+        self.assertEqual(L1["best_rival"], "consensus_bias_corrected")
+        self.assertEqual(rec["first_issue"], str(scoreboard.RECORD_START))
+        w = rec["variables"]["tmax"]["day_wins"]
+        self.assertEqual(w["gem_seamless"]["wins"], w["gem_seamless"]["days"])
+        self.assertEqual(w["consensus_bias_corrected"]["wins"], 0)
+        self.assertEqual(w["all_three_models"]["wins"], w["all_three_models"]["days"])
+        self.assertGreater(w["all_three_models"]["days"], 20)
+        self.assertEqual(rec["variables"]["pop"]["by_lead"][1]["sources"]["model_fraction"]["brier"], 0.0)
+
+    def test_record_is_kept_when_no_replay_is_handed_over(self):
+        first = scoreboard.build(self.root, render=False, replay=self.fake_replay())
+        again = scoreboard.build(self.root, render=False)
+        self.assertEqual(again["record"], json.loads(json.dumps(first["record"])))

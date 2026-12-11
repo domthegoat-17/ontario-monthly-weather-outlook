@@ -1,30 +1,41 @@
 """Accuracy scoreboard: is AWF beating the forecasts it learns from?
 
-Every AWF v2 issue archived by the daily update (data/daily/forecast_archive_v2) already
-holds, for each city and lead, the AWF forecast and the raw GEM, ECMWF and GFS values it
-started from, plus the station-network model and normal temperatures. Once the valid day
-is observed, this module scores all of them on exactly the same cases and writes:
+Two record books, scored the same way and shown side by side:
+
+- Live: every AWF v2 issue archived by the daily update (data/daily/forecast_archive_v2)
+  holds, for each city and lead, the AWF forecast and the raw GEM, ECMWF and GFS values
+  it started from, plus the station-network model and normal temperatures. Once the
+  valid day is observed, all of them are scored on exactly the same cases.
+- Full record: AWF replayed day by day from 1 April 2025 (the first day never used for
+  any tuning choice) to the latest observed day, with the frozen settings and only the
+  data that existed on each issue day. The daily update already performs this replay to
+  issue today's forecast, so it hands the result over and the record grows by one day
+  every run. Model inputs here come from the Open-Meteo Previous Runs archive and are a
+  day older than live inputs.
+
+Outputs:
 
     outputs/daily/scoreboard/scoreboard.json   aggregates only (no per-case rows)
     outputs/daily/scoreboard/index.html        self-contained page in the dashboard's style
 
 Rules, so the comparison stays honest:
 
-- Only the first archived issue for an (issue date, city, lead) counts, as in
-  daily.prospective(), so a rerun can never replace a worse forecast.
-- Only entries produced by the correction layer (source "awf_v2") are scored. Fallback
-  entries copied from the station-network model are skipped.
+- Live: only the first archived issue for an (issue date, city, lead) counts, as in
+  daily.prospective(), so a rerun can never replace a worse forecast. Only entries
+  produced by the correction layer (source "awf_v2") are scored.
 - A case is scored for a variable only when AWF, all three raw models and normals are
-  present, so every source in the main table is judged on identical cases. The
-  station-network model is scored on the subset where it is also present.
-- Preliminary observations are skipped, as in the daily verification.
+  present, so every source in the main table is judged on identical cases. Other
+  sources (station network, bias-corrected average) are scored where they also exist.
+- Preliminary observations are skipped.
 - "Beats" needs both a lower mean absolute error and a 95% interval (resampling whole
   issue days, since cities on the same day share weather) that stays below zero.
+- A day is a win against a source when AWF's average miss over all cities, for
+  forecasts one to three days ahead verifying that day, is smaller than the source's.
 
-The retrospective back-test from evidence/awf_v2_holdout_test.json is carried along as
-context and labelled as such. Synthetic weather is never used.
+Synthetic weather is never used.
 
-Run on its own (reads archives only, no network):  python -m awf.scoreboard
+    python -m awf.scoreboard            rescore the live archive, keep the stored record
+    python -m awf.scoreboard --replay   also rebuild the full record (a few minutes)
 """
 
 import argparse
@@ -43,10 +54,15 @@ ARCHIVE = "data/daily/forecast_archive_v2"
 OUT_DIR = "outputs/daily/scoreboard"
 MODELS = ("gem_seamless", "ecmwf_ifs025", "gfs_seamless")
 LEADS = range(0, 8)
+NEAR = (1, 3)                   # leads pooled for daily wins, timeline and cities
 POP_THRESHOLD_MM = 1.0
 MIN_DAYS_FOR_VERDICT = 14
+MIN_CASES_PER_DAY = 10
 EVIDENCE_TARGET_DAYS = 28
+RECORD_START = date(2025, 4, 1)  # mos_eval.TEST_START: nothing on or after it was used for tuning
 BOOT = 2000
+CORE = ("awf", "climatology", *MODELS)
+DAY_RIVALS = (*MODELS, "consensus")
 
 # Display order and names. "rival" marks the sources AWF has to beat.
 SOURCES = [
@@ -55,14 +71,50 @@ SOURCES = [
     ("ecmwf_ifs025", "ECMWF (Europe)", True),
     ("gfs_seamless", "GFS (US)", True),
     ("consensus", "Three models averaged", True),
+    ("consensus_bias_corrected", "Models averaged, bias removed", True),
     ("statistical", "AWF station network", False),
     ("climatology", "Normal temperatures", False),
 ]
+RAIN_SOURCES = [("awf", "AWF", False), ("model_fraction", "Share of models showing rain", True),
+                ("statistical", "AWF station network", False), ("climatology", "Normal odds", False)]
 
 
-def _f(x):
-    return float(x) if x is not None and np.isfinite(x) else None
+def _r(x, d=4):
+    return None if x is None or not np.isfinite(x) else round(float(x), d)
 
+
+class Cases:
+    """Column-wise verification cases: one row per (issue day, city, lead)."""
+
+    def __init__(self, issue, valid, station, lead, obs, fc):
+        self.issue = np.asarray(issue, dtype="datetime64[D]")
+        self.valid = np.asarray(valid, dtype="datetime64[D]")
+        self.station = np.asarray(station, dtype=object)
+        self.lead = np.asarray(lead, dtype=int)
+        self.obs = np.asarray(obs, dtype=float)
+        self.fc = {k: np.asarray(v, dtype=float) for k, v in fc.items()}
+
+    def __len__(self):
+        return len(self.obs)
+
+    @classmethod
+    def from_rows(cls, rows, keys):
+        if not rows:
+            return cls([], [], [], [], [], {k: [] for k in keys})
+        return cls([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows], [r[3] for r in rows],
+                   [r[4] for r in rows], {k: [r[5].get(k, np.nan) for r in rows] for k in keys})
+
+    @classmethod
+    def concat(cls, parts, keys):
+        parts = [p for p in parts if len(p)]
+        if not parts:
+            return cls.from_rows([], keys)
+        cat = lambda name: np.concatenate([getattr(p, name) for p in parts])
+        return cls(cat("issue"), cat("valid"), cat("station"), cat("lead"), cat("obs"),
+                   {k: np.concatenate([p.fc.get(k, np.full(len(p), np.nan)) for p in parts]) for k in keys})
+
+
+# ---------------------------------------------------------------- live archive
 
 def first_issues(root):
     """Yield (issue_date, station, lead dict) for the first archived issue of each key."""
@@ -88,9 +140,9 @@ def first_issues(root):
 
 
 def collect_cases(root, data):
-    """Paired verification cases. One row per (issue, city, lead, variable)."""
+    """Live paired cases: {"tmax": Cases, "tmin": Cases, "pop": Cases}."""
     sid_index = {s: i for i, s in enumerate(data.stations)}
-    temp, rain = [], []
+    rows = {"tmax": [], "tmin": [], "pop": []}
     for issue_date, sid, lead in first_issues(root):
         if lead.get("source") != "awf_v2" or lead.get("lead_days") not in LEADS:
             continue
@@ -101,7 +153,7 @@ def collect_cases(root, data):
         if data.preliminary[row, j]:
             continue
         obs = data.values[row, j]
-        base = {"issue_date": issue_date, "valid_date": lead["valid_date"], "station": sid, "lead": lead["lead_days"]}
+        base = (issue_date, lead["valid_date"], sid, lead["lead_days"])
         for var, k in (("tmax", 0), ("tmin", 1)):
             if not np.isfinite(obs[k]):
                 continue
@@ -109,58 +161,116 @@ def collect_cases(root, data):
                   "statistical": lead.get(f"statistical_{var}_c")}
             for m in MODELS:
                 fc[m] = lead.get(f"{m}_{var}_c")
-            core = ["awf", "climatology", *MODELS]
-            if any(fc[c] is None for c in core):
+            if any(fc[c] is None for c in CORE):
                 continue
             fc["consensus"] = float(np.mean([fc[m] for m in MODELS]))
-            temp.append(dict(base, var=var, obs=float(obs[k]), fc={c: float(v) for c, v in fc.items() if v is not None}))
+            rows[var].append((*base, float(obs[k]), {c: float(v) for c, v in fc.items() if v is not None}))
         if np.isfinite(obs[2]) and lead.get("pop") is not None and lead.get("pop_climatology") is not None:
             p = {"awf": lead["pop"], "climatology": lead["pop_climatology"]}
             if lead.get("statistical_pop") is not None:
                 p["statistical"] = lead["statistical_pop"]
-            rain.append(dict(base, var="pop", obs=float(obs[2] >= POP_THRESHOLD_MM), fc=p))
-    return temp, rain
+            rows["pop"].append((*base, float(obs[2] >= POP_THRESHOLD_MM), p))
+    temp_keys = [k for k, _, _ in SOURCES]
+    return {"tmax": Cases.from_rows(rows["tmax"], temp_keys), "tmin": Cases.from_rows(rows["tmin"], temp_keys),
+            "pop": Cases.from_rows(rows["pop"], [k for k, _, _ in RAIN_SOURCES])}
 
 
-def _boot_diff(err_a, err_b, days, rng):
-    """95% interval of mean(err_a - err_b), resampling whole issue days."""
-    uniq = sorted(set(days))
+# ---------------------------------------------------------------- full record
+
+def replay_cases(inp, out, start=RECORD_START):
+    """Cases from a causal AWF v2 replay (mos.run output) for issue days from ``start``."""
+    dates = inp.dates
+    n, J = len(dates), len(inp.stations)
+    first = max(out["start"], dates.index(start) if start in dates else out["start"])
+    issues = np.arange(first, out["last_issue"] + 1)
+    stations = np.array(inp.stations, dtype=object)
+    temp = {"tmax": [], "tmin": []}
+    rain = []
+    for L in LEADS:
+        R = issues[issues + L < n]
+        if not len(R):
+            continue
+        T = R + L
+        full = out["n_models"][R, L] == len(MODELS)                       # [r, J]
+        iss = np.repeat(np.array([dates[i] for i in R], "datetime64[D]")[:, None], J, 1)
+        val = np.repeat(np.array([dates[t] for t in T], "datetime64[D]")[:, None], J, 1)
+        sta = np.repeat(stations[None], len(R), 0)
+        for v, var in ((0, "tmax"), (1, "tmin")):
+            obs = inp.obs[T, :, v]
+            fc = {"awf": out["fc"][R, L, :, v], "climatology": out["clim"][R, L, :, v],
+                  "consensus": out["raw_mean"][R, L, :, v],
+                  "consensus_bias_corrected": np.where(out["bc_ready"][R, L], out["bc_mean"][R, L, :, v], np.nan)}
+            for m, model in enumerate(MODELS):
+                fc[model] = out["raw_model"][R, L, :, m, v]
+            fc["statistical"] = inp.v1[R, L - 1, :, v] if inp.v1 is not None and 1 <= L <= inp.v1.shape[1] else np.full(obs.shape, np.nan)
+            ok = full & np.isfinite(obs)
+            for k in CORE:
+                ok &= np.isfinite(fc[k])
+            temp[var].append(Cases(iss[ok], val[ok], sta[ok], np.full(ok.sum(), L), obs[ok], {k: a[ok] for k, a in fc.items()}))
+        pr = inp.obs[T, :, 2]
+        p = {"awf": out["pop"][R, L], "model_fraction": out["pop_models"][R, L], "climatology": out["pop_clim"][R, L],
+             "statistical": inp.v1_pop[R, L - 1] if inp.v1_pop is not None and 1 <= L <= inp.v1_pop.shape[1] else np.full(pr.shape, np.nan)}
+        ok = full & np.isfinite(pr) & np.isfinite(p["awf"]) & np.isfinite(p["model_fraction"]) & np.isfinite(p["climatology"])
+        rain.append(Cases(iss[ok], val[ok], sta[ok], np.full(ok.sum(), L), (pr[ok] >= POP_THRESHOLD_MM).astype(float),
+                          {k: a[ok] for k, a in p.items()}))
+    temp_keys = [k for k, _, _ in SOURCES]
+    return {"tmax": Cases.concat(temp["tmax"], temp_keys), "tmin": Cases.concat(temp["tmin"], temp_keys),
+            "pop": Cases.concat(rain, [k for k, _, _ in RAIN_SOURCES])}
+
+
+def compute_replay(root):
+    """Run the full causal replay on its own (the daily update hands over its own run)."""
+    from . import mos, mos_eval, nwp
+    settings, manifest, _ = mos_eval.settings_from_manifest(root)
+    if not manifest.get("frozen"):
+        raise ValueError("correction layer manifest is not frozen")
+    inp = mos_eval.load(root)
+    have = [i for i in range(len(inp.dates)) if np.isfinite(inp.obs[i, :, 0]).any()
+            and np.isfinite(inp.nwp[nwp.MAX_PREVIOUS_DAY, :, i]).any()]
+    out = mos.run(inp, settings, mos_eval._rows(inp), have[-1])
+    return inp, out
+
+
+# ---------------------------------------------------------------- scoring
+
+def _boot_diff(d, days, rng):
+    """95% interval of mean(d), resampling whole issue days."""
+    uniq, inv = np.unique(days, return_inverse=True)
     if len(uniq) < 5:
         return None
-    d = np.asarray(err_a) - np.asarray(err_b)
-    days = np.asarray(days)
-    sums = np.array([d[days == u].sum() for u in uniq]); counts = np.array([(days == u).sum() for u in uniq])
+    sums = np.bincount(inv, weights=d); counts = np.bincount(inv).astype(float)
     idx = rng.integers(0, len(uniq), (BOOT, len(uniq)))
     means = sums[idx].sum(1) / counts[idx].sum(1)
-    return [float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))]
+    return [_r(np.percentile(means, 2.5)), _r(np.percentile(means, 97.5))]
 
 
-def _summarize_temp(cases, rng):
-    """Per-source MAE, bias, RMSE and AWF head-to-head on one set of cases."""
-    n = len(cases)
-    days = [c["issue_date"] for c in cases]
-    out = {"n": n, "days": len(set(days)), "sources": {}}
+def _summarize_temp(c, mask, rng):
+    """Per-source MAE, bias, RMSE and AWF head-to-head on the masked cases."""
+    n = int(mask.sum())
+    out = {"n": n, "days": int(len(np.unique(c.issue[mask]))), "sources": {}}
     if not n:
         return out
-    obs = np.array([c["obs"] for c in cases])
-    awf_err = np.abs(np.array([c["fc"]["awf"] for c in cases]) - obs)
-    for key, _, rival in SOURCES:
-        sel = [i for i, c in enumerate(cases) if key in c["fc"]]
-        if not sel:
+    awf_err = np.abs(c.fc["awf"] - c.obs)
+    for key, _, _ in SOURCES:
+        sel = mask & np.isfinite(c.fc[key])
+        if not sel.any():
             continue
-        f = np.array([cases[i]["fc"][key] for i in sel]); o = obs[sel]
-        e = f - o
-        item = {"n": len(sel), "mae": float(np.abs(e).mean()), "bias": float(e.mean()),
-                "rmse": float(np.sqrt((e ** 2).mean()))}
+        e = c.fc[key][sel] - c.obs[sel]
+        item = {"n": int(sel.sum()), "mae": _r(np.abs(e).mean()), "bias": _r(e.mean()), "rmse": _r(np.sqrt((e ** 2).mean()))}
         if key != "awf":
             a, b = awf_err[sel], np.abs(e)
-            item["awf_win_rate"] = float(((a < b).sum() + 0.5 * (a == b).sum()) / len(sel))
-            item["awf_minus_mae"] = float((a - b).mean())
-            item["awf_minus_mae_ci95"] = _boot_diff(a, b, [days[i] for i in sel], rng)
+            item["awf_win_rate"] = _r(((a < b).sum() + 0.5 * (a == b).sum()) / len(a))
+            item["awf_minus_mae"] = _r((a - b).mean())
+            item["awf_minus_mae_ci95"] = _boot_diff(a - b, c.issue[sel], rng)
         out["sources"][key] = item
-    rivals = {k: out["sources"][k] for k, _, r in SOURCES if r and k in out["sources"]}
-    best = min(rivals, key=lambda k: rivals[k]["mae"])
-    out["best_rival"] = best
+    return _verdict(out)
+
+
+def _verdict(out):
+    rivals = {k: v for k, v in out["sources"].items() if k in (*DAY_RIVALS, "consensus_bias_corrected")}
+    if not rivals or "awf" not in out["sources"]:
+        return out
+    out["best_rival"] = min(rivals, key=lambda k: rivals[k]["mae"])
     awf_mae = out["sources"]["awf"]["mae"]
     lower = all(awf_mae < v["mae"] for v in rivals.values())
     sure = lower and all((v.get("awf_minus_mae_ci95") or [0, 0])[1] < 0 for v in rivals.values())
@@ -171,58 +281,93 @@ def _summarize_temp(cases, rng):
     return out
 
 
-def _summarize_rain(cases):
-    out = {"n": len(cases), "days": len({c["issue_date"] for c in cases}), "sources": {}}
-    for key in ("awf", "statistical", "climatology"):
-        sel = [c for c in cases if key in c["fc"]]
-        if sel:
-            b = np.array([(c["fc"][key] - c["obs"]) ** 2 for c in sel])
-            out["sources"][key] = {"n": len(sel), "brier": float(b.mean())}
-    if "awf" in out["sources"] and out["sources"].get("climatology", {}).get("brier"):
-        out["awf_skill_vs_climatology"] = 1 - out["sources"]["awf"]["brier"] / out["sources"]["climatology"]["brier"]
+def _summarize_rain(c, mask):
+    out = {"n": int(mask.sum()), "days": int(len(np.unique(c.issue[mask]))), "sources": {}}
+    for key, _, _ in RAIN_SOURCES:
+        sel = mask & np.isfinite(c.fc[key])
+        if sel.any():
+            out["sources"][key] = {"n": int(sel.sum()), "brier": _r(((c.fc[key][sel] - c.obs[sel]) ** 2).mean())}
     return out
 
 
-def live_scores(temp, rain, labels, seed=0):
+def _by_day(c, keys):
+    """Per valid day, leads 1-3 pooled: sums and counts of absolute error per source."""
+    near = (c.lead >= NEAR[0]) & (c.lead <= NEAR[1])
+    if not near.any():
+        return [], {}
+    days, inv = np.unique(c.valid[near], return_inverse=True)
+    sums, counts = {}, {}
+    for k in keys:
+        e = np.abs(c.fc[k][near] - c.obs[near])
+        f = np.isfinite(e)
+        sums[k] = np.bincount(inv[f], weights=e[f], minlength=len(days))
+        counts[k] = np.bincount(inv[f], minlength=len(days))
+    timeline = []
+    for i, d in enumerate(days):
+        item = {"date": str(d), "n": int(counts["awf"][i])}
+        for k in keys:
+            if counts[k][i]:
+                item[k + "_sum"] = _r(sums[k][i], 3); item[k + "_n"] = int(counts[k][i])
+        timeline.append(item)
+    # Daily wins: same cities and leads for AWF and each core rival on that day.
+    wins = {}
+    full = counts["awf"] >= MIN_CASES_PER_DAY
+    a = np.where(full, sums["awf"] / np.maximum(counts["awf"], 1), np.nan)
+    for k in (*DAY_RIVALS, "consensus_bias_corrected"):
+        if not counts[k].any():
+            continue
+        b = np.where(counts[k] > 0, sums[k] / np.maximum(counts[k], 1), np.nan)
+        w, l = full & (a < b), full & (a > b)
+        last = np.arange(len(days)) >= len(days) - 30
+        wins[k] = {"days": int(full.sum()), "wins": int(w.sum()), "losses": int(l.sum()),
+                   "last30_days": int((full & last).sum()), "last30_wins": int((w & last).sum())}
+    allw = full.copy()
+    for k in MODELS:
+        allw &= a < sums[k] / np.maximum(counts[k], 1)
+    wins["all_three_models"] = {"days": int(full.sum()), "wins": int(allw.sum())}
+    return timeline, wins
+
+
+def _stations(c, keys, labels):
+    near = (c.lead >= NEAR[0]) & (c.lead <= NEAR[1])
+    rows = []
+    for sid in sorted(set(c.station[near]), key=lambda s: labels.get(s, s)):
+        sel = near & (c.station == sid)
+        item = {"station": sid, "label": labels.get(sid, sid), "n": int(sel.sum())}
+        for k in keys:
+            s = sel & np.isfinite(c.fc[k])
+            if s.any():
+                item[k] = _r(np.abs(c.fc[k][s] - c.obs[s]).mean())
+        rows.append(item)
+    return rows
+
+
+def score_book(cases, labels, seed=0):
+    """All aggregates for one record book (live or full record)."""
     rng = np.random.default_rng(seed)
     result = {"variables": {}}
+    keys = [k for k, _, _ in SOURCES]
     for var in ("tmax", "tmin"):
-        cases = [c for c in temp if c["var"] == var]
-        by_lead = [dict(_summarize_temp([c for c in cases if c["lead"] == L], rng), lead_days=L) for L in LEADS]
-        pooled = dict(_summarize_temp(cases, rng), lead_days=None)
-        # Daily timeline: the next three days (leads 1-3) pooled, by valid date.
-        timeline = []
-        near = [c for c in cases if 1 <= c["lead"] <= 3]
-        for day in sorted({c["valid_date"] for c in near}):
-            sel = [c for c in near if c["valid_date"] == day]
-            item = {"date": day, "n": len(sel)}
-            for key, _, _ in SOURCES:
-                e = [abs(c["fc"][key] - c["obs"]) for c in sel if key in c["fc"]]
-                if e:
-                    item[key] = float(np.mean(e))
-                    item[key + "_sum"] = float(np.sum(e)); item[key + "_n"] = len(e)
-            timeline.append(item)
-        stations = []
-        for sid in sorted({c["station"] for c in near}, key=lambda s: labels.get(s, s)):
-            sel = [c for c in near if c["station"] == sid]
-            item = {"station": sid, "label": labels.get(sid, sid), "n": len(sel)}
-            for key, _, _ in SOURCES:
-                e = [abs(c["fc"][key] - c["obs"]) for c in sel if key in c["fc"]]
-                if e:
-                    item[key] = float(np.mean(e))
-            stations.append(item)
-        result["variables"][var] = {"by_lead": by_lead, "all_leads": pooled, "timeline": timeline, "stations": stations}
-    result["variables"]["pop"] = {"by_lead": [dict(_summarize_rain([c for c in rain if c["lead"] == L]), lead_days=L) for L in LEADS],
-                                  "all_leads": _summarize_rain(rain)}
-    days = sorted({c["issue_date"] for c in temp})
-    result["issue_days_scored"] = len(days)
-    result["first_issue"], result["last_issue"] = (days[0], days[-1]) if days else (None, None)
-    result["cases"] = len(temp)
+        c = cases[var]
+        every = np.ones(len(c), bool)
+        by_lead = [dict(_summarize_temp(c, c.lead == L, rng), lead_days=L) for L in LEADS]
+        timeline, wins = _by_day(c, keys)
+        result["variables"][var] = {"by_lead": by_lead, "all_leads": dict(_summarize_temp(c, every, rng), lead_days=None),
+                                    "timeline": timeline, "day_wins": wins, "stations": _stations(c, keys, labels)}
+    p = cases["pop"]
+    result["variables"]["pop"] = {"by_lead": [dict(_summarize_rain(p, p.lead == L), lead_days=L) for L in LEADS],
+                                  "all_leads": _summarize_rain(p, np.ones(len(p), bool))}
+    days = np.unique(cases["tmax"].issue)
+    result["issue_days_scored"] = int(len(days))
+    result["first_issue"], result["last_issue"] = (str(days[0]), str(days[-1])) if len(days) else (None, None)
+    vd = np.unique(cases["tmax"].valid)
+    result["last_valid"] = str(vd[-1]) if len(vd) else None
+    result["cases"] = int(len(cases["tmax"]) + len(cases["tmin"]))
     return result
 
 
 def backtest(root):
-    """Retrospective holdout numbers in the same shape, from the frozen test evidence."""
+    """Frozen holdout numbers, kept as a fallback when no full record is available."""
     path = Path(root) / "evidence/awf_v2_holdout_test.json"
     if not path.exists():
         return None
@@ -241,7 +386,6 @@ def backtest(root):
             src = {k: v for k, v in src.items() if v.get("mae") is not None}
             item = {"lead_days": r["lead_days"], "n": r.get("n"), "sources": src,
                     "awf_minus_bias_corrected_consensus_ci95": r.get("mae_minus_consensus_ci95"),
-                    "awf_closer_than_consensus_fraction": r.get("awf_v2_closer_than_consensus_fraction"),
                     "tested": r["lead_days"] <= 6}
             rivals = {k: v["mae"] for k, v in src.items() if k in (*MODELS, "consensus", "consensus_bias_corrected")}
             if rivals:
@@ -258,36 +402,60 @@ def backtest(root):
     return out
 
 
-def build(root=ROOT, render=True):
+def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
+    """Rescore everything. ``replay`` is (inp, out) from a causal AWF v2 replay; without
+    it the full record stored by the previous build is kept unchanged, unless there is
+    none and ``rebuild_missing`` is set."""
     root = Path(root)
     data = daily_sources.load(root)
     stations = daily_sources.load_network(root)["stations"]
     labels = {s["id"]: s["label"] for s in stations}
-    temp, rain = collect_cases(root, data)
     archived = len(list((root / ARCHIVE).glob("*.json"))) if (root / ARCHIVE).exists() else 0
+    previous = root / OUT_DIR / "scoreboard.json"
+    record = None
+    if replay is not None:
+        record = score_book(replay_cases(*replay), labels)
+        record["label"] = "walk-forward replay with frozen settings; model inputs from the Open-Meteo Previous Runs archive"
+        record["record_start"] = str(RECORD_START)
+    elif previous.exists():
+        try:
+            record = json.loads(previous.read_text(encoding="utf-8")).get("record")
+        except (OSError, ValueError):
+            record = None
+    if record is None and replay is None and rebuild_missing:
+        # First build (or the stored record was lost): run the replay once.
+        try:
+            replay = compute_replay(root)
+        except (OSError, ValueError, KeyError, IndexError) as exc:
+            print(f"Full record not rebuilt: {exc}", file=sys.stderr)
+        if replay is not None:
+            record = score_book(replay_cases(*replay), labels)
+            record["label"] = "walk-forward replay with frozen settings; model inputs from the Open-Meteo Previous Runs archive"
+            record["record_start"] = str(RECORD_START)
     board = {
-        "schema_version": "scoreboard-1.0.0",
+        "schema_version": "scoreboard-2.0.0",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "observations_through": str(data.end),
         "archived_issues": archived,
-        "min_days_for_verdict": MIN_DAYS_FOR_VERDICT, "evidence_target_days": EVIDENCE_TARGET_DAYS,
+        "min_days_for_verdict": MIN_DAYS_FOR_VERDICT, "evidence_target_days": EVIDENCE_TARGET_DAYS, "min_cases_per_day": MIN_CASES_PER_DAY,
+        "near_leads": list(NEAR),
         "sources": [{"key": k, "label": n, "rival": r} for k, n, r in SOURCES]
-                   + [{"key": "consensus_bias_corrected", "label": "Models averaged, bias removed", "rival": True},
-                      {"key": "model_fraction", "label": "Share of models showing rain", "rival": True}],
+                   + [{"key": "model_fraction", "label": "Share of models showing rain", "rival": True}],
         "stations": labels,
-        "live": live_scores(temp, rain, labels),
+        "live": score_book(collect_cases(root, data), labels),
+        "record": record,
         "backtest": backtest(root),
         "rules": [
-            "Only the first archived AWF issue for each date, city and lead counts.",
+            "Live: only the first archived AWF issue for each date, city and lead counts.",
+            f"Full record: AWF replayed day by day from {RECORD_START.strftime('%B')} {RECORD_START.day}, {RECORD_START.year}, the first day never used to choose any setting, with only the data that existed on each issue day. It grows by one day with every daily run.",
             "Every source is scored on the same cases: AWF, GEM, ECMWF, GFS and normals must all be present.",
-            "Raw GEM, ECMWF and GFS values are the exact numbers AWF started from on that issue.",
+            "A day counts as a win when AWF's average miss over all cities, for forecasts 1 to 3 days ahead, is smaller than the rival's that day.",
             "Observations: ECCC daily climate data, preliminary values skipped.",
             f"A verdict needs at least {MIN_DAYS_FOR_VERDICT} issue days. 'Beats' also needs the 95% interval of the error difference, resampling whole days, to stay below zero.",
-            "Rain chances: the archive keeps no raw model probabilities, so AWF is compared with the station network and normal odds.",
+            "Live rain chances: the archive keeps no raw model probabilities, so AWF is compared with the station network and normal odds. The full record also compares with the share of models showing rain.",
         ],
     }
-    out = root / OUT_DIR
-    write_json(out / "scoreboard.json", board)
+    write_json(root / OUT_DIR / "scoreboard.json", board)
     if render:
         from .scoreboard_page import render_page
         render_page(root, board)
@@ -296,12 +464,18 @@ def build(root=ROOT, render=True):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.parse_args()
-    board = build(ROOT)
-    live = board["live"]
-    print(json.dumps({"issue_days_scored": live["issue_days_scored"], "cases": live["cases"],
-                      "observations_through": board["observations_through"],
-                      "page": f"{OUT_DIR}/index.html"}, indent=2))
+    parser.add_argument("--replay", action="store_true", help="also rebuild the full record (a few minutes)")
+    args = parser.parse_args()
+    board = build(ROOT, replay=compute_replay(ROOT) if args.replay else None)
+    summary = {"observations_through": board["observations_through"], "page": f"{OUT_DIR}/index.html"}
+    for name in ("live", "record"):
+        b = board.get(name)
+        if b:
+            w = b["variables"]["tmax"]["day_wins"]
+            summary[name] = {"issue_days_scored": b["issue_days_scored"], "cases": b["cases"],
+                             "tmax_days_awf_beat_all_three_models": (w.get("all_three_models") or {}).get("wins"),
+                             "tmax_days_scored": (w.get("all_three_models") or {}).get("days")}
+    print(json.dumps(summary, indent=2))
     return 0
 
 

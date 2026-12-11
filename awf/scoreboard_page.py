@@ -92,6 +92,18 @@ tbody tr{transition:background .2s}tbody tr:hover{background:rgba(255,255,255,.0
 .mbar{display:inline-block;position:relative;width:90px;height:6px;border-radius:3px;background:rgba(255,255,255,.07);vertical-align:middle;margin-left:8px}
 .mbar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--faint)}
 .mbar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.wt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+.wt button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:16px;padding:12px 14px;transition:background .2s,border-color .2s}
+.wt button:hover{background:rgba(255,255,255,.07)}.wt button[aria-pressed=true]{border-color:rgba(10,132,255,.7);background:rgba(10,132,255,.12)}
+.wt button:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+.wt .who{font-size:12.5px;color:var(--sub);font-weight:600}.wt .big{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:4px 0 2px}.wt .big small{font-size:14px;color:var(--sub);font-weight:500}
+.wt .bar{height:6px;border-radius:3px;background:rgba(247,106,28,.55);overflow:hidden;margin:8px 0 6px}.wt .bar i{display:block;height:100%;background:var(--awf);border-radius:3px 0 0 3px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.wt .l30{font-size:12px;color:var(--sub)}
+.cal{display:grid;grid-template-columns:64px 1fr;gap:5px 10px;align-items:center;font-size:12px;color:var(--sub)}
+.cal>div:not(.days){white-space:nowrap}
+.cal .days{display:grid;grid-template-columns:repeat(31,minmax(0,14px));gap:3px}
+.cal .d{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.05)}.cal .d.w{background:var(--awf)}.cal .d.l{background:var(--rival)}.cal .d.n{background:rgba(255,255,255,.12)}
+.cal .d:hover{outline:2px solid #f5f5f7;outline-offset:1px}
 details{margin-top:16px}summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:16px 20px}
 summary::-webkit-details-marker{display:none}details>summary::after{content:"＋";float:right;color:var(--sub)}details[open]>summary::after{content:"－"}
 .about{padding:0 20px 18px}.about li{margin:6px 0;color:var(--sub);font-size:14px}
@@ -100,6 +112,7 @@ footer{color:var(--faint);font-size:12px;margin-top:22px;text-align:center}
 @media (max-width:820px){.wrap{padding:16px 14px 40px}.grid{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:1fr;padding:24px}.ring{margin:0 auto}.headline{font-size:24px}
 .row{grid-template-columns:22px minmax(90px,130px) 1fr 54px;gap:8px}.controls{top:6px;position:static}.leads{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:22px}
 .mbar{display:none}#cities th:nth-child(5),#cities td:nth-child(5){display:none}table{font-size:12.5px}th,td{padding:7px 5px}.hero .ring{order:-1}}
+@media (max-width:820px){.wt{grid-template-columns:repeat(2,minmax(0,1fr))}.wt button:first-child{grid-column:1/-1}.cal{grid-template-columns:50px 1fr;gap:4px 8px;font-size:11px}.cal .days{gap:2px;grid-template-columns:repeat(31,minmax(0,16px))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* QA pass: consistency with the forecast page */
@@ -125,6 +138,7 @@ footer a{color:var(--sub)}
   <div class="seg" id="mode"></div><div class="seg" id="var"></div><div class="seg leads" id="lead"></div>
 </div>
 <div class="grid">
+  <div class="card full" id="wins"></div>
   <div class="card" id="board"></div>
   <div class="card" id="h2h"></div>
   <div class="card full" id="bylead"></div>
@@ -142,6 +156,7 @@ const S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg'
 const ok=v=>v!=null&&!Number.isNaN(v);
 const sgn=(v,d=1)=>{if(!ok(v))return'–';const r=+v.toFixed(d);return(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(d)};
 const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});const mdy=d=>new Date(String(d).slice(0,10)+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
+const monYr=(y,mo)=>new Date(y,mo-1,15).toLocaleDateString('en-CA',{month:'short'}).replace('.','')+' ’'+String(y).slice(2);
 const nice=n=>String(n).replace(/\s*\(Aut\)/i,'').replace(/\s+(Rbg Cs|A Cs|Cda On|Rcs|Cs|Ccg|Airport|A)$/,'');
 const LABEL=Object.fromEntries(B.sources.map(s=>[s.key,s.label]));const lab=k=>st.v==='pop'&&k==='climatology'?'Normal odds':(LABEL[k]||k);const RIVAL=new Set(B.sources.filter(s=>s.rival).map(s=>s.key));
 const SHORT={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Models averaged',consensus_bias_corrected:'Averaged, bias removed',statistical:'Station network',climatology:'Normal temps',model_fraction:'Share of models'};
@@ -152,18 +167,19 @@ function showTip(ev,head,rows){tip.replaceChildren();if(head)tip.appendChild(el(
 const hideTip=()=>{tip.style.display='none'};
 
 // State
-const live=B.live,bt=B.backtest;const liveDays=live.issue_days_scored||0;
-const st={mode:liveDays>=3||!bt?'live':'backtest',v:'tmax',lead:null};
-const h=decodeURIComponent(location.hash.slice(1)).split('/');if(['live','backtest'].includes(h[0]))st.mode=h[0];if(['tmax','tmin','pop'].includes(h[1]))st.v=h[1];if(h[2]!==undefined&&h[2]!=='all'&&!isNaN(+h[2]))st.lead=+h[2];if(st.lead!=null&&!(Number.isInteger(st.lead)&&st.lead>=0&&st.lead<=7))st.lead=null;if(st.mode==='backtest'&&st.lead===7)st.lead=null;
+const live=B.live,rec=B.record,bt=B.backtest;const liveDays=live.issue_days_scored||0;
+const book=()=>st.mode==='live'?live:(rec||bt);const isBook=()=>st.mode==='live'||!!rec;const modeName=()=>st.mode==='live'?'Live':rec?'Full record':'Back-test';
+const st={mode:liveDays>=B.min_days_for_verdict||!(rec||bt)?'live':'backtest',v:'tmax',lead:null};
+const h=decodeURIComponent(location.hash.slice(1)).split('/');if(['live','backtest'].includes(h[0]))st.mode=h[0];if(['tmax','tmin','pop'].includes(h[1]))st.v=h[1];if(h[2]!==undefined&&h[2]!=='all'&&!isNaN(+h[2]))st.lead=+h[2];if(st.lead!=null&&!(Number.isInteger(st.lead)&&st.lead>=0&&st.lead<=7))st.lead=null;if(st.mode==='backtest'&&!rec&&st.lead===7)st.lead=null;
 const metric=()=>st.v==='pop'?'brier':'mae';
 const unit=v=>st.v==='pop'?(ok(v)?v.toFixed(3):'–'):(ok(v)?v.toFixed(2)+'°':'–');
 const unit1=v=>st.v==='pop'?(ok(v)?v.toFixed(3):'–'):(ok(v)?v.toFixed(1)+'°':'–');
 
 // Unified rows for the selected mode, variable and lead.
 function rowsFor(lead){
-  const src=st.mode==='live'?live:bt;if(!src)return null;const V=src.variables[st.v];if(!V)return null;
-  const r=lead==null?(st.mode==='live'?V.all_leads:null):V.by_lead.find(x=>x.lead_days===lead);
-  if(lead==null&&st.mode==='backtest'){ // pool the tested leads, weighted by cases
+  const src=book();if(!src)return null;const V=src.variables[st.v];if(!V)return null;
+  const r=lead==null?(isBook()?V.all_leads:null):V.by_lead.find(x=>x.lead_days===lead);
+  if(lead==null&&!isBook()){ // pool the tested leads, weighted by cases
     const L=V.by_lead.filter(x=>x.tested!==false&&x.n);if(!L.length)return null;const acc={};let n=0;
     L.forEach(x=>{n+=x.n;for(const[k,s]of Object.entries(x.sources)){const m=s[metric()];if(ok(m)){acc[k]=acc[k]||[0,0];acc[k][0]+=m*x.n;acc[k][1]+=x.n}}});
     return{n,sources:Object.fromEntries(Object.entries(acc).map(([k,[a,b]])=>[k,{[metric()]:a/b}]))};
@@ -177,14 +193,19 @@ const colorHex=(k,best)=>k==='awf'?'#0A84FF':k===best?'#F76A1C':'rgba(235,235,24
 
 // Header status
 (function(){const s=document.getElementById('status');const d=el('span',{cls:'dot'});const g=new Date(B.generated_at_utc).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  d.style.background=liveDays?'var(--ok)':'var(--warn)';s.append(d,liveDays?'Scored '+liveDays+' day'+(liveDays>1?'s':''):'Waiting for first results')})();
+  d.style.background=liveDays?'var(--ok)':'var(--warn)';const nd=(rec?rec.issue_days_scored:0)+liveDays;d.style.background=nd?'var(--ok)':'var(--warn)';s.append(d,nd?nd.toLocaleString()+' days scored':'Waiting for first results')})();
 
 // Hero
 function hero(){
   const c=document.getElementById('hero');c.replaceChildren();const left=el('div');
   left.appendChild(el('div',{cls:'eyebrow',text:'Accuracy scoreboard'}));
   let head,sub;const T=live.variables.tmax.all_leads;
-  if(!liveDays){
+  const dw=b=>b&&b.variables.tmax.day_wins||{};const RW=dw(rec),LW=dw(live);
+  if(rec&&RW.all_three_models&&RW.all_three_models.days){
+    const a3=RW.all_three_models,bc=RW.consensus_bias_corrected;
+    head='AWF beat GEM, ECMWF and GFS on '+a3.wins.toLocaleString()+' of '+a3.days.toLocaleString()+' days.';
+    sub='Daily highs across '+(rec.variables.tmax.stations||[]).length+' Ontario cities, forecasts 1 to 3 days ahead, every day since '+mdy(rec.record_start||rec.first_issue)+', replayed with only the data AWF had at the time. '+(bc&&bc.days?'Against the toughest rival, the three models averaged with their recent bias removed, AWF won '+bc.wins+' of '+bc.days+' days. ':'')+(LW.all_three_models&&LW.all_three_models.days?'Live forecasts so far: AWF beat all three on '+LW.all_three_models.wins+' of '+LW.all_three_models.days+' day'+(LW.all_three_models.days>1?'s':'')+'.':'Live forecasts start counting about two days after each one is issued.');
+  }else if(!liveDays){
     head='The scoreboard is running. Live scores start about two days after each forecast.';
     sub='Every AWF forecast is saved with the GEM, ECMWF and GFS numbers it started from, then scored against what the station recorded once Environment Canada publishes it. '+B.archived_issues+' forecast'+(B.archived_issues===1?' is':'s are')+' saved and waiting for observations (data through '+md(B.observations_through)+'). Until then, the back-test below shows how the same comparison went on 20 months of held-back days.';
   }else{
@@ -199,8 +220,9 @@ function hero(){
   }
   left.append(el('h1',{cls:'headline',text:head}),el('div',{cls:'subline',text:sub}));
   const stats=el('div',{cls:'stats'});const chip=(b,s)=>stats.appendChild(el('div',{cls:'chip'},el('b',{text:b}),el('span',{text:s})));
-  chip(liveDays.toLocaleString(),'forecast days scored');chip((live.cases||0).toLocaleString(),'forecasts checked');
-  if(bt){const b1=bt.variables.tmax.by_lead.find(x=>x.lead_days===1);if(b1){const raw=Math.min(...['gem_seamless','ecmwf_ifs025','gfs_seamless'].map(k=>b1.sources[k]?.mae).filter(ok));chip(Math.round((1-b1.sources.awf.mae/raw)*100)+'%','closer than the best single model, back-test day 1')}}
+  if(rec){chip(rec.issue_days_scored.toLocaleString(),'days in the full record');chip(((rec.cases||0)+(live.cases||0)).toLocaleString(),'forecasts checked');chip(liveDays.toLocaleString(),'live forecast day'+(liveDays===1?'':'s')+' scored')}
+  else{chip(liveDays.toLocaleString(),'forecast days scored');chip((live.cases||0).toLocaleString(),'forecasts checked')}
+  if(bt&&!rec){const b1=bt.variables.tmax.by_lead.find(x=>x.lead_days===1);if(b1){const raw=Math.min(...['gem_seamless','ecmwf_ifs025','gfs_seamless'].map(k=>b1.sources[k]?.mae).filter(ok));chip(Math.round((1-b1.sources.awf.mae/raw)*100)+'%','closer than the best single model, back-test day 1')}}
   left.appendChild(stats);c.appendChild(left);
   // Evidence ring: days of live forecasts toward the target.
   const R=62,C=2*Math.PI*R,f=Math.min(1,liveDays/B.evidence_target_days);const ring=el('div',{cls:'ring'});const svg=S('svg',{viewBox:'0 0 160 160',width:150,height:150,role:'img','aria-label':liveDays+' of '+B.evidence_target_days+' days of evidence'});
@@ -216,9 +238,9 @@ function hero(){
 // Controls
 function seg(id,items,cur,on){const c=document.getElementById(id);c.replaceChildren();items.forEach(([v,t,dis])=>{const b=el('button',{type:'button',text:t,'aria-pressed':String(v===cur)});if(dis)b.disabled=true;b.onclick=()=>on(v);c.appendChild(b)})}
 function controls(){
-  seg('mode',[['live','Live'+(liveDays?'':' (soon)')],['backtest','Back-test',!bt]],st.mode,v=>{st.mode=v;if(v==='backtest'&&st.lead===7)st.lead=null;go()});
+  seg('mode',[['live','Live'+(liveDays?'':' (soon)')],['backtest',rec?'Full record':'Back-test',!rec&&!bt]],st.mode,v=>{st.mode=v;if(!isBook()&&st.lead===7)st.lead=null;go()});
   seg('var',[['tmax','Highs'],['tmin','Lows'],['pop','Rain chance']],st.v,v=>{st.v=v;go()});
-  seg('lead',[[null,'All days'],...[0,1,2,3,4,5,6,7].map(L=>[L,leadName(L),st.mode==='backtest'&&L===7])],st.lead,v=>{st.lead=v;go()});
+  seg('lead',[[null,'All days'],...[0,1,2,3,4,5,6,7].map(L=>[L,leadName(L),!isBook()&&L===7])],st.lead,v=>{st.lead=v;go()});
 }
 
 function empty(c,title,text){c.appendChild(el('div',{cls:'empty'},el('div',{},el('b',{text:title}),text)))}
@@ -226,7 +248,7 @@ const whatV=()=>({tmax:'daily high',tmin:'overnight low',pop:'chance of rain or 
 
 // Leaderboard
 function board(){
-  const c=document.getElementById('board');c.replaceChildren(el('h3',{},el('span',{text:'Leaderboard'}),el('span',{text:st.mode==='live'?'Live':'Back-test'})));
+  const c=document.getElementById('board');c.replaceChildren(el('h3',{},el('span',{text:'Leaderboard'}),el('span',{text:modeName()})));
   const r=rowsFor(st.lead);const list=ranked(r);
   c.appendChild(el('p',{cls:'ask',text:'Who is closest on the '+whatV()+', '+leadName(st.lead).toLowerCase()+'?'}));
   if(!list.length){empty(c,'No scores yet',st.mode==='live'?'Live results appear once the first forecasts are observed.':'No back-test for this view.');return}
@@ -247,7 +269,7 @@ function h2h(){
   const r=rowsFor(st.lead);const list=ranked(r).filter(x=>RIVAL.has(x.k));const a=r&&r.sources.awf;
   c.appendChild(el('p',{cls:'ask',text:'How much closer is AWF than each rival?'}));
   if(!a||!list.length){empty(c,'Nothing to compare yet',st.v==='pop'&&st.mode==='live'?'Raw model rain chances are not saved, so AWF is compared with the station network and normal odds in the leaderboard.':'Results appear here once forecasts are scored.');return}
-  const items=list.map(x=>{let ci=x.awf_minus_mae_ci95||null;if(st.mode==='backtest'&&x.k==='consensus_bias_corrected'&&st.lead!=null){const L=bt.variables[st.v].by_lead.find(y=>y.lead_days===st.lead);ci=L&&L.awf_minus_bias_corrected_consensus_ci95}return{k:x.k,d:a[metric()]-x.m,ci,win:x.awf_win_rate}}).sort((p,q)=>p.d-q.d);
+  const items=list.map(x=>{let ci=x.awf_minus_mae_ci95||null;if(!isBook()&&x.k==='consensus_bias_corrected'&&st.lead!=null){const L=bt.variables[st.v].by_lead.find(y=>y.lead_days===st.lead);ci=L&&L.awf_minus_bias_corrected_consensus_ci95}return{k:x.k,d:a[metric()]-x.m,ci,win:x.awf_win_rate}}).sort((p,q)=>p.d-q.d);
   const ext=Math.max(0.05,...items.map(i=>Math.max(Math.abs(i.d),...(i.ci?i.ci.map(Math.abs):[0]))))*1.15;
   const W=Math.max(320,Math.min(1060,c.clientWidth-40)),rowH=44,m={l:W<400?120:150,r:56,t:22,b:26},H=m.t+m.b+rowH*items.length;const x=v=>m.l+(v+ext)/(2*ext)*(W-m.l-m.r);
   const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'AWF error minus each rival error; left of centre means AWF is closer'});
@@ -264,14 +286,14 @@ function h2h(){
     hit.addEventListener('pointermove',ev=>showTip(ev,'AWF vs '+lab(it.k),[[better?'#0A84FF':'#F76A1C',(st.v==='pop'?sgn(it.d,3):sgn(it.d,2)+'°'),better?'AWF closer on average':'rival closer on average'],...(it.ci?[[null,(st.v==='pop'?it.ci.map(v=>sgn(v,3)):it.ci.map(v=>sgn(v,2)+'°')).join(' to '),'95% interval']]:[]),...(ok(it.win)?[[null,Math.round(it.win*100)+'%','of cases AWF was closer']]:[])]));hit.addEventListener('pointerleave',hideTip);svg.appendChild(g)});
   c.appendChild(svg);
   const sure=items.filter(i=>i.ci&&i.ci[1]<0).length;
-  c.appendChild(el('div',{cls:'muted',text:'Left of the line means AWF misses by less. Whiskers show the 95% range from resampling whole days'+(st.mode==='live'?'; '+sure+' of '+items.length+' rivals are clearly beaten.':(st.v==='pop'?'.':', available against the bias-corrected average in the back-test.'))}));
+  c.appendChild(el('div',{cls:'muted',text:'Left of the line means AWF misses by less. Whiskers show the 95% range from resampling whole days'+(isBook()?'; '+sure+' of '+items.length+' rivals are clearly beaten.':(st.v==='pop'?'.':', available against the bias-corrected average in the back-test.'))}));
 }
 
 // Error by forecast day: one line per source.
 function bylead(){
   const c=document.getElementById('bylead');c.replaceChildren(el('h3',{},el('span',{text:'Error by forecast day'})));
   c.appendChild(el('p',{cls:'ask',text:'How fast does each source lose accuracy further ahead?'}));
-  const src=st.mode==='live'?live:bt;const V=src&&src.variables[st.v];const L=V?V.by_lead.filter(x=>x.n&&(st.mode==='live'||(x.tested!==false&&x.lead_days<7))):[];
+  const src=book();const V=src&&src.variables[st.v];const L=V?V.by_lead.filter(x=>x.n&&(isBook()||(x.tested!==false&&x.lead_days<7))):[];
   if(L.length<2){empty(c,'Needs at least two forecast days',st.mode==='live'?'Each forecast day fills in as its observations arrive.':'');return}
   const keys=[...new Set(L.flatMap(x=>Object.keys(x.sources)))].filter(k=>L.some(x=>ok(x.sources[k]?.[metric()])));
   const pooled=ranked(rowsFor(null)||{sources:{}});const br=(bestRival(pooled)||{}).k;
@@ -299,22 +321,22 @@ function bylead(){
     const rows=keys.filter(k=>ok(l.sources[k]?.[metric()])).sort((a,b)=>l.sources[a][metric()]-l.sources[b][metric()]).map(k=>[colorHex(k,br),unit(l.sources[k][metric()]),SHORT[k]]);showTip(ev,leadName(l.lead_days)+' · '+(l.n||0).toLocaleString()+' cases',rows)});
   hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);hideTip()});
   hit.addEventListener('click',ev=>{const l=near(ev);st.lead=st.lead===l.lead_days?null:l.lead_days;go()});
-  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Click a day to focus the leaderboard on it. '+(st.mode==='backtest'?'Back-test '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+'; day 7 was not separately testable.':'')}));
+  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Click a day to focus the leaderboard on it. '+(!isBook()?'Back-test '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+'; day 7 was not separately testable.':'')}));
 }
 
 // Live: rolling 7-day error for the next three days, over time.
 function timeline(){
-  const c=document.getElementById('time');c.replaceChildren(el('h3',{},el('span',{text:'Over time'}),el('span',{text:'Next 3 days, 7-day rolling'})));
-  c.appendChild(el('p',{cls:'ask',text:'Is AWF staying ahead week after week?'}));
-  if(st.mode!=='live'||st.v==='pop'){empty(c,st.v==='pop'?'Shown for highs and lows':'Live view only','Switch to Live'+(st.v==='pop'?' and Highs or Lows':'')+' to see the trend as days accumulate.');return}
-  const T=live.variables[st.v].timeline||[];if(T.length<2){empty(c,'Building up','The trend line starts after two observed days. '+T.length+' so far.');return}
-  const keys=['awf','gem_seamless','ecmwf_ifs025','gfs_seamless','consensus'];const br=(bestRival(ranked(live.variables[st.v].all_leads))||{}).k;
-  const roll=T.map((d,i)=>{const w=T.slice(Math.max(0,i-6),i+1);const o={date:d.date};keys.forEach(k=>{const s=w.reduce((a,x)=>a+(x[k+'_sum']||0),0),n=w.reduce((a,x)=>a+(x[k+'_n']||0),0);o[k]=n?s/n:null});return o});
+  const win=st.mode==='live'?7:30;const c=document.getElementById('time');c.replaceChildren(el('h3',{},el('span',{text:'Over time'}),el('span',{text:'Next 3 days, '+win+'-day rolling'})));
+  c.appendChild(el('p',{cls:'ask',text:st.mode==='live'?'Is AWF staying ahead week after week?':'Is AWF staying ahead month after month?'}));
+  if(!isBook()||st.v==='pop'){empty(c,st.v==='pop'?'Shown for highs and lows':'Live view only','Switch to Live'+(st.v==='pop'?' and Highs or Lows':'')+' to see the trend as days accumulate.');return}
+  const T=book().variables[st.v].timeline||[];if(T.length<2){empty(c,'Building up','The trend line starts after two observed days. '+T.length+' so far.');return}
+  const keys=['awf','gem_seamless','ecmwf_ifs025','gfs_seamless','consensus'];const br=(bestRival(ranked(book().variables[st.v].all_leads).filter(x=>keys.includes(x.k)))||{}).k;
+  const roll=T.map((d,i)=>{const w=T.slice(Math.max(0,i-win+1),i+1);const o={date:d.date};keys.forEach(k=>{const s=w.reduce((a,x)=>a+(x[k+'_sum']||0),0),n=w.reduce((a,x)=>a+(x[k+'_n']||0),0);o[k]=n?s/n:null});return o});
   const W=Math.max(340,Math.min(1060,c.clientWidth-40)),H=240,m={l:40,r:W<600?100:120,t:12,b:30};const vals=roll.flatMap(r=>keys.map(k=>r[k]).filter(ok));const lo=Math.max(0,Math.floor(Math.min(...vals)-.3)),hi=Math.ceil(Math.max(...vals)+.3);
   const X=i=>m.l+i/(roll.length-1)*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Rolling seven-day average error over time'});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Rolling average error over time'});
   for(let v=lo;v<=hi;v+=hi-lo>4?1:.5){svg.appendChild(S('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'rgba(255,255,255,.06)'}));const t=S('text',{x:m.l-8,y:Y(v)+4,'text-anchor':'end'});t.textContent=v.toFixed(v%1?1:0)+'°';svg.appendChild(t)}
-  const every=Math.ceil(roll.length/(W<600?4:8));roll.forEach((r,i)=>{if(i%every===0||i===roll.length-1){const t=S('text',{x:X(i),y:H-8,'text-anchor':'middle'});t.textContent=md(r.date);svg.appendChild(t)}});
+  const every=Math.ceil(roll.length/(W<600?4:8));roll.forEach((r,i)=>{if(i%every===0||i===roll.length-1){const t=S('text',{x:X(i),y:H-8,'text-anchor':'middle'});t.textContent=st.mode==='live'?md(r.date):monYr(+r.date.slice(0,4),+r.date.slice(5,7));svg.appendChild(t)}});
   // Area where AWF is ahead of the best rival.
   if(br){const pa=roll.map((r,i)=>[X(i),Y(r.awf)]),pb=roll.map((r,i)=>[X(i),Y(r[br])]).reverse();if(pa.every(p=>ok(p[1]))&&pb.every(p=>ok(p[1])))svg.appendChild(S('path',{d:'M'+[...pa,...pb].map(p=>p.join(',')).join(' L')+'Z',fill:'rgba(10,132,255,.08)'}))}
   const order=keys.slice().sort((a,b)=>(a==='awf')-(b==='awf')||(a===br)-(b===br));const ends=[];
@@ -325,40 +347,77 @@ function timeline(){
   const cross=S('line',{y1:m.t,y2:H-m.b,stroke:'rgba(255,255,255,.3)','stroke-dasharray':'3 3',opacity:0});svg.appendChild(cross);
   const hit=S('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'});svg.appendChild(hit);
   hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;const i=Math.max(0,Math.min(roll.length-1,Math.round((px-m.l)/(W-m.l-m.r)*(roll.length-1))));cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
-    showTip(ev,'7 days to '+md(roll[i].date),keys.filter(k=>ok(roll[i][k])).sort((a,b)=>roll[i][a]-roll[i][b]).map(k=>[colorHex(k,br),unit(roll[i][k]),SHORT[k]]))});
+    showTip(ev,win+' days to '+mdy(roll[i].date),keys.filter(k=>ok(roll[i][k])).sort((a,b)=>roll[i][a]-roll[i][b]).map(k=>[colorHex(k,br),unit(roll[i][k]),SHORT[k]]))});
   hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);hideTip()});
-  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Average miss over the previous seven observed days, forecasts 1 to 3 days ahead. Shaded where AWF is ahead of '+(SHORT[br]||'the best rival')+'.'}));
+  c.appendChild(svg);c.appendChild(el('div',{cls:'muted',text:'Average miss over the previous '+win+' observed days, forecasts 1 to 3 days ahead. Shaded where AWF is ahead of '+(SHORT[br]||'the best rival')+'.'}));
 }
 
 // By city
 let sortKey='margin',sortDir=1;
 function cities(){
-  const c=document.getElementById('cities');c.replaceChildren(el('h3',{},el('span',{text:'By city'}),el('span',{text:st.mode==='live'?'Next 3 days':'Back-test, tomorrow'})));
+  const c=document.getElementById('cities');c.replaceChildren(el('h3',{},el('span',{text:'By city'}),el('span',{text:isBook()?'Next 3 days':'Back-test, tomorrow'})));
   c.appendChild(el('p',{cls:'ask',text:'Where does AWF help most?'}));
   if(st.v==='pop'){empty(c,'Shown for highs and lows','City results compare temperature errors.');return}
   let rows;
-  if(st.mode==='live'){rows=(live.variables[st.v].stations||[]).map(s=>{const rv=['gem_seamless','ecmwf_ifs025','gfs_seamless','consensus'].filter(k=>ok(s[k])).sort((a,b)=>s[a]-s[b]);return{name:nice(s.label),awf:s.awf,rk:rv[0],rv:s[rv[0]],n:s.n}})}
+  if(isBook()){rows=(book().variables[st.v].stations||[]).map(s=>{const rv=['gem_seamless','ecmwf_ifs025','gfs_seamless','consensus'].filter(k=>ok(s[k])).sort((a,b)=>s[a]-s[b]);return{name:nice(s.label),awf:s.awf,rk:rv[0],rv:s[rv[0]],n:s.n}})}
   else{rows=(bt.variables[st.v].stations_lead1||[]).map(s=>({name:nice(B.stations[s.station]||s.station),awf:s.awf,rk:'consensus_bias_corrected',rv:s.consensus_bias_corrected,n:s.n}))}
   rows=rows.filter(r=>ok(r.awf)&&ok(r.rv)).map(r=>({...r,margin:r.awf-r.rv}));
   if(!rows.length){empty(c,'No city results yet','They fill in as forecasts are observed.');return}
   const get={name:r=>r.name,awf:r=>r.awf,rv:r=>r.rv,margin:r=>r.margin,n:r=>r.n};rows.sort((a,b)=>{const x=get[sortKey](a),y=get[sortKey](b);return(x<y?-1:x>y?1:0)*sortDir});
   const ext=Math.max(.1,...rows.map(r=>Math.abs(r.margin)));
-  const t=el('table');const th=el('tr');[['name','City'],['awf','AWF'],['rv',st.mode==='live'?'Best model':'Models, bias removed'],['margin','AWF vs it'],['n','Cases']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});const f=()=>{sortDir=sortKey===k?-sortDir:1;sortKey=k;cities();const nt=[...document.querySelectorAll('th')].find(x=>x.textContent.startsWith(lab));if(nt)nt.focus()};e.onclick=f;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();f()}};th.appendChild(e)});
+  const t=el('table');const th=el('tr');[['name','City'],['awf','AWF'],['rv',isBook()?'Best model':'Models, bias removed'],['margin','AWF vs it'],['n','Cases']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});const f=()=>{sortDir=sortKey===k?-sortDir:1;sortKey=k;cities();const nt=[...document.querySelectorAll('th')].find(x=>x.textContent.startsWith(lab));if(nt)nt.focus()};e.onclick=f;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();f()}};th.appendChild(e)});
   const thead=el('thead');thead.appendChild(th);t.appendChild(thead);const tb=el('tbody');
   rows.forEach(r=>{const tr=el('tr');const mb=el('span',{cls:'mbar'});const i=el('i');const w=Math.abs(r.margin)/ext*50;i.style.width=w+'%';i.style.left=r.margin<0?(50-w)+'%':'50%';i.style.background=r.margin<0?'#0A84FF':'#F76A1C';mb.appendChild(i);
     const mt=el('td');mt.append(sgn(r.margin,2)+'°',mb);
-    [r.name,r.awf.toFixed(2)+'°',(st.mode==='live'?SHORT[r.rk]+' ':'')+r.rv.toFixed(2)+'°'].forEach(v=>tr.appendChild(el('td',{text:v})));tr.appendChild(mt);tr.appendChild(el('td',{text:(r.n||0).toLocaleString()}));tb.appendChild(tr)});
+    [r.name,r.awf.toFixed(2)+'°',(isBook()?SHORT[r.rk]+' ':'')+r.rv.toFixed(2)+'°'].forEach(v=>tr.appendChild(el('td',{text:v})));tr.appendChild(mt);tr.appendChild(el('td',{text:(r.n||0).toLocaleString()}));tb.appendChild(tr)});
   t.appendChild(tb);c.appendChild(t);
   const ahead=rows.filter(r=>r.margin<0).length;c.appendChild(el('div',{cls:'muted',text:'AWF is closer in '+ahead+' of '+rows.length+' cities. Negative means AWF misses by less. Click a column to sort.'}));c.lastChild.style.marginTop='10px';
 }
 
+// Daily wins: per valid day, AWF's average miss against each rival's (forecasts 1 to 3 days ahead).
+let winKey='all_three_models';
+const WIN_KEYS=[['all_three_models','All three models'],['gem_seamless','GEM'],['ecmwf_ifs025','ECMWF'],['gfs_seamless','GFS'],['consensus_bias_corrected','Averaged, bias removed']];
+function dayResult(d,k){const n=d.awf_n||0;if(n<B.min_cases_per_day)return null;const a=d.awf_sum/n;const m=x=>d[x+'_n']?d[x+'_sum']/d[x+'_n']:null;
+  if(k==='all_three_models'){const v=['gem_seamless','ecmwf_ifs025','gfs_seamless'].map(m);if(v.some(x=>x==null))return null;return{a,b:Math.min(...v),win:v.every(x=>a<x)}}
+  const b=m(k);if(b==null)return null;return{a,b,win:a<b,tie:a===b}}
+function wins(){
+  const c=document.getElementById('wins');c.replaceChildren(el('h3',{},el('span',{text:'Daily wins'}),el('span',{text:modeName()+' · '+(st.v==='tmin'?'lows':'highs')})));
+  c.appendChild(el('p',{cls:'ask',text:'On how many days did AWF beat each rival?'}));
+  if(!isBook()){empty(c,'Daily results need day-by-day scores','Switch to Live'+(B.backtest&&!rec?'':' or Full record')+' to see each day.');return}
+  const v=st.v==='pop'?'tmax':st.v;const T=book().variables[v].timeline||[];const W=book().variables[v].day_wins||{};
+  const keys=WIN_KEYS.filter(([k])=>W[k]&&W[k].days);if(!keys.length){empty(c,'No complete days yet','A day counts once at least '+B.min_cases_per_day+' city forecasts for it are scored.');return}
+  if(!keys.some(([k])=>k===winKey))winKey=keys[0][0];
+  const tiles=el('div',{cls:'wt',role:'group','aria-label':'Choose a rival'});
+  keys.forEach(([k,name])=>{const w=W[k];const b=el('button',{type:'button','aria-pressed':String(k===winKey)});const pctv=Math.round(w.wins/w.days*100);
+    const bar=el('div',{cls:'bar'});const fill=el('i');bar.appendChild(fill);
+    b.append(el('div',{cls:'who',text:k==='all_three_models'?'vs all three at once':'vs '+name}),el('div',{cls:'big'},w.wins.toLocaleString(),el('small',{text:' of '+w.days.toLocaleString()+' days'})),bar,
+      el('div',{cls:'l30',text:pctv+'% won'+(w.last30_days?' · last '+Math.min(30,w.last30_days)+': '+w.last30_wins:'')}));
+    b.onclick=()=>{winKey=k;wins()};tiles.appendChild(b);requestAnimationFrame(()=>requestAnimationFrame(()=>fill.style.width=pctv+'%'))});
+  c.appendChild(tiles);
+  // Calendar: one row per month, one square per day.
+  const byMonth=new Map();T.forEach(d=>{const k=d.date.slice(0,7);if(!byMonth.has(k))byMonth.set(k,{});byMonth.get(k)[+d.date.slice(8,10)]=d});
+  const cal=el('div',{cls:'cal',role:'img','aria-label':'Each square is one day: blue when AWF won, orange when it lost'});
+  [...byMonth.keys()].sort().reverse().forEach(mk=>{const [y,mo]=mk.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
+    cal.appendChild(el('div',{text:monYr(y,mo)}));
+    const row=el('div',{cls:'days'});
+    const lastV=book().last_valid||'';for(let dd=1;dd<=31;dd++){if(dd>dim||(mk+'-'+String(dd).padStart(2,'0'))>lastV){row.appendChild(el('span'));continue}const d=byMonth.get(mk)[dd];const r=d&&dayResult(d,winKey);
+      const sq=el('span',{cls:'d'+(r?(r.win?' w':r.tie?' n':' l'):'')});
+      if(r){const date=mk+'-'+String(dd).padStart(2,'0');sq.addEventListener('pointermove',ev=>showTip(ev,mdy(date)+(r.win?' · AWF won':' · AWF lost'),[['#0A84FF',r.a.toFixed(2)+'°','AWF average miss'],['#F76A1C',r.b.toFixed(2)+'°',winKey==='all_three_models'?'best of GEM, ECMWF, GFS':SHORT[winKey]],[null,String(d.n),'city forecasts']]));sq.addEventListener('pointerleave',hideTip)}
+      row.appendChild(sq)}
+    cal.appendChild(row)});
+  c.appendChild(cal);
+  const leg=el('div',{cls:'legend'});leg.style.marginTop='12px';[['#0A84FF','AWF won the day'],['#F76A1C','Rival won the day'],['rgba(255,255,255,.05)','Not scored']].forEach(([col,t])=>{const k=el('span',{cls:'key'});k.style.background=col;leg.appendChild(el('span',{},k,t))});c.appendChild(leg);
+  c.appendChild(el('div',{cls:'muted',text:'A day is a win when AWF\'s average miss over all cities, for forecasts 1 to 3 days ahead, is smaller than the rival\'s'+(winKey==='all_three_models'?' (here: smaller than each of GEM, ECMWF and GFS)':'')+'. '+(st.v==='pop'?'Shown for daily highs. ':'')+(st.mode==='live'?'Live days fill in about two days after each forecast.':'New days are added by every daily run.')}));
+}
+
 function about(){
   const a=document.getElementById('about');a.replaceChildren();const ul=el('ul');B.rules.forEach(r=>ul.appendChild(el('li',{text:r})));a.appendChild(ul);
-  if(bt)a.appendChild(el('p',{cls:'muted',text:'Back-test: '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+', '+(bt.label||'retrospective')+'. In the back-test, model inputs were a day older than live inputs, so live accuracy should be at least as good if the models behave the same.'}));
+  if(rec)a.appendChild(el('p',{cls:'muted',text:'Full record: '+mdy(rec.first_issue)+' to '+mdy(rec.last_issue)+' issue days, '+rec.issue_days_scored+' days. Model inputs in the full record come from the Open-Meteo Previous Runs archive and are a day older than live inputs, so live accuracy should be at least as good if the models behave the same.'}));
+  if(bt&&!rec)a.appendChild(el('p',{cls:'muted',text:'Back-test: '+mdy(bt.period[0])+' to '+mdy(bt.period[1])+', '+(bt.label||'retrospective')+'. In the back-test, model inputs were a day older than live inputs, so live accuracy should be at least as good if the models behave the same.'}));
   const dl=el('p',{cls:'muted'});dl.append('Data: ',el('a',{href:'scoreboard.json',text:'scoreboard.json'}),'  ·  ',el('a',{href:'../../../evidence/awf_v2_holdout_test.json',text:'back-test evidence'}));a.appendChild(dl);
 }
 
-function go(){history.replaceState(null,'','#'+[st.mode,st.v,st.lead==null?'all':st.lead].join('/'));hideTip();controls();board();h2h();bylead();timeline();cities()}
+function go(){history.replaceState(null,'','#'+[st.mode,st.v,st.lead==null?'all':st.lead].join('/'));hideTip();controls();wins();board();h2h();bylead();timeline();cities()}
 hero();go();about();
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{bylead();timeline();h2h();},150)});
 document.getElementById('footer').append('Observations: Environment and Climate Change Canada. Model forecasts (GEM, ECMWF IFS, GFS): weather data by ',el('a',{href:'https://open-meteo.com/',text:'Open-Meteo.com'}),' (',el('a',{href:'https://creativecommons.org/licenses/by/4.0/',text:'CC BY 4.0'}),'). Experimental, not an official forecast.');
