@@ -53,11 +53,11 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 /* One row of controls: search first, then the event filters. Scrolls sideways on small screens. */
 .bar{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px;
--webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
 .bar::-webkit-scrollbar{display:none}
 .bar>*{flex:none}
 .glass{background:rgba(18,20,34,.62);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-input[type=search]{width:230px;color:var(--text);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px}
+input[type=search]{width:210px;color:var(--text);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px}
 input[type=search]::placeholder{color:var(--faint)}
 /* One tab style across the site: off = grey text, hover = faint fill, on = white pill. The dot stays as the colour key. */
 .chip{color:var(--sub);font:inherit;font-size:13.5px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;user-select:none;-webkit-user-select:none;transition:background .2s,color .2s,border-color .2s}
@@ -67,12 +67,12 @@ input[type=search]::placeholder{color:var(--faint)}
 .chip[aria-pressed=true] .dot{box-shadow:none}
 .yr{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:500;color:var(--sub)}
 .yr span{min-width:70px}
-input[type=range]{width:110px;accent-color:#64D2FF;margin:0}
+input[type=range]{width:92px;accent-color:#64D2FF;margin:0}
 .chip:focus-visible,.btn:focus-visible,.x:focus-visible,input:focus-visible,.ctl button:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
 .qc{font-size:12.5px;color:var(--sub);white-space:nowrap}
 /* Bottom edge: credits left, hint centre, view buttons right. */
 .foot{position:fixed;left:16px;bottom:12px;z-index:4;color:var(--faint);font-size:11.5px;max-width:min(560px,calc(100% - 90px));pointer-events:none}
-.hint{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;color:rgba(235,235,245,.62);font-size:12.5px;letter-spacing:.01em;transition:opacity .8s ease}
+.hint{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;color:rgba(235,235,245,.8);font-size:12px;letter-spacing:.01em;background:rgba(16,22,34,.72);border:1px solid rgba(100,210,255,.16);border-radius:999px;padding:6px 13px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity .8s ease}
 .hint.gone{opacity:0}
 .ctl{position:fixed;right:16px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:8px}
 .ctl button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;color:#e9ecff;cursor:pointer;transition:background .15s,transform .15s}
@@ -94,7 +94,7 @@ border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 20px;over
 svg.spark{display:block;margin-top:6px;max-width:100%;height:auto}
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{padding:5px 6px;border-top:1px solid var(--line);text-align:left}th{color:var(--sub);font-weight:500}
 @media (max-width:820px){.wrap{padding:16px 14px 10px}.pill{font-size:12px}input[type=search]{width:200px}
-#panel{left:8px;right:8px;bottom:8px;top:auto!important;width:auto;max-width:none;max-height:62%}.foot{display:none}.hint{left:16px;transform:none;bottom:22px;white-space:normal;max-width:calc(100% - 90px)}}
+#panel{left:8px;right:8px;bottom:8px;top:auto!important;width:auto;max-width:none;max-height:62%}.foot{display:none}.hint{left:14px;transform:none;bottom:18px;white-space:normal;max-width:calc(100% - 84px);border-radius:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div class="sky" id="stage" tabindex="0" role="application" aria-label="Weather web. Drag to move, scroll to zoom, plus and minus keys to zoom, arrow keys to move, Escape closes details."><canvas id="c"></canvas></div>
@@ -217,8 +217,9 @@ function render(now=performance.now()){
     const fs=drv?Math.round((11.5+6.5*Math.sqrt(n.deg/MAXDEG))*Math.min(1.3,.9+.12*Math.sqrt(z))):11;
     const L=label(n,fs),w=L.w,h=fs;
     // Try above the light, then below; skip the name if both would overlap a placed one.
-    const pad=drv?6:5,spots=drv?[y-r-7,y+r+fs+3]:[y+r+fs+2,y-r-5];let yy=null,b=null;
-    for(const t of spots){const c={x0:x-w/2-pad,x1:x+w/2+pad,y0:t-h-1,y1:t+4};if(c.x0<6||c.x1>W-6||c.y0<TOP||c.y1>H-30)continue;if(boxes.some(o=>c.x0<o.x1&&c.x1>o.x0&&c.y0<o.y1&&c.y1>o.y0))continue;yy=t;b=c;break}
+    // Boxes carry a margin so neighbouring names keep clear air between them, glow included.
+    const pad=drv?12:7,vm=drv?Math.round(fs*.45):4,spots=drv?[y-r-7,y+r+fs+3]:[y+r+fs+2,y-r-5];let yy=null,b=null;
+    for(const t of spots){const c={x0:x-w/2-pad,x1:x+w/2+pad,y0:t-h-1-vm,y1:t+4+vm};if(c.x0<6||c.x1>W-6||c.y0<TOP||c.y1>H-74)continue;if(boxes.some(o=>c.x0<o.x1&&c.x1>o.x0&&c.y0<o.y1&&c.y1>o.y0))continue;yy=t;b=c;break}
     if(!b)continue;boxes.push(b);
     const fade=drv?1:Math.min(1,(z-3)/1.5+.35);ctx.globalAlpha=(dim?.18:1)*(n===sel||(hi&&hi.nodes.has(n))?1:fade);
     ctx.drawImage(L.c,Math.round(x-L.cw/2/LDPR),Math.round(yy-L.base/LDPR),L.cw/LDPR,L.ch/LDPR);LBOX.push([b,n])}
