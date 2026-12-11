@@ -364,6 +364,14 @@ def update(root, offline=False, today=None, progress=None, render=True):
     if render:
         from .dashboard import render as render_dashboard
         render_dashboard(root)
+        try:
+            # Re-render the weather web page so it carries the site's current header and nav.
+            # The graph itself is built by the research layer (weather_graph.py), not here.
+            if (root / "outputs/graph/weather_graph.json").exists():
+                from .graph_view import render as render_graph
+                render_graph(root)
+        except Exception as exc:  # noqa: BLE001
+            print(f"Weather web page not updated: {exc}", file=sys.stderr)
     return {"run_id": published["run_id"], "anchor_date": str(anchor), "health": health["status"],
             "forecast_source": result["forecast_source"], "issue_date": result["issue_date"],
             "errors": len(errors), "model_forecast_errors": len(v2_errors), "archived_issue": archived,

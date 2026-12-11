@@ -34,7 +34,9 @@ body{margin:0;color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"
 background:#05070d;min-height:100vh}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1100px 560px at 12% -10%,rgba(10,132,255,.26),transparent 60%),radial-gradient(900px 520px at 100% 0%,rgba(191,90,242,.18),transparent 60%),#05070d}
 .wrap{max-width:1100px;margin:0 auto;padding:22px 22px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:16px}header>.pill{justify-self:end}
+@media (max-width:700px){header{grid-template-columns:1fr auto}header .hnav{grid-column:1/-1;grid-row:2}header .hnav a{flex:1;text-align:center}}
+@media (max-width:820px){header>.pill{font-size:12px}}
 .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
 .brand span{color:var(--sub);font-weight:500}
 .hnav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
