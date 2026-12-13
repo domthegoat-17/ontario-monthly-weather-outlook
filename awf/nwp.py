@@ -8,7 +8,9 @@ present.
 
 Two stores, both raw responses saved unchanged with provenance (gitignored):
 
-- data/raw/nwp_comparison: the history fetched by scripts/fetch_nwp_archive.py.
+- data/raw/nwp_comparison: the history fetched by scripts/fetch_nwp_archive.py. A city
+  added later gets its history from backfill_archive, which the daily update calls with
+  a per-run request budget so a batch of new cities fills in over a few runs.
 - data/raw/nwp_live: one response per station per run day, fetched by the daily update.
   It carries the last 40 days of previous_dayK values (extending the history) and the
   latest run for the coming days (the live inputs).
@@ -117,6 +119,110 @@ def load_history(root, station_ids, through=None):
                 if end <= retrieved and day not in store:
                     store[day] = v
     return out
+
+
+BACKFILL_GROUP = "all3"
+BACKFILL_FIRST = date(2024, 2, 1)   # the correction layer's first issue day (mos_eval.FIRST_ISSUE)
+BACKFILL_MONTHS = 3
+BACKFILL_LAG_DAYS = 10              # newer days come from the live responses (LIVE_PAST_DAYS)
+
+
+def backfill_jobs(root, stations, today):
+    """(station, chunk start, chunk end, path, backfill end) for history chunks a target lacks.
+
+    Only targets with no history at all are backfilled, so the cities the correction
+    layer was tuned and tested on keep exactly the files they were tested with. Chunks
+    are three calendar months from BACKFILL_FIRST, the last one ending BACKFILL_LAG_DAYS
+    before ``today``; one request carries all three models.
+    """
+    folder = Path(root) / ARCHIVE_DIR
+    have = {p.name.split("_")[0] for p in folder.glob("*.json")} if folder.exists() else set()
+    end = today - timedelta(days=BACKFILL_LAG_DAYS)
+    jobs = []
+    for s in stations:
+        done = sorted(folder.glob(f"{s['id']}_{BACKFILL_GROUP}_*.json")) if folder.exists() else []
+        if s["id"] in have and not done:
+            continue
+        # A backfill keeps the end date it started with (stored in every chunk), so it
+        # only fills its own gaps; after that the live responses extend the history.
+        if done:
+            planned = json.loads(done[0].read_text(encoding="utf-8")).get("backfill_end")
+            if planned is None:
+                continue   # fetched by scripts/fetch_nwp_archive.py, complete by construction
+            stop = date.fromisoformat(planned)
+        else:
+            stop = end
+        cur = BACKFILL_FIRST
+        while cur < stop:
+            m = cur.month - 1 + BACKFILL_MONTHS
+            nxt = date(cur.year + m // 12, m % 12 + 1, 1)
+            path = folder / f"{s['id']}_{BACKFILL_GROUP}_{cur}.json"
+            if not path.exists():
+                jobs.append((s, cur, min(nxt, stop), path, stop))
+            cur = nxt
+    return jobs
+
+
+def _fetch_history(job, hourly):
+    s, a, b, path, stop = job
+    url = (f"{API}?latitude={s['lat']}&longitude={s['lon']}&hourly={hourly}&models={','.join(MODELS)}"
+           f"&start_date={a}&end_date={b}&timezone=GMT")
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=180) as r:
+                body = r.read()
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 502, 503, 504) and attempt < 3:
+                time.sleep(65); continue
+            raise
+        except OSError:
+            # Long requests are sometimes dropped mid-way; a pause and a retry usually works.
+            if attempt < 3:
+                time.sleep(20 * (attempt + 1)); continue
+            raise
+    payload = {"retrieved_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "url": url,
+               "station_identifier": s["id"], "source": "Open-Meteo Previous Runs API, CC BY 4.0",
+               "backfill_end": str(stop), "response": json.loads(body)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
+    tmp.replace(path)
+    return job
+
+
+def backfill_archive(root, stations, today=None, max_requests=120, max_minutes=20, workers=4, progress=None):
+    """Fetch missing model history for newly added targets, within a per-call budget.
+
+    A three-month, three-model request takes the service 20 to 60 seconds and counts as
+    about 30 calls against Open-Meteo's free daily limit, so one run fetches at most
+    ``max_requests`` chunks and stops starting new ones after ``max_minutes``; the rest
+    follows on the next runs. Jobs run city by city, so early cities finish first.
+    Returns {"fetched": n, "remaining": n, "errors": [...]}. Never raises for network errors.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    today = today or issue_date_for(datetime.now(timezone.utc))
+    jobs = backfill_jobs(root, stations, today)
+    hourly = ",".join(f"{v}_previous_day{k}" for v in ("temperature_2m", "precipitation") for k in range(1, MAX_PREVIOUS_DAY + 1))
+    deadline = time.monotonic() + max_minutes * 60
+    fetched, errors, queue = 0, [], list(jobs[:max_requests])
+    with ThreadPoolExecutor(workers) as ex:
+        running = set()
+        while queue or running:
+            while queue and len(running) < workers and time.monotonic() < deadline and len(errors) < 3:
+                running.add(ex.submit(_fetch_history, queue.pop(0), hourly))
+            if not running:
+                break
+            done = next(as_completed(running))
+            running.discard(done)
+            try:
+                s, a = done.result()[:2]
+                fetched += 1
+                if progress:
+                    progress(f"model history {s['label']} {a}")
+            except (OSError, ValueError) as exc:
+                errors.append({"source": "nwp_history", "error": str(exc)[:200]})
+    return {"fetched": fetched, "remaining": len(jobs) - fetched, "errors": errors}
 
 
 def live_url(station):

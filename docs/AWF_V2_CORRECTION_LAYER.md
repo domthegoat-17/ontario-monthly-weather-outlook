@@ -8,7 +8,7 @@ The earlier comparison (`evidence/nwp_comparison.json`, `scripts/compare_nwp.py`
 
 ## What it does
 
-For each of the 23 Ontario cities, both temperature variables, precipitation, and each lead from 0 (the issue day) to 7, AWF v2 learns online from ECCC observations (`awf/mos.py`):
+For each of the 53 Ontario cities, both temperature variables, precipitation, and each lead from 0 (the issue day) to 7, AWF v2 learns online from ECCC observations (`awf/mos.py`):
 
 - Max and min temperature: an exponentially weighted ridge regression. The target is observed minus climatology. The predictors are GEM, ECMWF IFS and GFS minus climatology, plus a seasonal cycle. Weights start as an equal three-model average with no correction and move as evidence accumulates. With forgetting 0.995, observations have a half-life of about 140 days.
 - Chance of 1 mm or more: online logistic regression on the fraction of models with 1 mm or more, the mean log model amount, and climatological frequency.
@@ -19,7 +19,7 @@ Climatology is the trend-aware edition from `awf/adaptive.py`, chosen by issue y
 
 ## Data and timing
 
-- Model forecasts: Open-Meteo Previous Runs API (CC BY 4.0). The history comes from `scripts/fetch_nwp_archive.py` (GEM and ECMWF from 2024-02, GFS from 2021-04, all 23 cities), stored raw in `data/raw/nwp_comparison`. Live responses are saved by every daily run in `data/raw/nwp_live`. They also extend the history with the last 40 days.
+- Model forecasts: Open-Meteo Previous Runs API (CC BY 4.0). The history comes from `scripts/fetch_nwp_archive.py` (GEM and ECMWF from 2024-02, GFS from 2021-04, for the 11 original cities; all three models from 2024-02 for every city added since), stored raw in `data/raw/nwp_comparison`. Live responses are saved by every daily run in `data/raw/nwp_live`. They also extend the history with the last 40 days. A city added to the network gets its model history from `awf.nwp.backfill_archive`, which every daily run calls with a request budget, so a batch of new cities fills in over the first few runs. The settings were chosen on the 23 cities of the time, on development data before 2025-04; the 30 cities added on 2026-12-13 use them unchanged and played no part in choosing them, so their scores are out of sample too.
 - Hourly values are reduced to the ECCC climate day (06 to 06 UTC) as max, min and total. A day counts only if all 24 hours are present.
 - Conservative lead mapping (`awf/nwp.py`): day L is trained and tested on the archived value made L+1 days earlier. Live day L uses the newest run, started at 00 UTC on the issue date or later. For every hour of the target day, that run is no older than the tested one. The issue date is the UTC date 10 hours earlier, by which time the 00 UTC runs are normally published.
 - Observations reach the learner two days after the issue date, as ECCC daily values do in practice.

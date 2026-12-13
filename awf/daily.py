@@ -265,6 +265,10 @@ def update(root, offline=False, today=None, progress=None, render=True):
                "lead2_tmax": adaptive.attribution(prep, res, row, settings, lead=2, var=0),
                "note": "Exact decomposition of the regression member's max temperature anomaly forecast into contributions from each network station's anomalies today and yesterday, in degC. The published forecast also blends analogs."}
     labels = {s["id"]: s for s in stations}
+    backfill = None
+    if not offline:
+        # Cities added to the network get their model history over the first few runs.
+        backfill = nwp.backfill_archive(root, [s for s in stations if s["role"] == "target"], today=issue_date, progress=progress)
     try:
         v2_forecasts, v2_errors, v2 = forecast_v2(root, prep, res, issue_date, offline=offline,
                                                   progress=progress, statistical=forecasts)
@@ -273,7 +277,7 @@ def update(root, offline=False, today=None, progress=None, render=True):
         v2_forecasts, v2_errors, v2 = None, [{"source": "awf_v2", "error": str(exc)[:300]}], None
     for point in forecasts + (v2_forecasts or []):
         s = labels[point["station_identifier"]]
-        point.update(label=s["label"], station_name=s["name"], lat=s["lat"], lon=s["lon"])
+        point.update(label=s["label"], station_name=s["name"], lat=s["lat"], lon=s["lon"], region=s.get("region"))
     anchor = prep.dates[row]
     trailing_start = anchor - timedelta(days=365)
     trailing = score(prep, res, trailing_start, anchor - timedelta(days=settings.horizons))
@@ -281,7 +285,7 @@ def update(root, offline=False, today=None, progress=None, render=True):
     for j, s in enumerate(stations):
         k = data.stations.index(s["id"])
         z = prep.z_same[row, k]
-        upstream.append({"id": s["id"], "label": s["label"], "role": s["role"], "lat": s["lat"], "lon": s["lon"],
+        upstream.append({"id": s["id"], "label": s["label"], "role": s["role"], "region": s.get("region"), "lat": s["lat"], "lon": s["lon"],
                          "tmax_c": None if not np.isfinite(data.values[row, k, 0]) else float(data.values[row, k, 0]),
                          "tmax_anomaly_sd": None if not np.isfinite(z[0]) else round(float(z[0]), 2),
                          "precip_mm": None if not np.isfinite(data.values[row, k, 2]) else float(data.values[row, k, 2]),
@@ -307,6 +311,8 @@ def update(root, offline=False, today=None, progress=None, render=True):
         write_json(root / "outputs/daily/health.json", health)
         return {"run_id": previous["run_id"], "anchor_date": previous["anchor_date"], "health": "stale",
                 "errors": len(errors), "archived_issue": None, "preserved": True}
+    order = daily_sources.city_order(config)
+    shown = lambda points: sorted(points, key=lambda p: order.get(p["station_identifier"], len(order)))
     issue = {"schema_version": SCHEMA, "model_version": __version__, "anchor_date": str(anchor),
              "issued_at_utc": now.isoformat(), "settings": settings.as_dict(), "forecasts": forecasts}
     archived = archive_forecast(root, issue)
@@ -326,9 +332,10 @@ def update(root, offline=False, today=None, progress=None, render=True):
         "issue_date": v2["info"]["issue_date"] if v2_forecasts else None,
         "forecast_source": "awf_v2" if v2_forecasts else "statistical",
         "awf_v2": v2["info"] if v2_forecasts else None, "awf_v2_errors": v2_errors,
+        "model_history_backfill": backfill,
         "settings": settings.as_dict(), "tuning_manifest": "config/daily_model.json",
-        "forecasts": v2_forecasts or forecasts, "forecasts_statistical": forecasts,
-        "observed_recent": observed_recent, "network_state": upstream,
+        "forecasts": shown(v2_forecasts or forecasts), "forecasts_statistical": shown(forecasts),
+        "observed_recent": observed_recent, "network_state": upstream, "regions": [r["name"] for r in config.get("regions", [])],
         "drivers": dict(drivers, awf_v2_lead1_tmax=v2["drivers"] if v2_forecasts else None),
         "trailing_365_day_walk_forward": trailing, "prospective_verification": {k: v for k, v in pro.items() if k != "recent_cases"},
         "prospective_verification_v2": {k: v for k, v in pro_v2.items() if k != "recent_cases"},

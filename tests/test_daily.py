@@ -157,6 +157,20 @@ class Causality(unittest.TestCase):
             self.assertAlmostEqual(total, a["regression_member_anomaly"], places=9)
             self.assertEqual([s["contribution"] for s in a["stations"] if s["id"] == "N0"], [0.0])
 
+    def test_upstream_station_made_target_leaves_other_forecasts_unchanged(self):
+        data, stations = synthetic()
+        row = 2500
+        prep = adaptive.prepare(data, stations, SMALL)
+        before = adaptive.physical(prep, adaptive.run(prep, SMALL, end_row=row), row)
+        promoted = [dict(s, role="target") if s["id"] == "U1" else s for s in stations]
+        prep2 = adaptive.prepare(data, promoted, SMALL)
+        np.testing.assert_allclose(prep.pcs, prep2.pcs)
+        after = adaptive.physical(prep2, adaptive.run(prep2, SMALL, end_row=row), row)
+        by_id = {p["station_identifier"]: p for p in after}
+        for p in before:
+            self.assertEqual(p, by_id[p["station_identifier"]])
+        self.assertIn("U1", by_id)
+
     def test_attribution_sums_to_regression_forecast(self):
         data, stations = synthetic()
         prep = adaptive.prepare(data, stations, SMALL)
@@ -194,6 +208,19 @@ class Separation(unittest.TestCase):
         source = (Path(__file__).parents[1] / "awf/pipeline.py").read_text(encoding="utf-8")
         for name in ("adaptive", "daily", "dashboard"):
             self.assertNotIn(f"from .{name}", source)
+
+
+
+class NetworkConfig(unittest.TestCase):
+    def test_every_target_has_a_listed_region(self):
+        config = daily_sources.load_network(Path(__file__).resolve().parents[1])
+        targets = [s for s in config["stations"] if s["role"] == "target"]
+        self.assertGreaterEqual(len(targets), 50)
+        names = [r["name"] for r in config["regions"]]
+        for s in targets:
+            self.assertIn(s.get("region"), names, s["label"])
+        self.assertEqual(sorted(daily_sources.city_order(config)), sorted(s["id"] for s in targets))
+        self.assertEqual(len({s["label"] for s in targets}), len(targets))
 
 
 if __name__ == "__main__":

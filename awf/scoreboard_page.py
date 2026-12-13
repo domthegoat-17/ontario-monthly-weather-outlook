@@ -76,7 +76,7 @@ background:rgba(16,18,26,.78);border:1px solid var(--line);backdrop-filter:blur(
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}
 .card .what{color:var(--sub);font-size:14px;margin:6px 0 14px;text-wrap:pretty}
-.full{grid-column:1/-1}#cities td{white-space:nowrap}
+.full{grid-column:1/-1}#cities td{white-space:nowrap}#cities .regseg{margin:2px 0 12px}.regtab .mbar{width:56px}@media (max-width:820px){.regtab th:nth-child(2),.regtab td:nth-child(2){display:none}}#cities tbody tr[tabindex]:hover td{background:rgba(255,255,255,.04)}#cities tbody tr[tabindex]:focus-visible{outline:2px solid var(--rain);outline-offset:-2px}
 .hide{display:none!important}
 .row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 70px;align-items:center;gap:14px;padding:10px 8px;border-top:1px solid var(--line);border-radius:12px;transition:background .2s}
 .row:first-of-type{border-top:0}.row:hover{background:rgba(255,255,255,.04)}
@@ -395,23 +395,45 @@ function bench(){
   c.appendChild(w);
 }
 
-// 7. City by city.
-let sortKey='edge',sortDir=-1;
+// 7. City by city, grouped by region when the network has regions.
+let sortKey='edge',sortDir=-1,regSel='all';
+const RG=(B.regions&&B.regions.by_station)||{},RGO=((B.regions&&B.regions.order)||[]);
 function cities(){
   const c=document.getElementById('cities');c.classList.toggle('hide',isPop());if(isPop())return;
   head(c,'City by city','Average miss for each city, forecasts made 1 to 3 days ahead, against the best of GEM, ECMWF and GFS there. Last column: how much closer AWF was, in °C.');
   const S0=(book().variables[st.v].stations||[]);
-  let rows=S0.map(s=>{const rv=['gem_seamless','ecmwf_ifs025','gfs_seamless'].filter(k=>ok(s[k])).sort((a,b)=>s[a]-s[b]);return{name:nice(s.label),awf:s.awf,rk:rv[0],rv:s[rv[0]]}}).filter(r=>ok(r.awf)&&ok(r.rv)).map(r=>({...r,edge:r.rv-r.awf}));
-  if(!rows.length){empty(c,'No city results yet','They fill in as forecasts are scored.');return}
+  const MK=['gem_seamless','ecmwf_ifs025','gfs_seamless'];
+  let all=S0.map(s=>{const rv=MK.filter(k=>ok(s[k])).sort((a,b)=>s[a]-s[b]);return{s,name:nice(s.label),reg:RG[s.station]||'',awf:s.awf,rk:rv[0],rv:s[rv[0]],n:s.n||0}}).filter(r=>ok(r.awf)&&ok(r.rv)).map(r=>({...r,edge:r.rv-r.awf}));
+  if(!all.length){empty(c,'No city results yet','They fill in as forecasts are scored.');return}
+  const regs=RGO.filter(r=>all.some(x=>x.reg===r));
+  if(regs.length>1){
+    if(regSel!=='all'&&!regs.includes(regSel))regSel='all';
+    const seg=el('div',{cls:'seg regseg',role:'group','aria-label':'Region'});
+    [['all','By region']].concat(regs.map(r=>[r,r])).forEach(([k,lab])=>{const b=el('button',{type:'button',text:lab,'aria-pressed':regSel===k?'true':'false'});b.onclick=()=>{regSel=k;cities();const nb=[...c.querySelectorAll('.regseg button')].find(x=>x.textContent===lab);if(nb)nb.focus()};seg.appendChild(b)});
+    c.appendChild(seg);
+  }else regSel='city';
+  const ext=Math.max(.2,...all.map(r=>Math.abs(r.edge)));
+  const bar=(td,edge)=>{const mb=el('span',{cls:'mbar'});const i=el('i');i.style.width=Math.min(100,Math.abs(edge)/ext*100)+'%';if(edge<0)i.style.background='#F76A1C';mb.appendChild(i);const es=Math.abs(edge).toFixed(1);td.append((edge<0&&es!=='0.0'?'-':'')+es+'°',mb)};
+  const t=el('table');const thead=el('thead'),th=el('tr'),tb=el('tbody');
+  if(regSel==='all'){
+    // One row per region: case-weighted average miss of its cities, AWF against each model, best model shown.
+    const rows=regs.map(r=>{const m=all.filter(x=>x.reg===r);const w=m.reduce((q,x)=>q+x.n,0)||m.length;const avgK=k=>{const z=m.filter(x=>ok(x.s[k]));const ww=z.reduce((q,x)=>q+(x.n||1),0);return ww?z.reduce((q,x)=>q+x.s[k]*(x.n||1),0)/ww:null};
+      const a=avgK('awf');const rv=MK.map(k=>[k,avgK(k)]).filter(x=>ok(x[1])).sort((p,q)=>p[1]-q[1])[0];return{name:r,n:m.length,ahead:m.filter(x=>x.edge>0).length,awf:a,rk:rv[0],rv:rv[1],edge:rv[1]-a}});
+    ['Region','Ahead in','AWF','Best model','AWF closer by'].forEach(l=>th.appendChild(el('th',{text:l,style:'cursor:default'})));
+    rows.forEach(r=>{const tr=el('tr');[r.name,r.ahead+' of '+r.n,unitS(r.awf),NAME[r.rk]+' '+unitS(r.rv)].forEach(v=>tr.appendChild(el('td',{text:v})));const mt=el('td');bar(mt,r.edge);tr.appendChild(mt);
+      tr.style.cursor='pointer';tr.tabIndex=0;tr.onclick=()=>{regSel=r.name;cities()};tr.onkeydown=ev=>{if(ev.key==='Enter'){regSel=r.name;cities()}};tb.appendChild(tr)});
+    t.className='regtab';thead.appendChild(th);t.append(thead,tb);c.appendChild(t);
+    const ahead=all.filter(r=>r.edge>0).length;c.appendChild(el('p',{cls:'muted note',text:'AWF is more accurate in '+ahead+' of '+all.length+' cities. Northern stations are farther apart and their weather is harder to forecast, so misses there are larger for every source. Click a region to see its cities.'}));
+    return;
+  }
+  let rows=regSel==='city'?all:all.filter(r=>r.reg===regSel);
   const get={name:r=>r.name,awf:r=>r.awf,rv:r=>r.rv,edge:r=>r.edge};rows.sort((a,b)=>{const x=get[sortKey](a),y=get[sortKey](b);return(x<y?-1:x>y?1:0)*sortDir});
-  const ext=Math.max(.2,...rows.map(r=>Math.abs(r.edge)));
-  const t=el('table');const th=el('tr');[['name','City'],['awf','AWF'],['rv','Best model'],['edge','AWF closer by']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});
+  [['name','City'],['awf','AWF'],['rv','Best model'],['edge','AWF closer by']].forEach(([k,lab])=>{const e=el('th',{text:lab+(sortKey===k?(sortDir>0?' ↑':' ↓'):''),tabindex:0,'aria-sort':sortKey===k?(sortDir>0?'ascending':'descending'):'none'});
     const f=()=>{sortDir=sortKey===k?-sortDir:(k==='name'?1:-1);sortKey=k;cities();const nt=[...c.querySelectorAll('th')].find(x=>x.textContent.startsWith(lab));if(nt)nt.focus()};e.onclick=f;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();f()}};th.appendChild(e)});
-  const thead=el('thead');thead.appendChild(th);t.appendChild(thead);const tb=el('tbody');
-  rows.forEach(r=>{const tr=el('tr');[r.name,unitS(r.awf),NAME[r.rk]+' '+unitS(r.rv)].forEach(v=>tr.appendChild(el('td',{text:v})));
-    const mt=el('td');const mb=el('span',{cls:'mbar'});const i=el('i');i.style.width=Math.max(0,r.edge)/ext*100+'%';if(r.edge<0)i.style.background='#F76A1C',i.style.width=Math.abs(r.edge)/ext*100+'%';mb.appendChild(i);const es=Math.abs(r.edge).toFixed(1);mt.append((r.edge<0&&es!=='0.0'?'-':'')+es+'°',mb);tr.appendChild(mt);tb.appendChild(tr)});
+  thead.appendChild(th);t.appendChild(thead);
+  rows.forEach(r=>{const tr=el('tr');[r.name,unitS(r.awf),NAME[r.rk]+' '+unitS(r.rv)].forEach(v=>tr.appendChild(el('td',{text:v})));const mt=el('td');bar(mt,r.edge);tr.appendChild(mt);tb.appendChild(tr)});
   t.appendChild(tb);c.appendChild(t);
-  const ahead=rows.filter(r=>r.edge>0).length;c.appendChild(el('p',{cls:'muted note',text:'AWF is more accurate in '+ahead+' of '+rows.length+' cities. Click a column to sort.'}));
+  const ahead=rows.filter(r=>r.edge>0).length;c.appendChild(el('p',{cls:'muted note',text:'AWF is more accurate in '+ahead+' of '+rows.length+' cities'+(regSel==='city'?'':' in this region')+'. Click a column to sort.'}));
 }
 
 function about(){
