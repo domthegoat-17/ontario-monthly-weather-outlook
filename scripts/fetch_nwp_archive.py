@@ -8,6 +8,10 @@ services' own issued forecasts are not publicly archived.
 
 Responses are saved unchanged under data/raw/nwp_comparison (gitignored). Existing
 files are reused, so the script can be re-run after an interruption.
+
+The 11 original cities have the longer GEM/ECMWF and GFS history (GFS from 2021, used
+by the earlier raw-model comparison). Every other target gets the three-model history from 2024-02 through
+awf.nwp.backfill_archive, which the daily update also runs within a per-run budget.
 """
 
 import json
@@ -27,9 +31,9 @@ GROUPS = {
     "gem_ecmwf": ("gem_seamless,ecmwf_ifs025", date(2024, 2, 1), date(2026, 12, 2)),
     "gfs": ("gfs_seamless", date(2021, 4, 1), date(2026, 12, 2)),
 }
-# Cities added after tuning ("patterns": false) need only the three-model period, which
-# is all the correction layer trains on. One request carries all three models.
-LATE_GROUPS = {"all3": ("gem_seamless,ecmwf_ifs025,gfs_seamless", date(2024, 2, 1), date(2026, 12, 2))}
+# The 11 original target cities, which keep the longer two-group history.
+ORIGINAL = {"6158355", "6105978", "6144478", "6139530", "6117700", "6068145", "6085695", "6057591",
+         "6078282", "6048268", "6034073"}
 
 
 def chunks(start, end, months=3):
@@ -47,9 +51,9 @@ def main():
     hourly = ",".join(f"{v}_previous_day{k}" for v in ("temperature_2m", "precipitation") for k in LEADS)
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = []
-    for s in targets:
-        groups = GROUPS if s.get("patterns", True) else LATE_GROUPS
-        jobs += [(s, g, a, b, groups[g][0]) for g, (_, first, last) in groups.items() for a, b in chunks(first, last)]
+    original = [s for s in targets if s["id"] in ORIGINAL]
+    for s in original:
+        jobs += [(s, g, a, b, GROUPS[g][0]) for g, (_, first, last) in GROUPS.items() for a, b in chunks(first, last)]
     for n, (s, g, a, b, models) in enumerate(jobs, 1):
         path = OUT / f"{s['id']}_{g}_{a}.json"
         if path.exists():
@@ -71,7 +75,13 @@ def main():
         path.write_text(json.dumps(payload), encoding="utf-8")
         print(f"{n}/{len(jobs)} {s['label']} {g} {a}", flush=True)
         time.sleep(1.5)
-    return 0
+    sys.path.insert(0, str(ROOT))
+    from awf import nwp
+    while True:
+        r = nwp.backfill_archive(ROOT, targets, progress=lambda m: print(m, flush=True))
+        print(r, flush=True)
+        if not r["fetched"] or not r["remaining"]:
+            return 0 if not r["remaining"] else 1
 
 
 if __name__ == "__main__":

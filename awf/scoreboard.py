@@ -463,8 +463,10 @@ def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
     none and ``rebuild_missing`` is set."""
     root = Path(root)
     data = daily_sources.load(root)
-    stations = daily_sources.load_network(root)["stations"]
+    network = daily_sources.load_network(root)
+    stations = network["stations"]
     labels = {s["id"]: s["label"] for s in stations}
+    regions = {s["id"]: s["region"] for s in stations if s.get("region")}
     archived = len(list((root / ARCHIVE).glob("*.json"))) if (root / ARCHIVE).exists() else 0
     previous = root / OUT_DIR / "scoreboard.json"
     record = None
@@ -499,6 +501,7 @@ def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
         "sources": [{"key": k, "label": n, "rival": r} for k, n, r in SOURCES]
                    + [{"key": "model_fraction", "label": "Share of models showing rain", "rival": True}],
         "stations": labels,
+        "regions": {"order": [r["name"] for r in network.get("regions", [])], "by_station": regions},
         "live": score_book(collect_cases(root, data), labels),
         "record": record,
         "backtest": backtest(root),

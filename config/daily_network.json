@@ -1,7 +1,92 @@
 {
   "schema_version": "1.0.0",
-  "description": "Daily adaptive network: Ontario target points plus upstream stations whose recent weather is used as predictors. Targets marked patterns false were added after tuning (2026-12-08); they are forecast but do not enter the network patterns, so the tuned and tested model for the original stations is unchanged. ECCC names and coordinates come from the ECCC climate-stations collection; GHCN-Daily coordinates are filled from source responses by scripts/fill_network_metadata.py.",
+  "description": "Daily adaptive network: Ontario target points plus upstream stations whose recent weather is used as predictors. Targets marked patterns false were added after tuning (2026-12-08 and 2026-12-13); they are forecast but do not enter the network patterns, so the tuned and tested model for the original stations is unchanged. ECCC names and coordinates come from the ECCC climate-stations collection; GHCN-Daily coordinates are filled from source responses by scripts/fill_network_metadata.py. On 2026-12-13 eight upstream Ontario stations also became targets; their role changed but they stay in the network patterns exactly as tuned. regions groups the targets for the site and the scoreboard, in display order.",
   "history_start": "2000-01-01",
+  "regions": [
+    {
+      "name": "Central",
+      "cities": [
+        "6158355",
+        "6153193",
+        "6155875",
+        "6117700",
+        "6139148",
+        "6166415",
+        "6115529",
+        "6116257"
+      ]
+    },
+    {
+      "name": "Southwest",
+      "cities": [
+        "6144478",
+        "6139530",
+        "6144239",
+        "6142286",
+        "6140942",
+        "6127510",
+        "6131414",
+        "6131983",
+        "6122847",
+        "6145504",
+        "6128330"
+      ]
+    },
+    {
+      "name": "East",
+      "cities": [
+        "6105978",
+        "6104142",
+        "6101874",
+        "6106367",
+        "6100970",
+        "6158875",
+        "616I001",
+        "6080192"
+      ]
+    },
+    {
+      "name": "Northeast",
+      "cities": [
+        "6068145",
+        "6057591",
+        "6085695",
+        "6078282",
+        "6073980",
+        "6074207",
+        "6072230",
+        "6092920"
+      ]
+    },
+    {
+      "name": "Northwest",
+      "cities": [
+        "6048268",
+        "6034073",
+        "6022474",
+        "6037776",
+        "6012199",
+        "6020LPQ",
+        "6042718",
+        "6048232",
+        "6016525",
+        "6040325"
+      ]
+    },
+    {
+      "name": "Far North",
+      "cities": [
+        "6075429",
+        "6017401",
+        "6010735",
+        "6010400",
+        "6012501",
+        "6016298",
+        "6014351",
+        "6075786"
+      ]
+    }
+  ],
   "stations": [
     {
       "id": "6158355",
@@ -151,37 +236,37 @@
       "id": "6016525",
       "source": "eccc",
       "name": "PICKLE LAKE (AUT)",
-      "label": "Pickle Lake (Aut)",
+      "label": "Pickle Lake",
       "lat": 51.449,
       "lon": -90.218,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6012199",
       "source": "eccc",
       "name": "EAR FALLS (AUT)",
-      "label": "Ear Falls (Aut)",
+      "label": "Ear Falls (near Red Lake)",
       "lat": 50.631,
       "lon": -93.221,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6020LPQ",
       "source": "eccc",
       "name": "ATIKOKAN (AUT)",
-      "label": "Atikokan (Aut)",
+      "label": "Atikokan",
       "lat": 48.761,
       "lon": -91.628,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6040325",
       "source": "eccc",
       "name": "ARMSTRONG (AUT)",
-      "label": "Armstrong (Aut)",
+      "label": "Armstrong",
       "lat": 50.294,
       "lon": -88.905,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6049095",
@@ -196,10 +281,10 @@
       "id": "6073980",
       "source": "eccc",
       "name": "KAPUSKASING CDA ON",
-      "label": "Kapuskasing Cda On",
+      "label": "Kapuskasing",
       "lat": 49.406,
       "lon": -82.444,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "7086716",
@@ -232,10 +317,10 @@
       "id": "6158875",
       "source": "eccc",
       "name": "TRENTON A",
-      "label": "Trenton A",
+      "label": "Trenton (Quinte West)",
       "lat": 44.119,
       "lon": -77.528,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6122847",
@@ -244,7 +329,7 @@
       "label": "Goderich",
       "lat": 43.767,
       "lon": -81.717,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "6153301",
@@ -259,10 +344,10 @@
       "id": "6116257",
       "source": "eccc",
       "name": "PARRY SOUND CCG",
-      "label": "Parry Sound Ccg",
+      "label": "Parry Sound",
       "lat": 45.344,
       "lon": -80.044,
-      "role": "upstream"
+      "role": "target"
     },
     {
       "id": "USW00014922",
@@ -671,6 +756,226 @@
       "label": "Pembroke",
       "lat": 45.86,
       "lon": -77.252,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6012501",
+      "source": "eccc",
+      "name": "FORT SEVERN A",
+      "label": "Fort Severn",
+      "lat": 56.019,
+      "lon": -87.676,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6016298",
+      "source": "eccc",
+      "name": "PEAWANUCK A",
+      "label": "Peawanuck",
+      "lat": 54.988,
+      "lon": -85.443,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6010735",
+      "source": "eccc",
+      "name": "BIG TROUT LAKE A",
+      "label": "Big Trout Lake",
+      "lat": 53.818,
+      "lon": -89.897,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6017401",
+      "source": "eccc",
+      "name": "SANDY LAKE A",
+      "label": "Sandy Lake",
+      "lat": 53.064,
+      "lon": -93.344,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6010400",
+      "source": "eccc",
+      "name": "ATTAWAPISKAT A",
+      "label": "Attawapiskat",
+      "lat": 52.928,
+      "lon": -82.432,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6014351",
+      "source": "eccc",
+      "name": "LANSDOWNE HOUSE A",
+      "label": "Lansdowne House",
+      "lat": 52.196,
+      "lon": -87.934,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6075786",
+      "source": "eccc",
+      "name": "OGOKI POST A",
+      "label": "Ogoki Post",
+      "lat": 51.659,
+      "lon": -85.901,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6075429",
+      "source": "eccc",
+      "name": "MOOSONEE RCS",
+      "label": "Moosonee",
+      "lat": 51.257,
+      "lon": -80.664,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6037776",
+      "source": "eccc",
+      "name": "SIOUX LOOKOUT A",
+      "label": "Sioux Lookout",
+      "lat": 50.114,
+      "lon": -91.908,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6042718",
+      "source": "eccc",
+      "name": "GERALDTON A",
+      "label": "Geraldton",
+      "lat": 49.779,
+      "lon": -86.989,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6048232",
+      "source": "eccc",
+      "name": "TERRACE BAY AIRPORT",
+      "label": "Terrace Bay",
+      "lat": 48.816,
+      "lon": -87.092,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6022474",
+      "source": "eccc",
+      "name": "FORT FRANCES RCS",
+      "label": "Fort Frances",
+      "lat": 48.651,
+      "lon": -93.439,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6074207",
+      "source": "eccc",
+      "name": "KIRKLAND LAKE",
+      "label": "Kirkland Lake",
+      "lat": 48.088,
+      "lon": -80.061,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6072230",
+      "source": "eccc",
+      "name": "EARLTON CLIMATE",
+      "label": "Earlton (New Liskeard)",
+      "lat": 47.695,
+      "lon": -79.849,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6092920",
+      "source": "eccc",
+      "name": "GORE BAY CLIMATE",
+      "label": "Gore Bay (Manitoulin)",
+      "lat": 45.883,
+      "lon": -82.567,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6080192",
+      "source": "eccc",
+      "name": "ALGONQUIN PARK EAST GATE",
+      "label": "Algonquin Park",
+      "lat": 45.533,
+      "lon": -78.267,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "616I001",
+      "source": "eccc",
+      "name": "BANCROFT AUTO",
+      "label": "Bancroft",
+      "lat": 45.071,
+      "lon": -77.879,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6128330",
+      "source": "eccc",
+      "name": "TOBERMORY RCS",
+      "label": "Tobermory",
+      "lat": 45.233,
+      "lon": -81.633,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6100970",
+      "source": "eccc",
+      "name": "BROCKVILLE CLIMATE",
+      "label": "Brockville",
+      "lat": 44.635,
+      "lon": -75.748,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6145504",
+      "source": "eccc",
+      "name": "MOUNT FOREST (AUT)",
+      "label": "Mount Forest",
+      "lat": 43.983,
+      "lon": -80.75,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6131414",
+      "source": "eccc",
+      "name": "CHATHAM KENT",
+      "label": "Chatham-Kent",
+      "lat": 42.306,
+      "lon": -82.082,
+      "role": "target",
+      "patterns": false
+    },
+    {
+      "id": "6131983",
+      "source": "eccc",
+      "name": "DELHI CS",
+      "label": "Delhi (Norfolk)",
+      "lat": 42.867,
+      "lon": -80.55,
       "role": "target",
       "patterns": false
     }

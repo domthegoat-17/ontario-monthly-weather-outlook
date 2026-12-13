@@ -47,6 +47,12 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12
 .morelink{display:inline-block;margin-top:12px;font-weight:600;font-size:14px}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%}
+.regions{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;padding:2px 0}
+.regions button{flex:none;border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.regions button:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.regions button[aria-pressed=true]{background:#f5f5f7;color:#05070d}
+.regions button:focus-visible{outline:2px solid var(--rain);outline-offset:-2px}
+.regions button .n{opacity:.6;margin-left:5px;font-variant-numeric:tabular-nums}
 .scroller{position:relative;margin-bottom:14px}
 .cities{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;position:relative;scroll-padding-inline:56px;
 -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%);
@@ -149,6 +155,7 @@ details.card{padding:0}
 <div class="wrap">
 <header><div class="brand">AWF <span>Ontario</span></div><nav class="hnav" aria-label="Pages"><a href="index.html" aria-current="page">Forecast</a><a href="../scoreboard/index.html">Scoreboard</a><a href="../../graph/index.html">Weather web</a></nav><div class="pill" id="status"></div></header>
 <div id="sample"></div>
+<nav class="regions" id="regions" aria-label="Region"></nav>
 <div class="scroller"><nav class="cities" id="cities" aria-label="City"></nav></div>
 <div class="hero" id="hero"></div>
 <div class="grid">
@@ -215,11 +222,33 @@ if(P.offline_sample)document.getElementById('sample').appendChild(el('div',{cls:
 
 let cur=0;
 const cities=document.getElementById('cities');
-F.forecasts.forEach((p,i)=>{const b=el('button',{text:p.label,'aria-pressed':i===0?'true':'false'});b.onclick=()=>{cur=i;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i?'true':'false'));history.replaceState(null,'','#'+encodeURIComponent(p.label));showTab(b);render()};cities.appendChild(b)});
-function showTab(b){const pad=56,l=b.offsetLeft,r=l+b.offsetWidth,x=cities.scrollLeft,w=cities.clientWidth;if(l-pad<x)cities.scrollTo({left:l-pad,behavior:'smooth'});else if(r+pad>x+w)cities.scrollTo({left:r+pad-w,behavior:'smooth'})}
+// Regions (south to north) group the city tabs; forecasts without a region show in one list.
+const REG=(F.regions||[]).filter(r=>F.forecasts.some(p=>p.region===r));
+const regOf=i=>REG.length?(F.forecasts[i].region||REG[0]):null;
+const regBar=document.getElementById('regions');
+if(REG.length<2)regBar.remove();
+function showRegion(r){
+  if(!REG.length)return;
+  regBar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r?'true':'false'));
+  [...cities.children].forEach((b,j)=>b.hidden=regOf(j)!==r);
+  cities.scrollLeft=0;cities.dispatchEvent(new Event('scroll'));
+}
+function pick(i,focusTab){
+  cur=i;const r=regOf(i);
+  if(r&&regBar.querySelector('[aria-pressed=true]')?.dataset.r!==r)showRegion(r);
+  cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i?'true':'false'));
+  history.replaceState(null,'','#'+encodeURIComponent(F.forecasts[i].label));
+  showTab(cities.children[i]);render();
+}
+REG.forEach(r=>{const n=F.forecasts.filter((p,i)=>regOf(i)===r).length;
+  const b=el('button',{type:'button','data-r':r,'aria-pressed':'false'},r,el('span',{cls:'n',text:String(n)}));b.dataset.r=r;
+  b.onclick=()=>{if(regOf(cur)===r)return;pick(F.forecasts.findIndex((p,i)=>regOf(i)===r))};regBar.appendChild(b)});
+F.forecasts.forEach((p,i)=>{const b=el('button',{text:p.label,'aria-pressed':i===0?'true':'false'});b.onclick=()=>pick(i);cities.appendChild(b)});
+function showTab(b){if(!b||b.hidden)return;const pad=56,l=b.offsetLeft,r=l+b.offsetWidth,x=cities.scrollLeft,w=cities.clientWidth;if(l-pad<x)cities.scrollTo({left:l-pad,behavior:'smooth'});else if(r+pad>x+w)cities.scrollTo({left:r+pad-w,behavior:'smooth'})}
 cities.addEventListener('focusin',e=>{if(e.target.tagName==='BUTTON')showTab(e.target)});
- addEventListener('hashchange',()=>{const i=F.forecasts.findIndex(p=>p.label===decodeURIComponent(location.hash.slice(1)));if(i>=0&&i!==cur)cities.children[i].click()});
+ addEventListener('hashchange',()=>{const i=F.forecasts.findIndex(p=>p.label===decodeURIComponent(location.hash.slice(1)));if(i>=0&&i!==cur)pick(i)});
 const want=decodeURIComponent(location.hash.slice(1));const wi=F.forecasts.findIndex(p=>p.label===want);if(wi>0){cur=wi;cities.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===wi?'true':'false'))}
+showRegion(regOf(cur));
 // Carousel arrows: round buttons that appear only when there is more to scroll that way.
 (function(){
   const box=cities.parentElement;
@@ -274,6 +303,8 @@ function tiles(p){
   t.append(tile('Normal',deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'Typical high and low for '+md(l.valid_date)+', with the warming trend'));
   t.append(tile('Precipitation',pct(l.pop),ok(l.precip_expected_mm)?'Chance of 1 mm or more. '+(l.source==='awf_v2'?'Expected about ':'Similar past days averaged ')+fmt(l.precip_expected_mm,1)+' mm':'Chance of 1 mm or more'));
   t.append(tile('Snow',pct(l.frozen_precip_chance_derived),'Chance of snow or other frozen precipitation (estimate)'));
+  const cs=P.city_scores&&P.city_scores.tmax[p.station_identifier];
+  if(cs&&cs.n>=300){t.append(tile('Accuracy','±'+fmt(cs.awf,1)+'°','Typical miss in '+p.label+'\'s daily high, 1 to 3 days ahead, every day since '+ym(P.city_scores.since)));return}
   if(V){const a=V.TMAX.find(r=>r.lead_days===1);t.append(tile('Accuracy','±'+fmt(a.awf_v2_mae,1)+'°','Typical error in tomorrow\'s high on test days never used to build the model ('+ym(V.period[0])+' to '+ym(V.period[1])+')'));return}
   const a=E&&E.tiers&&E.tiers.full?E.tiers.full.variables.TMAX[0]:null;
   t.append(tile('Accuracy',a?'±'+fmt(a.mae,1)+'°':'–',a?'Typical error in tomorrow\'s high, tested on '+E.holdout[0].slice(0,4)+' to '+E.holdout[1].slice(0,4):'No test results found'));
@@ -365,7 +396,7 @@ function accuracyV2(c){
   const vsC=Math.round((1-d1.awf_v2_mae/d1.climatology_mae)*100),vsM=Math.round((1-d1.awf_v2_mae/d1.bias_corrected_consensus_mae)*100);
   c.appendChild(el('p',{cls:'lede',text:'Tomorrow\'s high misses by '+fmt(d1.awf_v2_mae,1)+'° on average, '+vsC+'% closer than normal temperatures and '+(vsM>=0?vsM+'% closer than':Math.abs(vsM)+'% further off than')+' the three models averaged with their recent bias removed.'}));
   const r1=R.find(r=>r.lead_days===1);
-  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1, against '+Math.round(r1.model_fraction_brier_skill_vs_climatology*100)+'% for counting how many models show precipitation. ':'')+'Tested on '+ym(V.period[0])+' to '+ym(V.period[1])+', days held back and never used to build or tune the model.'}));
+  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1, against '+Math.round(r1.model_fraction_brier_skill_vs_climatology*100)+'% for counting how many models show precipitation. ':'')+'Tested on '+ym(V.period[0])+' to '+ym(V.period[1])+', days held back and never used to build or tune the model.'+(V.stations&&V.stations.length&&!V.stations.includes(F.forecasts[cur].station_identifier)?' That test covered the '+V.stations.length+' cities forecast at the time; '+F.forecasts[cur].label+' was added later, and its own scores are on the scoreboard.':'')}));
   const W=Math.max(320,Math.min(1060,c.clientWidth-40)),H=210,m={l:38,r:10,t:22,b:28},n=T.length,bw=(W-m.l-m.r)/n;const top=Math.ceil(Math.max(...T.map(l=>l.climatology_mae))+0.5);
   const y=v=>m.t+(top-v)*(H-m.t-m.b)/top;const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Typical error in the daily high by forecast day: AWF, the three models, and normal temperatures'});
   for(let v=0;v<=top;v+=1){svg.appendChild(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===0?'rgba(255,255,255,.22)':'rgba(255,255,255,.06)'}));const t=S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'});t.textContent=v+'°';svg.appendChild(t)}
@@ -427,8 +458,8 @@ function about(){
   const more=el('details',{},el('summary',{text:'All '+F.network_state.length+' stations'}));more.style.margin='14px -20px 0';more.append(t,el('div',{cls:'muted',text:'* Preliminary US airport report, replaced when the quality-controlled value is published.'}));a.appendChild(more);
 }
 
-function render(){const p=F.forecasts[cur];hero(p);week(p);tiles(p);tempChart(p);region(p)}
-render();accuracy();about();
+function render(){const p=F.forecasts[cur];hero(p);week(p);tiles(p);tempChart(p);region(p);accuracy()}
+render();about();
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{tempChart(F.forecasts[cur]);accuracy()},150)});
 document.getElementById('footer').append('Data: Environment and Climate Change Canada (',el('a',{href:'https://eccc-msc.github.io/open-data/licence/readme_en/',text:'ECCC Data Services End-use Licence'}),'), NOAA NCEI GHCN-Daily and NOAA National Weather Service. Model forecasts (GEM, ECMWF IFS, GFS): weather data by ',el('a',{href:'https://open-meteo.com/',text:'Open-Meteo.com'}),' (',el('a',{href:'https://creativecommons.org/licenses/by/4.0/',text:'CC BY 4.0'}),'). Not affiliated with or endorsed by ECCC, NOAA, ECMWF or Open-Meteo.');
 </script></body></html>
@@ -451,9 +482,19 @@ def render(root, offline_sample=False):
         v2 = json.loads(v2_path.read_text(encoding="utf-8"))
         keep = ("lead_days", "n", "awf_v2_mae", "bias_corrected_consensus_mae", "raw_consensus_mae", "climatology_mae",
                 "model_fraction_brier_skill_vs_climatology", "awf_v2_brier_skill_vs_climatology")
-        evaluation_v2 = {"period": v2["test_period"],
+        evaluation_v2 = {"period": v2["test_period"], "stations": sorted(v2["test"]["TMAX"][1].get("by_station", {})),
                          **{k: [{f: r[f] for f in keep if f in r} for r in v2["test"][k]] for k in ("TMAX", "TMIN", "PRECIP_OCCURRENCE")}}
-    payload = {"forecast": forecast, "evaluation": evaluation, "evaluation_v2": evaluation_v2, "health": health, "offline_sample": offline_sample,
+    # Per-city accuracy from the scoreboard's full record (walk-forward with frozen settings).
+    city_scores = None
+    sb_path = root / "outputs/daily/scoreboard/scoreboard.json"
+    if sb_path.exists():
+        rec = (json.loads(sb_path.read_text(encoding="utf-8")).get("record") or {})
+        tmax = ((rec.get("variables") or {}).get("tmax") or {}).get("stations") or []
+        if tmax and rec.get("record_start"):
+            city_scores = {"since": rec["record_start"],
+                           "tmax": {r["station"]: {"awf": r["awf"], "n": r["n"]} for r in tmax if r.get("awf") is not None}}
+    payload = {"forecast": forecast, "evaluation": evaluation, "evaluation_v2": evaluation_v2, "city_scores": city_scores,
+               "health": health, "offline_sample": offline_sample,
                "links": {"json": "../../../" + latest["json"], "csv": "../../../" + latest["csv"]}}
     text = json.dumps(payload, allow_nan=False).replace("</", "<\\/")
     out = root / "outputs/daily/dashboard/index.html"

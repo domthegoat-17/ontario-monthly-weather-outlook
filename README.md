@@ -2,7 +2,7 @@
 
 **Live forecast: https://domthegoat-17.github.io/ontario-monthly-weather-outlook/**
 
-AWF forecasts daily highs, lows and the chance of precipitation for 23 Ontario cities, from today out to 7 days. It learns every day from what actually happened, and it keeps score of itself in public. All outputs are labelled experimental: this is a personal research project, not an official forecast.
+AWF forecasts daily highs, lows and the chance of precipitation for 53 Ontario cities, from Windsor in the south to Fort Severn on Hudson Bay, from today out to 7 days. It learns every day from what actually happened, and it keeps score of itself in public. All outputs are labelled experimental: this is a personal research project, not an official forecast.
 
 The project has two tracks:
 

@@ -8,11 +8,13 @@ Most Ontario weather arrives from the west, southwest and northwest. Yesterday's
 
 ## Network
 
-`config/daily_network.json` lists 70 stations:
+`config/daily_network.json` lists 92 stations, 53 of them Ontario cities that AWF forecasts. Every city has a region (Southwest, Central, East, Northeast, Northwest, Far North) used to group it on the site and in the scoreboard.
 
 - 11 original Ontario targets, the same current points as the monthly track.
 - 12 added Ontario cities (2026-12-08), marked `patterns: false`. They are forecast with the frozen settings, but their anomalies do not enter the network patterns, so the patterns, analogs and every forecast for the original targets are exactly unchanged. A test checks this. Guelph has no current long-record station, so Elora RCS (about 20 km away) is used and labelled "Elora (near Guelph)".
-- 18 Canadian upstream and neighbouring stations (Prairies, northwestern Ontario, Quebec, the lower Great Lakes), from ECCC climate-daily.
+- 22 more Ontario cities (2026-12-13), also `patterns: false`, chosen for complete recent ECCC temperature and precipitation records: Fort Severn, Peawanuck, Big Trout Lake, Sandy Lake, Attawapiskat, Lansdowne House, Ogoki Post, Moosonee, Sioux Lookout, Geraldton, Terrace Bay, Fort Frances, Kirkland Lake, Earlton (New Liskeard), Gore Bay (Manitoulin), Algonquin Park, Bancroft, Tobermory, Brockville, Mount Forest, Chatham-Kent and Delhi (Norfolk). Red Lake's airport station reports no precipitation, so Ear Falls, about 70 km away, stands in for it.
+- 8 upstream Ontario stations that also became forecast cities (2026-12-13): Pickle Lake, Ear Falls, Armstrong, Kapuskasing, Atikokan, Parry Sound, Goderich and Trenton. Only their role changed; they stay in the network patterns exactly as tuned, so no other forecast changes. A test checks this.
+- 10 Canadian upstream and neighbouring stations (Prairies, northwestern Ontario, Quebec, the lower Great Lakes), from ECCC climate-daily.
 - 29 US first-order stations from the Rockies to the Ohio Valley and the upper Great Lakes, from NOAA GHCN-Daily.
 
 GHCN-Daily station coordinates come from the source responses (`scripts/fill_network_metadata.py`), not from memory.

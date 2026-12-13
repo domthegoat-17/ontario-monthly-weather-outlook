@@ -43,7 +43,24 @@ def load_network(root):
         raise ValueError("Duplicate station in daily network")
     if not any(s["role"] == "target" for s in config["stations"]):
         raise ValueError("Daily network needs at least one target station")
+    # Regions group the target cities for display, in order; each target belongs to one.
+    region = {sid: r["name"] for r in config.get("regions", []) for sid in r["cities"]}
+    listed = [sid for r in config.get("regions", []) for sid in r["cities"]]
+    if len(set(listed)) != len(listed):
+        raise ValueError("A city is listed in more than one region")
+    if region:
+        for s in config["stations"]:
+            if s["role"] == "target":
+                if s["id"] not in region:
+                    raise ValueError(f"Target {s['label']} has no region")
+                s["region"] = region[s["id"]]
     return config
+
+
+def city_order(config):
+    """{station id: display position}, following the regions list; unlisted targets last."""
+    order = [sid for r in config.get("regions", []) for sid in r["cities"]]
+    return {sid: i for i, sid in enumerate(order)}
 
 
 def blocks(start, today):
