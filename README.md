@@ -13,7 +13,7 @@ The project has two tracks:
 
 - **Forecast dashboard**: a weather-app style page with a city picker, today's forecast, a 7-day list, a temperature chart, an interactive regional map (current conditions, and a view of which stations' weather is pushing the forecast up or down), an accuracy summary, and an About section with the method, station table and downloads.
 - **Scoreboard**: scores every archived AWF forecast against what was observed, side by side with the raw GEM, ECMWF and GFS forecasts, their three-model average, the station-network model and normal temperatures, so you can see whether AWF is really beating the models it learns from. Rules in [docs/SCOREBOARD.md](docs/SCOREBOARD.md).
-- **Weather web**: a research view linking Ontario weather events to global drivers such as the Arctic Oscillation and tropical storms. Details in [docs/WEATHER_WEB.md](docs/WEATHER_WEB.md).
+- **Weather web**: a research view linking Ontario weather events to global drivers such as the Arctic Oscillation and tropical storms. Details in [docs/WEATHER_WEB.md](docs/WEATHER_WEB.md). Great Lakes and ocean temperature drivers, and their test as forecast inputs, are in [docs/OCEAN_AND_WEB_FEATURES.md](docs/OCEAN_AND_WEB_FEATURES.md).
 
 ## How it stays up to date
 

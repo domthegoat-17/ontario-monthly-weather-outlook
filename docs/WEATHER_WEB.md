@@ -10,11 +10,12 @@ A graph of unusual Ontario weather and the large-scale drivers that came before 
 - **Drivers**: 18 seeds with written criteria and physical reasoning (summarized from established climate science in the assistant's training knowledge, not from cited documents). Sixteen have data:
   - Indices (NOAA CPC, BoM): ENSO via ONI, AO, NAO, PNA, and MJO via RMM through 2024-02.
   - NOAA event lists (`awf/noaa_drivers.py`): stratospheric warmings (CSL compendium), low September Arctic sea ice (NSIDC v4), VEI 5+ eruptions (NCEI), recurving west-Pacific typhoons and tropical remnants near Ontario (IBTrACS), and heavy smoke over a city (HMS, May to September from 2023).
-  - Atmospheric rivers and lake-effect setups need gridded reanalysis and have no data yet.
+  - Water temperature (`awf/ocean.py`, added 2026-12-14): Great Lakes warm or cold (GLSEA), PDO and AMO phases. See [OCEAN_AND_WEB_FEATURES.md](OCEAN_AND_WEB_FEATURES.md).
+  - Atmospheric rivers have no data yet. Lake-effect setups now have lake temperature but still need 850 hPa air temperature from reanalysis.
 - **Edges store their data**: index values or dated events over the lag window, the lag, the cities' readings, and model errors. Event-to-event "followed_by" edges form chains, and "Trace chain upstream" in the viewer follows them.
 - **Lift**: for each driver and event type, P(event day | driver primed) / P(event day | not), over the driver's months, with intervals from resampling whole years. Model-miss lifts cover only 3 years and carry no interval.
 
-Supported so far (interval above 1):
+Supported so far (interval above 1), measured before the false discovery check was added. Rerun the web to see which survive it (`fdr_supported` in `evidence/weather_graph_summary.json`):
 
 | Driver | Event type | Lift [95% CI] |
 | --- | --- | --- |

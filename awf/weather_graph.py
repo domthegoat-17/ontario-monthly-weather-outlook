@@ -50,6 +50,8 @@ INDEX_URLS = {
 }
 WINTER = [11, 12, 1, 2, 3]
 ALL = list(range(1, 13))
+MONTHLY = ("ONI", "PDO", "AMO")      # indexed by (year, month); the rest by date
+FDR_Q = 0.10                         # Benjamini-Hochberg false discovery rate for lifts
 
 # Seed drivers. "basis" records the physical reasoning (from established climate
 # science, as summarized from the assistant's training knowledge, not a cited source
@@ -88,8 +90,22 @@ SEED = [
      "effects": ["heavy_precip", "heat"], "basis": "Moisture and energy carried inland can feed Great Lakes storms days later."},
     {"id": "gulf_moisture", "source": "NOAA IBTrACS North Atlantic: storm centre within 500 km of southern Ontario", "label": "Gulf of Mexico moisture or tropical remnants", "index": "DATES", "criteria": "remnant of a named storm passes within 500 km of Ontario", "window": [0, 3], "months": [6, 7, 8, 9, 10],
      "effects": ["heavy_precip"], "basis": "Tropical remnants bring extreme rainfall to southern Ontario."},
-    {"id": "lake_effect", "label": "Great Lakes lake-effect setup", "index": None, "criteria": "850 hPa temperature 13 degC or more below lake surface with west to northwest flow", "window": [0, 1], "months": [11, 12, 1, 2],
+    {"id": "lake_effect", "label": "Great Lakes lake-effect setup", "index": None, "note": "lake surface temperature now has data (lakes_warm, lakes_cold); the 850 hPa air temperature still needs reanalysis", "criteria": "850 hPa temperature 13 degC or more below lake surface with west to northwest flow", "window": [0, 1], "months": [11, 12, 1, 2],
      "effects": ["heavy_precip", "model_miss"], "basis": "Cold air over open water produces narrow, intense snow bands models place poorly."},
+    # Water temperature seeds (awf/ocean.py). LAKES is the mean standardized anomaly of the
+    # five Great Lakes' surface temperature (NOAA GLERL GLSEA), seasonal cycle and trend removed.
+    {"id": "lakes_warm", "source": "NOAA GLERL GLSEA lake-average surface temperature, five-lake mean standardized anomaly", "label": "Great Lakes unusually warm", "index": "LAKES", "test": ">=", "threshold": 1.0, "window": [0, 3], "months": ALL,
+     "effects": ["heat", "heavy_precip"], "basis": "Warm water heats and moistens air crossing it: milder nights downwind, and more lake-effect rain or snow in the cold season."},
+    {"id": "lakes_cold", "source": "NOAA GLERL GLSEA lake-average surface temperature, five-lake mean standardized anomaly", "label": "Great Lakes unusually cold", "index": "LAKES", "test": "<=", "threshold": -1.0, "window": [0, 3], "months": ALL,
+     "effects": ["cold"], "basis": "Cold water chills air crossing it; in spring and summer this damps heat near the shores."},
+    {"id": "pdo_positive", "source": "NOAA NCEI ERSST v5 PDO index", "label": "Pacific Decadal Oscillation positive", "index": "PDO", "test": ">=", "threshold": 1.0, "window": [0, 0], "months": WINTER,
+     "effects": ["cold"], "basis": "Warm northeast Pacific coast waters go with a western ridge and eastern trough (like positive PNA), favouring cold in the east."},
+    {"id": "pdo_negative", "source": "NOAA NCEI ERSST v5 PDO index", "label": "Pacific Decadal Oscillation negative", "index": "PDO", "test": "<=", "threshold": -1.0, "window": [0, 0], "months": WINTER,
+     "effects": ["heat"], "basis": "The opposite pattern: a western trough and eastern ridge, favouring mild eastern winters."},
+    {"id": "amo_positive", "source": "NOAA PSL AMO (Kaplan SST, unsmoothed)", "label": "Atlantic Multidecadal Oscillation warm", "index": "AMO", "test": ">=", "threshold": 0.2, "window": [0, 0], "months": [5, 6, 7, 8, 9],
+     "effects": ["heat"], "basis": "A warm North Atlantic is linked to warmer, drier summers over much of central and eastern North America."},
+    {"id": "amo_negative", "source": "NOAA PSL AMO (Kaplan SST, unsmoothed)", "label": "Atlantic Multidecadal Oscillation cool", "index": "AMO", "test": "<=", "threshold": -0.2, "window": [0, 0], "months": [5, 6, 7, 8, 9],
+     "effects": ["cold", "heavy_precip"], "basis": "A cool North Atlantic is linked to cooler, wetter summers over eastern North America."},
     {"id": "arctic_sea_ice_low", "source": "NOAA/NSIDC Sea Ice Index v4: September extent in the lowest 10% to date", "label": "Low Arctic sea ice", "index": "DATES", "criteria": "September sea ice extent in the lowest decile", "window": [30, 150], "months": WINTER,
      "effects": ["cold"], "basis": "Debated: may weaken the polar vortex the following winter."},
 ]
@@ -161,14 +177,14 @@ def primed(driver, idx, day):
     values, best = [], None
     for lag in range(lo, hi + 1):
         d = day - timedelta(days=lag)
-        if name == "ONI":
-            v = idx["ONI"].get((d.year, d.month))
+        if name in MONTHLY:
+            v = idx.get(name, {}).get((d.year, d.month))
         elif name == "MJO":
             pa = idx["MJO"].get(d)
             v = None if pa is None else {"phase": pa[0], "amplitude": pa[1]}
         else:
-            v = idx[name].get(d)
-        if v is None:
+            v = idx.get(name, {}).get(d)
+        if v is None or (isinstance(v, float) and not math.isfinite(v)):
             continue
         values.append([str(d), v])
         if name == "MJO":
@@ -329,26 +345,77 @@ def _lift(driver, idx, dates, core_days, kind, rng):
         if len(a) and len(b) and b.mean() > 0:
             boots.append(a.mean() / b.mean())
     ci = [round(float(np.percentile(boots, 2.5)), 2), round(float(np.percentile(boots, 97.5)), 2)] if len(uy) >= 5 and boots else None
-    return {"lift": round(float(base), 2), "ci95": ci, "note": None if ci else "fewer than 5 years: no interval, preliminary",
+    # Two-sided bootstrap p-value for "lift differs from 1", floored at one resample.
+    p = None
+    if ci:
+        b = np.array(boots)
+        p = float(min(1.0, max(2 * min((b <= 1).mean(), (b >= 1).mean()), 1 / len(b))))
+    return {"lift": round(float(base), 2), "ci95": ci, "p_bootstrap": None if p is None else round(p, 4), "note": None if ci else "fewer than 5 years: no interval, preliminary",
             "primed_days": int(on.sum()), "event_rate_primed": round(float(ev[on].mean()), 4),
             "event_rate_not_primed": round(float(ev[~on].mean()), 4), "years": int(len(uy))}
 
 
-def build(root, offline=False, log=print):
-    if not offline:
-        fetch_indices(root)
-    idx = load_indices(root)
-    from . import noaa_drivers, claims as claims_mod
-    if not offline:
-        noaa_drivers.fetch(root, log=log)
-    tg = [s for s in daily_sources.load_network(root)["stations"] if s["role"] == "target"]
-    dated, dated_cov, smoke_days = noaa_drivers.load(root, {s["label"]: (s["lat"], s["lon"]) for s in tg})
+def driver_index(idx, dated, smoke_days, ocean_data, lakes_z):
+    """Add dated drivers, their coverage, and the water-temperature indices to ``idx``.
+
+    ``lakes_z`` is {date: five-lake standardized anomaly}. The web passes the whole-record
+    version (descriptive); the residual learner passes a causal one (awf/residual.py).
+    """
     idx["DATES"] = dated
     span = lambda first: (lambda a, b: a >= first)
     idx["COVER"] = {"ssw": span(date(1958, 1, 1)), "arctic_sea_ice_low": span(date(1979, 10, 1)),
                     "volcanic": span(date(1990, 1, 1)), "typhoon_recurvature": span(date(1999, 1, 1)),
                     "gulf_moisture": span(date(1999, 1, 1)),
                     "wildfire_smoke": lambda a, b: all((a + timedelta(days=k)) in smoke_days for k in range((b - a).days + 1))}
+    idx["LAKES"] = lakes_z
+    idx["PDO"] = ocean_data.get("PDO", {})
+    idx["AMO"] = ocean_data.get("AMO", {})
+    return idx
+
+
+def untested_stat(reason):
+    """driver_stats record for a pair that could not be tested at all."""
+    return {"lift": None, "ci95": None, "p_bootstrap": None, "fdr_supported": None, "fdr_status": "untested",
+            "untested_reason": reason}
+
+
+def benjamini_hochberg(stats, q=FDR_Q):
+    """Mark lifts that survive a false discovery rate of ``q`` across every tested pair.
+
+    Many driver and event-type pairs are tested, so some intervals above 1 are expected
+    by chance. Only pairs with an interval (at least 5 years) take part.
+    """
+    tested = sorted(((v["p_bootstrap"], k) for k, v in stats.items() if v and v.get("p_bootstrap") is not None), key=lambda r: r[0])
+    m = len(tested)
+    cut = 0
+    for rank, (p, _) in enumerate(tested, start=1):
+        if p <= q * rank / m:
+            cut = rank
+    passed = {k for _, k in tested[:cut]}
+    untested = 0
+    for k, v in stats.items():
+        if v and v.get("p_bootstrap") is not None:
+            v["fdr_supported"] = k in passed
+            v["fdr_status"] = "supported" if k in passed else "not_supported"
+        else:
+            untested += 1
+    return {"method": "Benjamini-Hochberg", "q": q, "pairs_total": len(stats), "pairs_tested": m,
+            "pairs_supported": cut, "pairs_untested": untested,
+            "p_threshold": (round(q * cut / m, 6) if cut else None)}
+
+
+def build(root, offline=False, log=print):
+    if not offline:
+        fetch_indices(root)
+    idx = load_indices(root)
+    from . import noaa_drivers, ocean, claims as claims_mod
+    if not offline:
+        noaa_drivers.fetch(root, log=log)
+        ocean.fetch(root, log=log)
+    tg = [s for s in daily_sources.load_network(root)["stations"] if s["role"] == "target"]
+    dated, dated_cov, smoke_days = noaa_drivers.load(root, {s["label"]: (s["lat"], s["lon"]) for s in tg})
+    ocean_data = ocean.load(root)
+    driver_index(idx, dated, smoke_days, ocean_data, ocean.whole_record_z(ocean_data["lakes"]))
     events, dates, core_days = detect_events(root)
     log(f"{len(events)} event episodes ({sum(e['tier'] == 'core' for e in events)} core)")
     rng = np.random.default_rng(0)
@@ -357,7 +424,14 @@ def build(root, offline=False, log=print):
         if d["index"]:
             for kind in set(d["effects"]) | {"model_miss"}:
                 stats[(d["id"], kind)] = _lift(d, idx, dates, core_days, kind, rng)
-    log("lift computed")
+    fdr = benjamini_hochberg(stats)
+    for k, v in stats.items():
+        if not v:
+            stats[k] = untested_stat("not enough primed and unprimed days, or fewer than 2 years with data")
+        elif v.get("p_bootstrap") is None:
+            v.update(p_bootstrap=None, fdr_supported=None, fdr_status="untested",
+                     untested_reason="fewer than 5 years: no interval, so no false discovery test")
+    log(f"lift computed; {fdr['pairs_supported']} of {fdr['pairs_tested']} pairs survive the false discovery check")
     edges = []
     by_id = {e["id"]: e for e in events}
     for e in events:
@@ -437,7 +511,14 @@ def build(root, offline=False, log=print):
             if s in by_id and s not in keep and t in keep:
                 keep.add(s); changed = True
     keep |= {k for k, v in claim_nodes.items() if v["type"] == "reported"}
-    nodes = ([dict(d, type="driver", has_data=bool(d["index"])) for d in SEED] + [v for v in claim_nodes.values() if v["type"] == "driver"]
+    def _has_data(d):
+        if not d["index"]:
+            return False
+        if d["index"] == "DATES":
+            return bool(idx["DATES"].get(d["id"]))
+        return bool(idx.get(d["index"]))
+    nodes = ([dict(d, type="driver", has_data=_has_data(d), group="water" if d["index"] in ("LAKES", "PDO", "AMO") else "atmosphere")
+              for d in SEED] + [v for v in claim_nodes.values() if v["type"] == "driver"]
              + [e for e in events if e["id"] in keep] + [v for v in claim_nodes.values() if v["type"] == "reported"])
     node_ids = {n["id"] for n in nodes}
     edges = [ed for ed in edges if ed["source"] in node_ids and ed["target"] in node_ids]
@@ -446,8 +527,9 @@ def build(root, offline=False, log=print):
         nd["x"], nd["y"] = round(float(x), 4), round(float(y), 4)
     graph = {"generated": str(date.today()), "status": "experimental research graph; edges are co-occurrences in data, not proof of cause",
              "nodes": nodes, "edges": edges,
-             "driver_stats": [{"driver": k[0], "event_kind": k[1], **(v or {"lift": None})} for k, v in stats.items()],
-             "index_coverage": {k: [str(min(v)) if k != "ONI" else str(min(v)), str(max(v)) if k != "ONI" else str(max(v))] for k, v in idx.items()},
+             "driver_stats": [{"driver": k[0], "event_kind": k[1], **v} for k, v in stats.items()],
+             "lift_multiple_testing": fdr,
+             "index_coverage": {k: [str(min(v)), str(max(v))] for k, v in idx.items() if k not in ("DATES", "COVER") and v},
              "sources": {"indices": INDEX_URLS, "observations": "ECCC daily climate data", "models": "Open-Meteo Previous Runs API (CC BY 4.0)"}}
     out = Path(root) / "outputs/graph"
     write_json(out / "weather_graph.json", graph)
@@ -456,7 +538,7 @@ def build(root, offline=False, log=print):
                "candidates_left_out": sum(1 for e in events if e["tier"] == "candidate" and e["id"] not in keep),
                "dated_driver_coverage": dated_cov, "article_claims": len(claims_mod.load_claims(root)),
                "edges_by_relation": {r: sum(1 for e in edges if e["relation"] == r) for r in {e["relation"] for e in edges}},
-               "driver_stats": graph["driver_stats"], "index_coverage": graph["index_coverage"]}
+               "driver_stats": graph["driver_stats"], "lift_multiple_testing": fdr, "index_coverage": graph["index_coverage"]}
     write_json(Path(root) / "evidence/weather_graph_summary.json", summary)
     return graph, summary
 
@@ -527,4 +609,4 @@ if __name__ == "__main__":
     g, s = build(ROOT, offline="--offline" in sys.argv)
     print(json.dumps({k: v for k, v in s.items() if k != "driver_stats"}, indent=1))
     for r in s["driver_stats"]:
-        print(r["driver"], r["event_kind"], r.get("lift"), r.get("ci95"))
+        print(r["driver"], r["event_kind"], r.get("lift"), r.get("ci95"), "FDR ok" if r.get("fdr_supported") else "")

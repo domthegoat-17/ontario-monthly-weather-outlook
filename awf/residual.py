@@ -15,6 +15,16 @@ Features, all known on the issue day:
   day before issue (NOAA HMS, 2023 onward; otherwise unknown)
 - the mean AWF v2 error for that city, variable and lead over the last 7 known targets
 
+Optional extra features (``--ablation``), added 2026-12-14:
+- ocean: nearest Great Lake's surface temperature, its causal anomaly, the city's
+  distance to it, the five-lake mean anomaly, lake temperature minus the models' mean
+  forecast air temperature, and PDO and AMO two months before issue (awf/ocean.py)
+- web: one flag per weather web driver with daily or dated data, "primed" by its own
+  criterion and window, judged two days before issue. Lifts are NOT used as features,
+  because they are computed over the whole record, test period included.
+The ablation fits base, base + ocean and base + ocean + web, each with its own settings
+chosen on development months, and scores each against base on identical cases.
+
 Status: proposal only. It is not used by the daily forecast unless approved. Its
 settings are chosen on development months (2024-10 to 2025-03, the first months with
 six months of training). Its test is a second look at the 2025-04 onward period, which
@@ -30,7 +40,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import adaptive, daily_eval, daily_sources, mos, mos_eval, noaa_drivers, nwp, weather_graph
+from . import adaptive, daily_eval, daily_sources, mos, mos_eval, noaa_drivers, nwp, ocean, weather_graph
 from .storage import write_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +51,13 @@ GRID = {"shrink": [0.25, 0.5, 1.0], "max_leaf_nodes": [15, 31]}
 FEATURES = ["lead", "variable", "city", "doy_cos", "doy_sin", "gem_anom", "ecmwf_anom", "gfs_anom", "model_spread",
             "v2_anom", "v2_other_anom", "pop", "model_precip_mm", "ao", "nao", "pna", "oni", "snow_depth_cm",
             "heavy_smoke", "recent_error"]
+OCEAN = ["lake_temp_c", "lake_anom_c", "lake_dist_km", "lakes_mean_anom_c", "lake_minus_air_c", "pdo", "amo"]
+WEB_DRIVERS = [d["id"] for d in weather_graph.SEED
+               if d["index"] and d["index"] not in weather_graph.MONTHLY and d["id"] != "wildfire_smoke"]
+WEB = ["web_" + k for k in WEB_DRIVERS]
+WEB_LAG_DAYS = 2
+LAKE_SHORE_KM = 40
+COLD_SEASON = (10, 11, 12, 1, 2)
 
 
 def load(root):
@@ -59,7 +76,49 @@ def load(root):
     return inp, out, settings, idx, dated["wildfire_smoke"], smoke_days, snwd, [s["label"] for s in tg]
 
 
-def cases(inp, out, settings, idx, smoke, smoke_days, snwd, labels):
+class Extras:
+    """Ocean and weather web features, causal at the issue date."""
+
+    def __init__(self, root, inp, idx):
+        stations = daily_sources.load_network(root)["stations"]
+        tg = {s["id"]: s for s in stations if s["role"] == "target"}
+        cities = [(tg[sid]["lat"], tg[sid]["lon"]) for sid in inp.stations]
+        self.ocean = ocean.load(root)
+        self.lakes = ocean.CityLakeFeatures(self.ocean, cities)
+        dated, _, smoke_days = noaa_drivers.load(root, {s["label"]: (s["lat"], s["lon"]) for s in tg.values()})
+        # The web index for forecasting gets a causal lake anomaly (editions fitted on
+        # earlier years only), not the whole-record one the web itself draws with.
+        lakes_z = {}
+        for d in inp.dates:
+            zs = [self.lakes.clim.anomaly(k, d)[2] for k in ocean.BIG_LAKES]
+            zs = [z for z in zs if np.isfinite(z)]
+            if len(zs) >= 3:
+                lakes_z[d] = float(np.mean(zs))
+        self.idx = weather_graph.driver_index(dict(idx), dated, smoke_days, self.ocean, lakes_z)
+        self.seeds = [d for d in weather_graph.SEED if d["id"] in WEB_DRIVERS]
+        self._web = {}
+
+    def web(self, issue_day):
+        if issue_day not in self._web:
+            ref = issue_day - timedelta(days=WEB_LAG_DAYS)
+            row = []
+            for d in self.seeds:
+                if not weather_graph.covered(d, self.idx, ref):
+                    row.append(np.nan)
+                else:
+                    row.append(1.0 if weather_graph.primed(d, self.idx, ref)[0] else 0.0)
+            self._web[issue_day] = row
+        return self._web[issue_day]
+
+    def row(self, issue_day, j, raw_abs):
+        v, a, dist, big = self.lakes.at(issue_day, j)
+        air = float(np.mean(raw_abs))
+        return [v, a, dist, big, (v - air) if np.isfinite(v) else np.nan,
+                ocean.monthly_lagged(self.ocean["PDO"], issue_day), ocean.monthly_lagged(self.ocean["AMO"], issue_day),
+                *self.web(issue_day)]
+
+
+def cases(inp, out, settings, idx, smoke, smoke_days, snwd, labels, extras=None):
     """Feature matrix X, target y, and per-case keys (issue row, target row, lead, j, v)."""
     lag = settings.obs_lag
     dates = inp.dates
@@ -92,7 +151,8 @@ def cases(inp, out, settings, idx, smoke, smoke_days, snwd, labels):
                     smoke_flag = (1.0 if labels[j] in smoke.get(prev, {}).get("heavy_cities", []) else 0.0) if known_smoke else np.nan
                     X.append([L, v, j, np.cos(w), np.sin(w), *(raw - clim), raw.std(), fc - clim,
                               out["fc"][i, L, j, 1 - v] - out["clim"][i, L, j, 1 - v], out["pop"][i, L, j], out["amount_models"][i, L, j],
-                              ao, nao, pna, oni, sn, smoke_flag, np.mean(known) if known else np.nan])
+                              ao, nao, pna, oni, sn, smoke_flag, np.mean(known) if known else np.nan]
+                             + (extras.row(d, j, raw) if extras is not None else []))
                     o = inp.obs[t, j, v]
                     y.append(o - fc if np.isfinite(o) else np.nan)
                     rows.append((i, t, L, j, v))
@@ -188,8 +248,104 @@ def run(root, log=print):
     return report
 
 
+def _tune(inp, X, y, rows, settings, first_pred, log):
+    trials = []
+    for shrink in GRID["shrink"]:
+        for leaves in GRID["max_leaf_nodes"]:
+            p = {"shrink": shrink, "max_leaf_nodes": leaves}
+            pred = walk_forward(inp, X, y, rows, settings, p, first_pred, DEV[1])
+            sc = summarize(inp, X, y, rows, pred, DEV[0], DEV[1])
+            trials.append({"params": p, "development_mean_skill_vs_awf_v2": float(np.mean([r["skill_vs_awf_v2"] for r in sc]))})
+            log(json.dumps(trials[-1]))
+    return trials, max(trials, key=lambda r: r["development_mean_skill_vs_awf_v2"])
+
+
+def paired(inp, y, rows, base, new, sel, seed=0):
+    """MAE(new) - MAE(base) on identical cases, with a 95% interval from whole issue months."""
+    s = sel & np.isfinite(y) & np.isfinite(base) & np.isfinite(new)
+    if s.sum() < 200:
+        return None
+    eb, en = np.abs(y[s] - base[s]), np.abs(y[s] - new[s])
+    months = np.array([inp.dates[r[0]].year * 12 + inp.dates[r[0]].month for r in rows[s]])
+    um = np.unique(months)
+    g = [np.where(months == u)[0] for u in um]
+    db = np.array([en[k].sum() - eb[k].sum() for k in g]); nb = np.array([len(k) for k in g])
+    rng = np.random.default_rng(seed)
+    boot = [db[p].sum() / nb[p].sum() for p in rng.integers(0, len(um), (2000, len(um)))]
+    return {"n": int(s.sum()), "base_mae": float(eb.mean()), "new_mae": float(en.mean()),
+            "mae_change_c": float(en.mean() - eb.mean()), "ci95_month_blocks": [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))],
+            "helps": bool(np.percentile(boot, 97.5) < 0)}
+
+
+def ablation(root, log=print):
+    """Base vs base + ocean vs base + ocean + weather web, each tuned on development months only."""
+    t0 = time.time()
+    inp, out, settings, idx, smoke, smoke_days, snwd, labels = load(root)
+    extras = Extras(root, inp, idx)
+    X, y, rows = cases(inp, out, settings, idx, smoke, smoke_days, snwd, labels, extras)
+    names = FEATURES + OCEAN + WEB
+    assert X.shape[1] == len(names)
+    log(f"{len(y)} cases, {X.shape[1]} features, {time.time() - t0:.0f}s")
+    last = inp.dates[out["last_issue"]]
+    first_pred = (date(2024, 4, 1) + timedelta(days=31 * MIN_TRAIN_MONTHS)).replace(day=1)
+    sets = {"base": FEATURES, "base+ocean": FEATURES + OCEAN, "base+ocean+web": FEATURES + OCEAN + WEB}
+    preds, report_sets = {}, {}
+    for name, cols in sets.items():
+        c = [names.index(f) for f in cols]
+        trials, best = _tune(inp, X[:, c], y, rows, settings, first_pred, log)
+        preds[name] = walk_forward(inp, X[:, c], y, rows, settings, best["params"], first_pred, last)
+        report_sets[name] = {"features": cols, "trials": trials, "selected": best["params"],
+                             "test_vs_awf_v2": summarize(inp, X[:, c], y, rows, preds[name], TEST_START, last)}
+        log(f"{name}: done, {time.time() - t0:.0f}s")
+    issue = np.array([inp.dates[r[0]] for r in rows]); target = np.array([inp.dates[r[1]] for r in rows])
+    test = (issue >= TEST_START) & (target <= last)
+    shore = np.array([extras.lakes.near[r[3]][1] <= LAKE_SHORE_KM for r in rows])
+    cold = np.array([d.month in COLD_SEASON for d in target])
+    groups = {"all": test, "lake_shore_cities": test & shore, "inland_cities": test & ~shore,
+              "cold_season_oct_feb": test & cold, "lake_shore_cold_season": test & shore & cold}
+    comparisons = {}
+    for name in ("base+ocean", "base+ocean+web"):
+        comparisons[name] = {}
+        for gname, g in groups.items():
+            for v, vname in ((0, "TMAX"), (1, "TMIN")):
+                comparisons[name][f"{gname}:{vname}:leads0-6"] = paired(inp, y, rows, preds["base"], preds[name], g & (rows[:, 4] == v))
+                for L in (0, 1, 3, 5):
+                    comparisons[name][f"{gname}:{vname}:lead{L}"] = paired(inp, y, rows, preds["base"], preds[name], g & (rows[:, 4] == v) & (rows[:, 2] == L))
+    # Which new features the full model leans on (test-period sample, permutation).
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    from sklearn.inspection import permutation_importance
+    train = (target < TEST_START) & np.isfinite(y)
+    tst = test & np.isfinite(y)
+    full = report_sets["base+ocean+web"]["selected"]
+    model = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_leaf_nodes=full["max_leaf_nodes"], l2_regularization=1.0,
+                                          categorical_features=[1, 2], random_state=0).fit(X[train], y[train])
+    sample = np.random.default_rng(0).choice(np.where(tst)[0], min(20000, tst.sum()), replace=False)
+    imp = permutation_importance(model, X[sample], y[sample], scoring="neg_mean_absolute_error", n_repeats=3, random_state=0)
+    importance = sorted(({"feature": f, "mae_increase_when_shuffled_c": round(float(m), 4)} for f, m in zip(names, imp.importances_mean)),
+                        key=lambda r: -r["mae_increase_when_shuffled_c"])
+    coverage = {f: float(np.isfinite(X[tst, names.index(f)]).mean()) for f in OCEAN + WEB}
+    report = {"status": "proposal only; nothing here changes the daily forecast",
+              "evidence_tier": "second look: the test period was already scored once for AWF v2 and for the base residual learner. "
+                               "A first look needs months after the feature set was committed (see docs/OCEAN_AND_WEB_FEATURES.md).",
+              "development_period": [str(DEV[0]), str(DEV[1])], "test_period": [str(TEST_START), str(last)],
+              "lake_shore_km": LAKE_SHORE_KM, "city_lakes": {labels[j]: {"lake": l, "km": round(k)} for j, (l, k) in enumerate(extras.lakes.near)},
+              "feature_coverage_test": coverage, "sets": report_sets, "change_vs_base": comparisons,
+              "feature_importance_full_model": importance}
+    write_json(Path(root) / "evidence/ocean_web_ablation.json", report)
+    return report
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--ablation", action="store_true", help="compare base, + ocean and + ocean + weather web features")
+    a = ap.parse_args()
+    if a.ablation:
+        r = ablation(ROOT)
+        for name, comp in r["change_vs_base"].items():
+            for k, v in comp.items():
+                if v and k.endswith("leads0-6"):
+                    print(name, k, round(v["mae_change_c"], 4), [round(c, 4) for c in v["ci95_month_blocks"]], "HELPS" if v["helps"] else "")
+        return 0
     r = run(ROOT)
     for row in r["test"]:
         print(row["variable"], row["lead_days"], round(row["awf_v2_mae"], 3), round(row["with_residual_mae"], 3),
