@@ -166,7 +166,7 @@ function about(p){const host=$('about');host.replaceChildren();
     add('Model check',!v2.model_change_check?'Not run':mc.length?mc.map(e=>(MODELS.find(m=>m[0]===e.model)||[0,e.model])[1]+' '+(e.variable==='tmax'?'highs':'lows')+' have shifted by '+num(e.relative_bias_shift_c)+'°C'+(e.level==='watch'?' (watching)':' (likely changed)')).join('; '):'No weather model is behaving unusually');
     const dl=el('span');[['Forecast (JSON)',DATA.links.json],['Forecast (CSV)',DATA.links.csv],['Test results (JSON)',DATA.links.tests]].filter(r=>r[1]).forEach(([t,h],i)=>{if(i)dl.append(' ');dl.append(el('a',{href:h,text:t,cls:'tap'}))});add('Downloads',dl);x.append(kv)}))}
 
-const pick=picker($('finder'),{id:'cityfind',label:'Search '+count(CITIES.length,'city','cities'),none:q=>'No forecast for “'+q+'”. AWF covers '+count(CITIES.length,'city','cities')+'.',
+const pick=picker($('finder'),{id:'cityfind',title:'Choose a city',label:'Search '+count(CITIES.length,'city','cities'),none:q=>'No forecast for “'+q+'”. AWF covers '+count(CITIES.length,'city','cities')+'.',
   items:CITIES.map((p,i)=>({v:i,label:p.label,find:DATA.nearby[p.label]||'',note:isBackup(days(p)[0])?'(backup forecast)':''})),on:i=>setCity(i)});
 function setCity(i,keep){if(i!==cur)openDay=null;cur=i;pick.set(i);if(!keep)history.replaceState(null,'','#'+encodeURIComponent(CITIES[i].label));render()}
 function render(){const p=CITIES[cur];document.title=p.label+' forecast, AWF';top_(p);week(p);accuracy(p);about(p);chart(p);if(mapSetup.city)mapSetup.city(p)}
