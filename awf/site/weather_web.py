@@ -351,10 +351,10 @@ function showAbout(){sel=null;hi=null;const p=document.getElementById('panel');p
   const key=el('div',{cls:'key'});Object.keys(COL).filter(k=>present.has(k)).forEach(k=>{const d=el('span',{cls:'dot'});d.style.background=COL[k];key.appendChild(el('span',{},d,NAME[k]))});
   p.append(x,el('h2',{text:'How Ontario’s weather events connect'}),
     el('p',{text:'Every small light is a heat, cold, heavy rain or snow, big swing or model-miss event in Ontario. The named lights are global drivers, such as the Arctic Oscillation or El Niño, and each glows in the colour of the events it links to most.'}),key,
-    el('p',{cls:'sub',text:'Links are co-occurrences in measured data, not proof of cause. Each driver’s lift says whether that kind of link beats chance. Grey names still have no data source'+(N.some(n=>n.from_articles)?'; purple ones are causes named in NOAA articles':'')+'. This is a research view and does not change the forecast.'}),
+    el('p',{cls:'sub',text:'Links are co-occurrences in measured data, not proof of cause. Each driver’s lift says whether that kind of link beats chance. Grey names still have no data source'+'. This is a research view and does not change the forecast.'}),
     el('p',{cls:'sub',text:N.length.toLocaleString('en-CA')+' events and drivers, '+E.length.toLocaleString('en-CA')+' links.'}));draw()}
-{const st=document.getElementById('status'),d=el('span',{cls:'dot'});d.style.background='var(--ok)';
-  st.append(d,N.filter(n=>n.type!=='driver').length.toLocaleString('en-CA')+' events');
+{const st=document.getElementById('status'),d=el('span',{cls:'dot'});d.style.background='var(--faint)';
+  st.append(d,'Research snapshot, '+new Date(G.generated+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'}));
   document.getElementById('footer').textContent='Data: Environment and Climate Change Canada, NOAA NCEI, CPC, CSL and NESDIS, NOAA/NSIDC and the Australian Bureau of Meteorology. Links are co-occurrences, not proof of cause.'}
 new ResizeObserver(()=>size()).observe(stage);size();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});

@@ -13,6 +13,10 @@ Two record books, scored the same way and shown side by side:
   every run. Model inputs here come from the Open-Meteo Previous Runs archive and are a
   day older than live inputs.
 
+The live book also reports every forecast as it was published, including cities where a
+download failed and a fallback was shown (``published``), and both books track AWF's own
+observations-only model against the pass mark in gate.py.
+
 Outputs:
 
     outputs/daily/scoreboard/scoreboard.json   aggregates only (no per-case rows)
@@ -21,14 +25,19 @@ Outputs:
 Rules, so the comparison stays honest:
 
 - Live: only the first archived issue for an (issue date, city, lead) counts, as in
-  daily.prospective(), so a rerun can never replace a worse forecast. Only entries
-  produced by the correction layer (source "awf_v2") are scored.
+  daily.prospective(), so a rerun can never replace a worse forecast. The comparison with
+  other forecasts uses entries made from a fresh model run (source "awf_v2"), since a
+  failed download here says nothing about the models; ``published`` counts them all.
+- Full record: forecasts up to six days ahead. The archive holds no model run old enough
+  to test day 7 fairly. AWF's own model is given observations up to the day before issue,
+  as it usually has live.
 - A case is scored for a variable only when AWF, all three raw models and normals are
   present, so every source in the main table is judged on identical cases. Other
   sources (station network, bias-corrected average) are scored where they also exist.
 - Preliminary observations are skipped.
-- "Beats" needs both a lower mean absolute error and a 95% interval (resampling whole
-  issue days, since cities on the same day share weather) that stays below zero.
+- "Beats" needs both a lower mean absolute error and a 95% interval that stays below
+  zero. Intervals resample blocks of consecutive issue days, since cities share weather
+  and one spell can last a week.
 - A day is a win against a source when AWF's average miss over all cities, for
   forecasts one to three days ahead verifying that day, is smaller than the source's.
 
@@ -46,6 +55,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import gate
 from ..sources import observations
 from ..sources.storage import write_json
 
@@ -54,6 +64,9 @@ ARCHIVE = "data/daily/forecast_archive_v2"
 OUT_DIR = "outputs/daily/scoreboard"
 MODELS = ("gem_seamless", "ecmwf_ifs025", "gfs_seamless")
 LEADS = range(0, 8)
+RECORD_LEADS = range(0, 7)
+OWN_DELAY_DAYS = 1              # newest observations the own model usually has at issue
+BLOCK_DAYS = 10                 # length of the blocks resampled for intervals
 NEAR = (1, 3)                   # leads pooled for daily wins, timeline and cities
 POP_THRESHOLD_MM = 1.0
 MIN_DAYS_FOR_VERDICT = 14
@@ -72,11 +85,11 @@ SOURCES = [
     ("gfs_seamless", "GFS (US)", True),
     ("consensus", "Three models averaged", True),
     ("consensus_bias_corrected", "Models averaged, bias removed", True),
-    ("statistical", "AWF station network", False),
+    ("statistical", "AWF own model", False),
     ("climatology", "Normal temperatures", False),
 ]
-RAIN_SOURCES = [("awf", "AWF", False), ("model_fraction", "Share of models showing rain", True),
-                ("statistical", "AWF station network", False), ("climatology", "Normal odds", False)]
+RAIN_SOURCES = [("awf", "AWF", False), ("model_fraction_calibrated", "Share of models, calibrated", True),
+                ("model_fraction", "Share of models showing rain", True), ("statistical", "AWF own model", False), ("climatology", "Normal odds", False)]
 
 
 def _r(x, d=4):
@@ -164,6 +177,7 @@ def collect_cases(root, data):
             if any(fc[c] is None for c in CORE):
                 continue
             fc["consensus"] = float(np.mean([fc[m] for m in MODELS]))
+            fc["consensus_bias_corrected"] = lead.get(f"corrected_average_{var}_c")
             rows[var].append((*base, float(obs[k]), {c: float(v) for c, v in fc.items() if v is not None}))
         if np.isfinite(obs[2]) and lead.get("pop") is not None and lead.get("pop_climatology") is not None:
             p = {"awf": lead["pop"], "climatology": lead["pop_climatology"]}
@@ -175,7 +189,56 @@ def collect_cases(root, data):
             "pop": Cases.from_rows(rows["pop"], [k for k, _, _ in RAIN_SOURCES])}
 
 
+def published_cases(root, data):
+    """Every live forecast as the public saw it, fallbacks included: by variable and kind
+    of source, the case count and mean absolute error for forecasts 1 to 3 days ahead."""
+    sid_index = {s: i for i, s in enumerate(data.stations)}
+    errors = {"tmax": {}, "tmin": {}}
+    for _, sid, lead in first_issues(root):
+        day = date.fromisoformat(lead["valid_date"])
+        if not NEAR[0] <= lead.get("lead_days", -1) <= NEAR[1] or sid not in sid_index or not data.start <= day <= data.end:
+            continue
+        row, j = data.index(day), sid_index[sid]
+        if data.preliminary[row, j]:
+            continue
+        for var, k in (("tmax", 0), ("tmin", 1)):
+            fc, obs = lead.get(f"{var}_c"), data.values[row, j, k]
+            if fc is not None and np.isfinite(obs):
+                errors[var].setdefault(lead.get("source"), []).append(abs(fc - float(obs)))
+    out = {}
+    for var, kinds in errors.items():
+        every = [e for es in kinds.values() for e in es]
+        if every:
+            out[var] = {"n": len(every), "mae": _r(np.mean(every)),
+                        "by_source": {k: {"n": len(es), "mae": _r(np.mean(es))} for k, es in sorted(kinds.items())}}
+    return out
+
+
 # ---------------------------------------------------------------- full record
+
+def calibrated_votes(out, obs, lag=2):
+    """P(rain) given how many models show rain, learned causally per lead from all cities.
+
+    The raw share of models is not a probability, so comparing AWF with it alone flatters
+    AWF. This is the simple version anyone could make.
+    """
+    n, J = obs.shape
+    result = np.full(out["pop_models"].shape, np.nan)
+    for L in range(out["pop_models"].shape[1]):
+        share = out["pop_models"][:, L]
+        prior = np.array([0.05, 0.35, 0.6, 0.85])
+        hits, counts = prior * 5, np.full(4, 5.0)
+        for i in range(out["start"], out["last_issue"] + 1):
+            past = i - lag - L
+            if past >= out["start"]:
+                known = np.isfinite(share[past]) & np.isfinite(obs[i - lag])
+                votes = np.round(share[past][known] * 3).astype(int)
+                np.add.at(hits, votes, (obs[i - lag][known] >= POP_THRESHOLD_MM).astype(float))
+                np.add.at(counts, votes, 1)
+            ok = np.isfinite(share[i])
+            result[i, L, ok] = (hits / counts)[np.round(share[i, ok] * 3).astype(int)]
+    return result
+
 
 def replay_cases(inp, out, start=RECORD_START):
     """Cases from a causal AWF v2 replay (correction.run output) for issue days from ``start``."""
@@ -186,7 +249,16 @@ def replay_cases(inp, out, start=RECORD_START):
     stations = np.array(inp.stations, dtype=object)
     temp = {"tmax": [], "tmin": []}
     rain = []
-    for L in LEADS:
+    votes = calibrated_votes(out, inp.obs[:, :, 2])
+
+    def own(R, L, values):
+        """The own model's forecast for lead L, issued with observations OWN_DELAY_DAYS old."""
+        h = L + OWN_DELAY_DAYS - 1
+        if values is None or h >= values.shape[1]:
+            return np.full((len(R), J) + values.shape[3:] if values is not None else (len(R), J), np.nan)
+        return values[R - OWN_DELAY_DAYS, h]
+
+    for L in RECORD_LEADS:
         R = issues[issues + L < n]
         if not len(R):
             continue
@@ -202,14 +274,15 @@ def replay_cases(inp, out, start=RECORD_START):
                   "consensus_bias_corrected": np.where(out["bc_ready"][R, L], out["bc_mean"][R, L, :, v], np.nan)}
             for m, model in enumerate(MODELS):
                 fc[model] = out["raw_model"][R, L, :, m, v]
-            fc["statistical"] = inp.v1[R, L - 1, :, v] if inp.v1 is not None and 1 <= L <= inp.v1.shape[1] else np.full(obs.shape, np.nan)
+            stations_only = own(R, L, inp.v1)
+            fc["statistical"] = stations_only[..., v] if stations_only.ndim == 3 else stations_only
             ok = full & np.isfinite(obs)
             for k in CORE:
                 ok &= np.isfinite(fc[k])
             temp[var].append(Cases(iss[ok], val[ok], sta[ok], np.full(ok.sum(), L), obs[ok], {k: a[ok] for k, a in fc.items()}))
         pr = inp.obs[T, :, 2]
         p = {"awf": out["pop"][R, L], "model_fraction": out["pop_models"][R, L], "climatology": out["pop_clim"][R, L],
-             "statistical": inp.v1_pop[R, L - 1] if inp.v1_pop is not None and 1 <= L <= inp.v1_pop.shape[1] else np.full(pr.shape, np.nan)}
+             "model_fraction_calibrated": votes[R, L], "statistical": own(R, L, inp.v1_pop)}
         ok = full & np.isfinite(pr) & np.isfinite(p["awf"]) & np.isfinite(p["model_fraction"]) & np.isfinite(p["climatology"])
         rain.append(Cases(iss[ok], val[ok], sta[ok], np.full(ok.sum(), L), (pr[ok] >= POP_THRESHOLD_MM).astype(float),
                           {k: a[ok] for k, a in p.items()}))
@@ -228,7 +301,7 @@ def replay_gaps(inp, out, start=RECORD_START):
     dates = inp.dates
     first = max(out["start"], dates.index(start) if start in dates else out["start"])
     gaps = {}
-    for L in LEADS:
+    for L in RECORD_LEADS:
         item = {}
         for r in range(first, out["last_issue"] + 1):
             t = r + L
@@ -261,8 +334,9 @@ def compute_replay(root):
 # ---------------------------------------------------------------- scoring
 
 def _boot_diff(d, days, rng):
-    """95% interval of mean(d), resampling whole issue days."""
-    uniq, inv = np.unique(days, return_inverse=True)
+    """95% interval of mean(d), resampling blocks of consecutive issue days."""
+    blocks = (days - np.datetime64("2000-01-01")).astype(int) // BLOCK_DAYS
+    uniq, inv = np.unique(blocks, return_inverse=True)
     if len(uniq) < 5:
         return None
     sums = np.bincount(inv, weights=d); counts = np.bincount(inv).astype(float)
@@ -315,6 +389,22 @@ def _summarize_rain(c, mask):
         if sel.any():
             out["sources"][key] = {"n": int(sel.sum()), "brier": _r(((c.fc[key][sel] - c.obs[sel]) ** 2).mean())}
     return out
+
+
+def own_vs_bar(c, rng):
+    """AWF's own model against the corrected average and normals on identical cases,
+    forecasts 1 to 3 days ahead."""
+    keys = ("statistical", "consensus_bias_corrected", "climatology")
+    sel = (c.lead >= NEAR[0]) & (c.lead <= NEAR[1])
+    for k in keys:
+        sel &= np.isfinite(c.fc[k])
+    if not sel.any():
+        return {"n": 0, "days": 0, "sources": {}}
+    err = {k: np.abs(c.fc[k] - c.obs)[sel] for k in keys}
+    diff = err["statistical"] - err["consensus_bias_corrected"]
+    return {"n": int(sel.sum()), "days": int(len(np.unique(c.issue[sel]))),
+            "sources": {k: {"mae": _r(e.mean())} for k, e in err.items()},
+            "own_minus_bar_mae": _r(diff.mean()), "own_minus_bar_ci95": _boot_diff(diff, c.issue[sel], rng)}
 
 
 def _by_day(c, keys):
@@ -413,6 +503,7 @@ def score_book(cases, labels, seed=0):
     p = cases["pop"]
     result["variables"]["pop"] = {"by_lead": [dict(_summarize_rain(p, p.lead == L), lead_days=L) for L in LEADS],
                                   "all_leads": _summarize_rain(p, np.ones(len(p), bool))}
+    result["own_vs_bar"] = {var: own_vs_bar(cases[var], rng) for var in ("tmax", "tmin")}
     days = np.unique(cases["tmax"].issue)
     result["issue_days_scored"] = int(len(days))
     result["first_issue"], result["last_issue"] = (str(days[0]), str(days[-1])) if len(days) else (None, None)
@@ -490,27 +581,29 @@ def build(root=ROOT, render=True, replay=None, rebuild_missing=False):
             record["gaps"] = replay_gaps(*replay)
             record["label"] = "walk-forward replay with frozen settings; model inputs from the Open-Meteo Previous Runs archive"
             record["record_start"] = str(RECORD_START)
+    live = dict(score_book(collect_cases(root, data), labels), published=published_cases(root, data))
     board = {
-        "schema_version": "scoreboard-2.0.0",
+        "schema_version": "scoreboard-3.0.0",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "observations_through": str(data.end),
         "archived_issues": archived,
         "min_days_for_verdict": MIN_DAYS_FOR_VERDICT, "evidence_target_days": EVIDENCE_TARGET_DAYS, "min_cases_per_day": MIN_CASES_PER_DAY,
         "near_leads": list(NEAR),
         "sources": [{"key": k, "label": n, "rival": r} for k, n, r in SOURCES]
-                   + [{"key": "model_fraction", "label": "Share of models showing rain", "rival": True}],
+                   + [{"key": k, "label": n, "rival": r} for k, n, r in RAIN_SOURCES if r],
         "stations": labels,
-        "live": score_book(collect_cases(root, data), labels),
+        "live": live,
         "record": record,
+        "own_model_gate": gate.status(live, record),
         "backtest": backtest(root),
         "rules": [
             "Live: only the first archived AWF issue for each date, city and lead counts.",
-            f"Full record: AWF replayed day by day from {RECORD_START.strftime('%B')} {RECORD_START.day}, {RECORD_START.year}, the first day never used to choose any setting, with only the data that existed on each issue day. It grows by one day with every daily run.",
+            f"Full record: AWF replayed day by day from {RECORD_START.strftime('%B')} {RECORD_START.day}, {RECORD_START.year}, the first day never used to choose any setting, with only the data that existed on each issue day. It grows by one day with every daily run and covers forecasts up to six days ahead. AWF's own model gets observations up to the day before issue, as it usually has live.",
             "Every source is scored on the same cases: AWF, GEM, ECMWF, GFS and normals must all be present.",
             "A day counts as a win when AWF's average miss over all cities, for forecasts 1 to 3 days ahead, is smaller than the rival's that day.",
             "Observations: ECCC daily climate data, preliminary values skipped.",
-            f"A verdict needs at least {MIN_DAYS_FOR_VERDICT} issue days. 'Beats' also needs the 95% interval of the error difference, resampling whole days, to stay below zero.",
-            "Live rain chances: the archive keeps no raw model probabilities, so AWF is compared with the station network and normal odds. The full record also compares with the share of models showing rain.",
+            f"A verdict needs at least {MIN_DAYS_FOR_VERDICT} issue days. 'Beats' also needs the 95% interval of the error difference, resampling 10-day blocks, to stay below zero.",
+            "Rain chances: the share of models showing rain is not a true probability, so a calibrated version is the fair rival. Live forecasts do not store it, so live rain is compared with the own model and normal odds only.",
         ],
     }
     write_json(root / OUT_DIR / "scoreboard.json", board)

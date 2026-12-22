@@ -70,8 +70,9 @@ class Scoreboard(unittest.TestCase):
         self.assertAlmostEqual(T["sources"]["consensus"]["mae"], 1.0)   # mean(12, 13, 8) = 11
         self.assertAlmostEqual(T["sources"]["awf"]["bias"], 0.25)
         self.assertEqual(T["best_rival"], "consensus")
-        self.assertEqual(T["verdict"], "beats_all")
-        self.assertLess(T["sources"]["consensus"]["awf_minus_mae_ci95"][1], 0)
+        # Twenty days hold too few independent spells for an interval, so no firm claim.
+        self.assertEqual(T["verdict"], "ahead_not_sure")
+        self.assertIsNone(T["sources"]["consensus"]["awf_minus_mae_ci95"])
         self.assertEqual(board["live"]["issue_days_scored"], 20)
         self.assertTrue((self.root / "outputs/daily/scoreboard/index.html").exists())
         html = (self.root / "outputs/daily/scoreboard/index.html").read_text(encoding="utf-8")
@@ -86,6 +87,9 @@ class Scoreboard(unittest.TestCase):
         board = scoreboard.build(self.root, render=False)
         self.assertEqual(board["live"]["cases"], 0)
         self.assertEqual(board["live"]["variables"]["tmax"]["by_lead"][2]["n"], 0)
+        # The fallback is still counted in what the public saw.
+        shown = board["live"]["published"]["tmax"]
+        self.assertEqual(shown["by_source"]["statistical_fallback"], {"n": 1, "mae": 1.0})
         # Rain chances are scored where temperatures were incomplete; preliminary still skipped.
         self.assertEqual(board["live"]["variables"]["pop"]["by_lead"][1]["n"], 1)
 
@@ -161,6 +165,28 @@ class FullRecord(unittest.TestCase):
         self.assertGreater(w["all_three_models"]["days"], 20)
         self.assertEqual(rec["variables"]["pop"]["by_lead"][1]["sources"]["model_fraction"]["brier"], 0.0)
         self.assertEqual(rec["gaps"], {"2": {str(scoreboard.RECORD_START + timedelta(days=9)): "GFS"}})
+
+    def test_record_stops_at_day_six(self):
+        rec = scoreboard.build(self.root, render=False, replay=self.fake_replay())["record"]
+        self.assertEqual(rec["variables"]["tmax"]["by_lead"][7]["n"], 0)
+        self.assertGreater(rec["variables"]["tmax"]["by_lead"][6]["n"], 0)
+
+    def test_own_model_gets_yesterdays_observations_not_todays(self):
+        inp, out = self.fake_replay()
+        n = len(inp.dates)
+        inp.v1 = np.full((n, 7, 2, 2), 99.0)
+        inp.v1[:, 1] = 10.75                        # two days after its anchor = day 1 ahead of the issue day
+        rec = scoreboard.build(self.root, render=False, replay=(inp, out))["record"]
+        self.assertAlmostEqual(rec["variables"]["tmax"]["by_lead"][1]["sources"]["statistical"]["mae"], 0.75)
+
+    def test_calibrated_votes_use_only_past_rain(self):
+        inp, out = self.fake_replay()
+        rng = np.random.default_rng(0)
+        out["pop_models"] = rng.integers(0, 4, out["pop_models"].shape) / 3
+        obs = rng.random((len(inp.dates), 2)) * 3
+        before = scoreboard.calibrated_votes(out, obs)
+        changed = obs.copy(); changed[19:] = 50.0
+        np.testing.assert_array_equal(before[:21], scoreboard.calibrated_votes(out, changed)[:21])
 
     def test_record_is_kept_when_no_replay_is_handed_over(self):
         first = scoreboard.build(self.root, render=False, replay=self.fake_replay())

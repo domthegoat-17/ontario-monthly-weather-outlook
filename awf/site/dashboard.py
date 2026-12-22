@@ -73,6 +73,7 @@ box-shadow:0 20px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
 .big{font-size:112px;font-weight:200;line-height:.95;letter-spacing:-.05em;margin:10px 0 6px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
 .hl{font-size:19px;font-weight:600}
 .likely{font-size:14px;opacity:.85;margin-top:4px}
+.backup{display:inline-block;margin-top:12px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.28);font-size:14px;line-height:1.35;max-width:430px}
 .chips{display:flex;flex-direction:column;gap:10px;min-width:180px}
 .chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px;padding:10px 14px}
 .chip b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em}
@@ -238,6 +239,13 @@ const want=decodeURIComponent(location.hash.slice(1));const wi=F.forecasts.findI
 const MODELS=[['gem_seamless','GEM'],['ecmwf_ifs025','ECMWF'],['gfs_seamless','GFS']];
 function upcoming(p){const u=p.leads.filter(l=>l.valid_date>=today);return u.length?u:p.leads}
 
+// Cities whose model download failed carry a plain warning instead of looking normal.
+const isOwn=l=>l.source==='statistical_fallback';
+function backup(l){
+  if(isOwn(l))return'Backup forecast. The weather model download failed for this city, so this uses recent station reports only and is less accurate'+(ok(P.own_mae)?' (typical error about '+fmt(P.own_mae,0)+'°).':'.');
+  if(l.source==='awf_v2_previous_run')return'Made from '+(l.model_run_age_days===1?'yesterday’s':'an earlier')+' weather model run, because today’s download failed for this city. Slightly less accurate than usual.';
+  return null}
+
 function hero(p){
   const h=document.getElementById('hero');h.replaceChildren();const l=upcoming(p)[0];
   h.style.background=heroBg(l.tmax_c);
@@ -245,6 +253,7 @@ function hero(p){
   const left=el('div',{},el('div',{cls:'city',text:p.label}),el('div',{cls:'when',text:(isToday?'Today':wk(l.valid_date))+', '+md(l.valid_date)}),
     el('div',{cls:'big',text:deg(l.tmax_c)}),el('div',{cls:'hl',text:'H:'+deg(l.tmax_c)+'  L:'+deg(l.tmin_c)}));
   if(ok(l.tmax_sd_c))left.appendChild(el('div',{cls:'likely',text:'High likely between '+deg(l.tmax_c-1.2816*l.tmax_sd_c)+' and '+deg(l.tmax_c+1.2816*l.tmax_sd_c)}));
+  const why=backup(l);if(why)left.appendChild(el('div',{cls:'backup',role:'note',text:why}));
   const diff=l.tmax_c-l.tmax_climatology_c;
   const chips=el('div',{cls:'chips'});
   const chip=(v,s)=>el('div',{cls:'chip'},el('b',{text:v}),el('span',{text:s}));
@@ -264,7 +273,7 @@ function week(p){
     const tr=el('div',{cls:'track'});
     if(ok(l.tmin_c)&&ok(l.tmax_c)){const f=el('div',{cls:'fill'});f.style.left=((l.tmin_c-lo)/span*100)+'%';f.style.width=Math.max(4,(l.tmax_c-l.tmin_c)/span*100)+'%';f.style.background=`linear-gradient(90deg,${tcol(l.tmin_c)},${tcol(l.tmax_c)})`;tr.appendChild(f)}
     r.append(tr,el('div',{cls:'dhi',text:deg(l.tmax_c)}));
-    r.addEventListener('pointermove',ev=>showTip(ev,[[null,md(l.valid_date),''],[null,fmt(l.tmax_c,1,'°'),'high'+(ok(l.tmax_sd_c)?' ±'+fmt(1.2816*l.tmax_sd_c,1):'')],[null,fmt(l.tmin_c,1,'°'),'low'+(ok(l.tmin_sd_c)?' ±'+fmt(1.2816*l.tmin_sd_c,1):'')],[null,pct(l.pop),'chance of 1 mm or more'],[null,deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'normal high / low']].concat(MODELS.filter(([k])=>ok(l[k+'_tmax_c'])).map(([k,n])=>[null,deg(l[k+'_tmax_c']),n+' raw high'])).concat(l.source==='statistical_fallback'?[[null,'','station-network model only']]:[])));
+    r.addEventListener('pointermove',ev=>showTip(ev,[[null,md(l.valid_date),''],[null,fmt(l.tmax_c,1,'°'),'high'+(ok(l.tmax_sd_c)?' ±'+fmt(1.2816*l.tmax_sd_c,1):'')],[null,fmt(l.tmin_c,1,'°'),'low'+(ok(l.tmin_sd_c)?' ±'+fmt(1.2816*l.tmin_sd_c,1):'')],[null,pct(l.pop),'chance of 1 mm or more'],[null,deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'normal high / low']].concat(MODELS.filter(([k])=>ok(l[k+'_tmax_c'])).map(([k,n])=>[null,deg(l[k+'_tmax_c']),n+' raw high'])).concat(isOwn(l)?[[null,'','backup: station reports only']]:[])));
     r.addEventListener('pointerleave',hideTip);w.appendChild(r)});
 }
 
@@ -272,9 +281,10 @@ function tiles(p){
   const t=document.getElementById('tiles');t.replaceChildren();const l=upcoming(p)[0];
   const tile=(name,v,s)=>el('div',{cls:'card tile'},h3(name),el('div',{cls:'v',text:v}),el('div',{cls:'s',text:s}));
   t.append(tile('Normal',deg(l.tmax_climatology_c)+' / '+deg(l.tmin_climatology_c),'Typical high and low for '+md(l.valid_date)+', with the warming trend'));
-  t.append(tile('Precipitation',pct(l.pop),ok(l.precip_expected_mm)?'Chance of 1 mm or more. '+(l.source==='awf_v2'?'Expected about ':'Similar past days averaged ')+fmt(l.precip_expected_mm,1)+' mm':'Chance of 1 mm or more'));
+  t.append(tile('Precipitation',pct(l.pop),ok(l.precip_expected_mm)?'Chance of 1 mm or more. '+(!isOwn(l)?'Expected about ':'Similar past days averaged ')+fmt(l.precip_expected_mm,1)+' mm':'Chance of 1 mm or more'));
   t.append(tile('Snow',pct(l.frozen_precip_chance_derived),'Chance of snow or other frozen precipitation (estimate)'));
-  if(V){const a=V.TMAX.find(r=>r.lead_days===1);t.append(tile('Accuracy','±'+fmt(a.awf_v2_mae,1)+'°','Typical error in tomorrow\'s high on test days never used to build the model ('+ym(V.period[0])+' to '+ym(V.period[1])+')'));return}
+  if(isOwn(upcoming(p)[0])){t.append(tile('Accuracy',ok(P.own_mae)?'±'+fmt(P.own_mae,1)+'°':'Lower','Typical error in tomorrow\'s high for this backup forecast'));return}
+  if(V){const a=V.TMAX.find(r=>r.lead_days===1);t.append(tile('Accuracy','±'+fmt(a.awf_v2_mae,1)+'°',(upcoming(p)[0].source==='awf_v2_previous_run'?'With a fresh model run; today\'s is a little worse. ':'')+'Typical error in tomorrow\'s high on test days never used to build the model ('+ym(V.period[0])+' to '+ym(V.period[1])+')'));return}
   const a=E&&E.tiers&&E.tiers.full?E.tiers.full.variables.TMAX[0]:null;
   t.append(tile('Accuracy',a?'±'+fmt(a.mae,1)+'°':'–',a?'Typical error in tomorrow\'s high, tested on '+E.holdout[0].slice(0,4)+' to '+E.holdout[1].slice(0,4):'No test results found'));
 }
@@ -365,7 +375,7 @@ function accuracyV2(c){
   const vsC=Math.round((1-d1.awf_v2_mae/d1.climatology_mae)*100),vsM=Math.round((1-d1.awf_v2_mae/d1.bias_corrected_consensus_mae)*100);
   c.appendChild(el('p',{cls:'lede',text:'Tomorrow\'s high misses by '+fmt(d1.awf_v2_mae,1)+'° on average, '+vsC+'% closer than normal temperatures and '+(vsM>=0?vsM+'% closer than':Math.abs(vsM)+'% further off than')+' the three models averaged with their recent bias removed.'}));
   const r1=R.find(r=>r.lead_days===1);
-  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1, against '+Math.round(r1.model_fraction_brier_skill_vs_climatology*100)+'% for counting how many models show precipitation. ':'')+'Tested on '+ym(V.period[0])+' to '+ym(V.period[1])+', days held back and never used to build or tune the model.'}));
+  c.appendChild(el('div',{cls:'muted',text:(r1?'Rain or snow chances: '+Math.round(r1.awf_v2_brier_skill_vs_climatology*100)+'% better than normal odds on day 1. ':'')+'Tested on '+ym(V.period[0])+' to '+ym(V.period[1])+', days held back and never used to build or tune the model.'}));
   const W=Math.max(320,Math.min(1060,c.clientWidth-40)),H=210,m={l:38,r:10,t:22,b:28},n=T.length,bw=(W-m.l-m.r)/n;const top=Math.ceil(Math.max(...T.map(l=>l.climatology_mae))+0.5);
   const y=v=>m.t+(top-v)*(H-m.t-m.b)/top;const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Typical error in the daily high by forecast day: AWF, the three models, and normal temperatures'});
   for(let v=0;v<=top;v+=1){svg.appendChild(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===0?'rgba(255,255,255,.22)':'rgba(255,255,255,.06)'}));const t=S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'});t.textContent=v+'°';svg.appendChild(t)}
@@ -406,8 +416,8 @@ function accuracy(){
 function about(){
   const a=document.getElementById('about');const s=F.settings,pv=F.prospective_verification;
   const kv=el('div',{cls:'kv'});const add=(k,v)=>kv.append(el('div',{text:k}),el('div',{text:v}));
-  if(V){add('Status','Experimental. Corrects the GEM, ECMWF and GFS forecasts; tested on held-back days, not an official forecast.');
-    add('How it works','Every day AWF compares what GEM (Environment Canada), ECMWF and GFS predicted for each city with what the station recorded, and learns how much to trust each model and how to correct its bias there. That correction is applied to the newest model runs. A separate station-network model is kept as a backup.');
+  if(V){add('Status','Experimental. A blend of the GEM, ECMWF and GFS forecasts, corrected for each city and tested on held-back days. Not an official forecast.');
+    add('How it works','Every day AWF compares what GEM (Environment Canada), ECMWF and GFS predicted for each city with what the station recorded, and learns how much to trust each model and how to correct its bias there. That correction is applied to the newest model runs. AWF\'s own model, which uses station reports only, runs beside the blend and is scored in public. It can become the main forecast once it clearly beats the corrected three-model average on live forecasts.');
     add('Issued',md(F.issue_date)+', from the 00 UTC model runs or newer. Model forecasts via Open-Meteo (CC BY 4.0).');
     add('Correction settings','forgetting '+F.awf_v2.settings.forgetting+', ridge '+F.awf_v2.settings.ridge+(F.awf_v2.settings.cross_terms?', uses both max and min':'')+(F.awf_v2.settings.awf_member?', includes the station-network model':''));
     add('Live forecasts checked',String((F.prospective_verification_v2||{}).cases||0));
@@ -435,6 +445,15 @@ document.getElementById('footer').append('Data: Environment and Climate Change C
 """
 
 
+def own_model_error(root):
+    """Typical day 1 error of the observations-only model, from the scoreboard record."""
+    try:
+        board = json.loads((root / "outputs/daily/scoreboard/scoreboard.json").read_text(encoding="utf-8"))
+        return board["record"]["variables"]["tmax"]["by_lead"][1]["sources"]["statistical"]["mae"]
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
 def render(root, offline_sample=False):
     root = Path(root)
     latest = json.loads((root / "outputs/daily/latest.json").read_text(encoding="utf-8"))
@@ -454,6 +473,7 @@ def render(root, offline_sample=False):
         evaluation_v2 = {"period": v2["test_period"],
                          **{k: [{f: r[f] for f in keep if f in r} for r in v2["test"][k]] for k in ("TMAX", "TMIN", "PRECIP_OCCURRENCE")}}
     payload = {"forecast": forecast, "evaluation": evaluation, "evaluation_v2": evaluation_v2, "health": health, "offline_sample": offline_sample,
+               "own_mae": own_model_error(root),
                "links": {"json": "../../../" + latest["json"], "csv": "../../../" + latest["csv"]}}
     text = json.dumps(payload, allow_nan=False).replace("</", "<\\/")
     out = root / "outputs/daily/dashboard/index.html"

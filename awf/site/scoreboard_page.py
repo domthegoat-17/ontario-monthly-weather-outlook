@@ -148,6 +148,8 @@ footer{color:var(--faint);font-size:12px;margin-top:22px;text-align:center}foote
   <div class="card full" id="cal"></div>
   <div class="card full" id="bylead"></div>
   <div class="card full" id="time"></div>
+  <div class="card full" id="own"></div>
+  <div class="card full" id="published"></div>
   <div class="card" id="bench"></div>
   <div class="card" id="cities"></div>
 </div>
@@ -173,17 +175,17 @@ function empty(c,title,text){c.appendChild(el('div',{cls:'empty'},el('div',{},el
 function head(c,title,what){c.replaceChildren(el('h2',{text:title}));if(what)c.appendChild(el('p',{cls:'what',text:what}))}
 
 // Names a non-weather reader can follow.
-const NAME={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Average of the three',consensus_bias_corrected:'Corrected average',climatology:'Seasonal normal',model_fraction:'Share of models',statistical:'AWF stations only'};
-const WHO={awf:'Adaptive forecast, this project',gem_seamless:'Environment Canada',ecmwf_ifs025:'European Centre (ECMWF)',gfs_seamless:'US National Weather Service',consensus:'GEM, ECMWF and GFS averaged',consensus_bias_corrected:'Three-model average, recent bias removed',climatology:'Typical value for the date, no forecast',model_fraction:'How many of the three models show rain'};
-const RIVALS=['gem_seamless','ecmwf_ifs025','gfs_seamless','consensus','consensus_bias_corrected','model_fraction'];
-const SHOWN=['awf','consensus_bias_corrected','consensus','ecmwf_ifs025','gem_seamless','gfs_seamless','model_fraction','climatology'];
+const NAME={awf:'AWF',gem_seamless:'GEM',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS',consensus:'Average of the three',consensus_bias_corrected:'Corrected average',climatology:'Seasonal normal',model_fraction:'Share of models',model_fraction_calibrated:'Share of models, calibrated',statistical:'AWF own model'};
+const WHO={awf:'Blend of the three models, corrected by AWF',gem_seamless:'Environment Canada',ecmwf_ifs025:'European Centre (ECMWF)',gfs_seamless:'US National Weather Service',consensus:'GEM, ECMWF and GFS averaged',consensus_bias_corrected:'Three-model average, recent bias removed',climatology:'Typical value for the date, no forecast',model_fraction:'How many of the three models show rain',model_fraction_calibrated:'The same, turned into a true probability',statistical:'Station reports only, no other forecast'};
+const RIVALS=['gem_seamless','ecmwf_ifs025','gfs_seamless','consensus','consensus_bias_corrected','model_fraction_calibrated','model_fraction'];
+const SHOWN=['awf','consensus_bias_corrected','consensus','ecmwf_ifs025','gem_seamless','gfs_seamless','model_fraction_calibrated','model_fraction','statistical','climatology'];
 const colorHex=(k,best)=>k==='awf'?'#0A84FF':k===best?'#F76A1C':'rgba(235,235,245,.34)';
 
 // State
 const live=B.live,rec=B.record;const liveDays=live.issue_days_scored||0,recDays=rec?rec.issue_days_scored:0;
 const st={mode:rec&&recDays?'record':'live',v:'tmax',lead:null};
 (function(){const h=decodeURIComponent(location.hash.slice(1)).split('/');if(h[0]==='live'||(h[0]==='record'&&rec))st.mode=h[0];if(['tmax','tmin','pop'].includes(h[1]))st.v=h[1];
-  if(h[2]&&h[2]!=='near'&&/^[0-7]$/.test(h[2]))st.lead=+h[2]})();
+  if(h[2]&&h[2]!=='near'&&/^[0-7]$/.test(h[2]))st.lead=+h[2];if(st.mode==='record'&&st.lead===7)st.lead=null})();
 const book=()=>st.mode==='live'?live:rec;
 const metric=()=>st.v==='pop'?'brier':'mae';
 const isPop=()=>st.v==='pop';
@@ -217,7 +219,7 @@ const WIN_KEYS=[['all_three','All three models at once','Beat GEM, ECMWF and GFS
 let winKey='all_three';
 
 // Header pill
-(function(){const s=document.getElementById('status');const d=el('span',{cls:'dot'});const nd=recDays+liveDays;d.style.background=nd?'var(--ok)':'var(--warn)';s.append(d,nd?nd.toLocaleString()+' days scored':'Waiting for first results')})();
+(function(){const s=document.getElementById('status');const d=el('span',{cls:'dot'});d.style.background=liveDays?'var(--ok)':'var(--warn)';s.append(d,liveDays?liveDays+' live day'+(liveDays>1?'s':'')+' scored':'Waiting for first live results')})();
 
 // Hero: the one-sentence story, three numbers, and a donut.
 function hero(){
@@ -234,22 +236,22 @@ function hero(){
     left.append(el('h1',{cls:'headline',text:'Scores start about two days after the first forecast.'}),el('div',{cls:'subline',text:'Every AWF forecast is saved next to the GEM, ECMWF and GFS forecasts for the same cities, then scored once the real temperatures are published.'}));
     c.appendChild(left);return;
   }
-  const pct=Math.round(t3.wins/t3.days*100);
-  const h=el('h1',{cls:'headline'});h.append('AWF beat the three leading weather models on ',el('em',{text:pct+'% of days'}),'.');
-  left.append(h,el('div',{cls:'subline',text:'Each day, AWF and three major forecasting systems, from Canada (GEM), Europe (ECMWF) and the US (GFS), predict the daytime high for '+cities+' Ontario cities. Each forecast is scored against the temperature the station actually recorded. Same cities, same days, every day'+(isRec?' since '+mdy(rec.record_start||rec.first_issue):'')+'.'}));
+  const main=tb.days?tb:t3,pct=Math.round(main.wins/main.days*100);
+  const h=el('h1',{cls:'headline'});h.append(tb.days?'AWF was closer than the corrected average of three leading models on ':'AWF beat the three leading weather models on ',el('em',{text:pct+'% of days'}),'.');
+  left.append(h,el('div',{cls:'subline',text:'AWF blends the forecasts from Canada (GEM), Europe (ECMWF) and the US (GFS) and corrects them for '+cities+' Ontario cities. The fair test is a plain average of the three with recent bias removed. Every forecast is scored against the recorded daytime high, same cities, same days'+(isRec?' since '+mdy(rec.record_start||rec.first_issue):'')+'.'}));
   const k=el('div',{cls:'kpis'});const kpi=(big,small,lab)=>k.appendChild(el('div',{cls:'kpi'},el('b',{},big,small?el('small',{text:small}):null),el('span',{text:lab})));
-  kpi(t3.wins.toLocaleString(),' / '+t3.days.toLocaleString(),'days AWF beat all three models');
+  kpi(t3.wins.toLocaleString(),' / '+t3.days.toLocaleString(),'days AWF beat all three models before any correction');
   if(best&&ok(a))kpi(Math.round((1-a/best[1])*100)+'%','','smaller error than the best single model ('+NAME[best[0]]+')');
-  if(ok(a)&&best)kpi(a.toFixed(1)+'°C','','AWF’s typical miss, against '+best[1].toFixed(1)+'°C for '+NAME[best[0]]);
+  const bar=avg('consensus_bias_corrected');if(ok(a)&&ok(bar))kpi(a.toFixed(2)+'°C','','AWF’s typical miss, against '+bar.toFixed(2)+'°C for the corrected average');
   left.appendChild(k);
-  left.appendChild(el('div',{cls:'foot',text:'Forecasts made 1 to 3 days ahead. '+(((rec?rec.cases:0)+(live.cases||0))).toLocaleString()+' forecasts checked'+(liveDays?', including '+liveDays+' day'+(liveDays>1?'s':'')+' of live forecasts.':'.')}));
+  left.appendChild(el('div',{cls:'foot',text:'Forecasts made 1 to 3 days ahead. '+(isRec?rec.cases.toLocaleString()+' forecasts replayed day by day, using only what was known at the time. ':'')+(live.cases||0).toLocaleString()+' live forecasts checked so far, from '+liveDays+' day'+(liveDays===1?'':'s')+'.'}));
   c.appendChild(left);
   // Donut: share of days AWF beat all three.
-  const R=70,C=2*Math.PI*R,f=t3.wins/t3.days;const d=el('div',{cls:'donut'});const svg=S('svg',{viewBox:'0 0 180 180',width:180,height:180,role:'img','aria-label':pct+'% of days won against all three models'});
+  const R=70,C=2*Math.PI*R,f=main.wins/main.days;const d=el('div',{cls:'donut'});const svg=S('svg',{viewBox:'0 0 180 180',width:180,height:180,role:'img','aria-label':pct+'% of days won against the '+(tb.days?'corrected average':'three models')});
   svg.appendChild(S('circle',{cx:90,cy:90,r:R,fill:'none',stroke:'rgba(247,106,28,.55)','stroke-width':14}));
   const arc=S('circle',{cx:90,cy:90,r:R,fill:'none',stroke:'#0A84FF','stroke-width':14,'stroke-dasharray':C,'stroke-dashoffset':C,transform:'rotate(-90 90 90)'});arc.style.transition='stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)';svg.appendChild(arc);
   const t1=S('text',{x:90,y:94,'text-anchor':'middle'});t1.setAttribute('class','dv');t1.textContent=pct+'%';const t2=S('text',{x:90,y:116,'text-anchor':'middle'});t2.setAttribute('class','dl');t2.textContent='of days won';svg.append(t1,t2);
-  d.append(svg,el('div',{cls:'cap',text:'Blue: AWF closer than all three models. Orange: at least one model closer.'}));c.appendChild(d);
+  d.append(svg,el('div',{cls:'cap',text:'Blue: AWF closer than the '+(tb.days?'corrected average':'three models')+'. 50% would be a coin flip.'}));c.appendChild(d);
   requestAnimationFrame(()=>requestAnimationFrame(()=>arc.setAttribute('stroke-dashoffset',C*(1-f))));
 }
 
@@ -257,8 +259,8 @@ function hero(){
 function seg(id,items,cur,on){const c=document.getElementById(id);c.replaceChildren();items.forEach(([v,t,dis])=>{const b=el('button',{type:'button',text:t,'aria-pressed':String(v===cur)});if(dis)b.disabled=true;b.onclick=()=>on(v);c.appendChild(b)})}
 function controls(){
   seg('var',[['tmax','Daytime highs'],['tmin','Overnight lows'],['pop','Rain or snow']],st.v,v=>{st.v=v;go()});
-  seg('lead',[[null,leadBtn(null)],...[0,1,2,3,4,5,6,7].map(L=>[L,leadBtn(L)])],st.lead,v=>{st.lead=v;go()});
-  seg('mode',[['record','Since '+(rec?new Date((rec.record_start||rec.first_issue)+'T12:00:00').toLocaleDateString('en-CA',{month:'short',year:'numeric'}):'2025'),!rec],['live','Live only']],st.mode,v=>{st.mode=v;go()});
+  seg('lead',[[null,leadBtn(null)],...(st.mode==='live'?[0,1,2,3,4,5,6,7]:[0,1,2,3,4,5,6]).map(L=>[L,leadBtn(L)])],st.lead,v=>{st.lead=v;go()});
+  seg('mode',[['record','Since '+(rec?new Date((rec.record_start||rec.first_issue)+'T12:00:00').toLocaleDateString('en-CA',{month:'short',year:'numeric'}):'2025'),!rec],['live','Live only']],st.mode,v=>{st.mode=v;if(v==='record'&&st.lead===7)st.lead=null;go()});
 }
 
 // 1. Leaderboard: average miss.
@@ -395,6 +397,22 @@ function bench(){
   c.appendChild(w);
 }
 
+// AWF's own model and the pass mark it has to clear to become the main forecast.
+function own(){
+  const c=document.getElementById('own'),g=B.own_model_gate;c.classList.toggle('hide',isPop()||!g);if(isPop()||!g)return;
+  head(c,'AWF’s own model','This one uses station reports only, with no other forecast as input. It can become the main forecast once it clearly beats the corrected average, for both highs and lows, on at least '+g.min_live_days+' days of live forecasts.');
+  const v=g.variables[st.v],s=(v.live_days>=g.min_live_days?v.live:v.record).sources||{};
+  const p=ok(v.progress)?Math.max(0,Math.min(1,v.progress)):null;
+  if(p!=null){const t=el('div',{cls:'track',role:'img','aria-label':Math.round(p*100)+'% of the way from seasonal normals to the corrected average'});t.style.height='12px';const i=el('i');i.style.background='#0A84FF';i.style.width=(p*100)+'%';t.appendChild(i);c.appendChild(t)}
+  c.appendChild(el('p',{cls:'what',text:v.passed?'Passed.':(p!=null?Math.round(p*100)+'% of the way from guessing the seasonal normal to matching the corrected average. ':'')+(s.statistical?'Typical miss '+unit(s.statistical.mae)+', against '+unit(s.consensus_bias_corrected.mae)+' to beat. ':'')+'Live days counted so far: '+v.live_days+'.'}));
+}
+// Live forecasts exactly as shown to visitors, backup forecasts included.
+function published(){
+  const c=document.getElementById('published'),x=(live.published||{})[st.v];const show=st.mode==='live'&&!isPop()&&x;c.classList.toggle('hide',!show);if(!show)return;
+  const fb=x.by_source.statistical_fallback;head(c,'As published','The comparison above needs all three models. This counts every live forecast visitors saw, 1 to 3 days ahead.');
+  c.appendChild(el('p',{cls:'what',text:'All '+x.n.toLocaleString()+' forecasts missed by '+unit(x.mae)+' on average.'+(fb?' '+fb.n+' were backup forecasts, shown when a download failed. Those missed by '+unit(fb.mae)+'.':'')}));
+}
+
 // 7. City by city.
 let sortKey='edge',sortDir=-1;
 function cities(){
@@ -417,9 +435,10 @@ function cities(){
 function about(){
   const a=document.getElementById('about');a.replaceChildren();const ul=el('ul');
   ['Every source is scored on exactly the same cities and dates. A forecast only counts when AWF and all three models (GEM, ECMWF, GFS) have one for it.',
-   rec?'The record since '+mdy(rec.record_start||rec.first_issue)+' replays AWF day by day using only the data it had on each day, with settings fixed before that date, so it never peeks at the answer. It grows by one day every day.':null,
+   rec?'The record since '+mdy(rec.record_start||rec.first_issue)+' replays AWF day by day using only the data it had on each day, with settings fixed before that date. It covers forecasts up to six days ahead, because no model run old enough to test day 7 fairly is archived.':null,
    'Live only shows forecasts AWF actually published, each saved the moment it was made and never edited afterwards.',
-   '"Forecast made 2 days ahead" means a forecast issued two days before the date it predicts. "Same day" is the forecast issued the morning of that date.',
+   '"Forecast made 2 days ahead" means a forecast issued two days before the date it predicts. "Same day" is issued during that date, sometimes late in it, so it is the easiest one.',
+   'AWF’s own model is given station reports up to the day before, as it usually has live.',
    'A day is won when AWF’s average miss across all cities for that date is smaller than the rival’s.',
    'Recorded temperatures come from Environment and Climate Change Canada stations. Preliminary values are skipped.',
    'Rain or snow is scored on the chance of at least 1 mm (a Brier score: 0 is perfect).'].filter(Boolean).forEach(r=>ul.appendChild(el('li',{text:r})));
@@ -427,7 +446,7 @@ function about(){
   const dl=el('p',{cls:'muted'});dl.append('Data: ',el('a',{href:'scoreboard.json',text:'scoreboard.json'}));a.appendChild(dl);
 }
 
-function go(){history.replaceState(null,'','#'+[st.mode,st.v,st.lead==null?'near':st.lead].join('/'));hideTip();controls();board();wins();cal();bylead();timeline();bench();cities();[['board','wins'],['bench','cities']].forEach(([a,b])=>{const A=document.getElementById(a),Bc=document.getElementById(b);A.classList.toggle('full',Bc.classList.contains('hide'));Bc.classList.toggle('full',A.classList.contains('hide'))})}
+function go(){history.replaceState(null,'','#'+[st.mode,st.v,st.lead==null?'near':st.lead].join('/'));hideTip();controls();board();wins();cal();bylead();timeline();own();published();bench();cities();[['board','wins'],['bench','cities']].forEach(([a,b])=>{const A=document.getElementById(a),Bc=document.getElementById(b);A.classList.toggle('full',Bc.classList.contains('hide'));Bc.classList.toggle('full',A.classList.contains('hide'))})}
 hero();go();about();
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{bylead();timeline()},150)});
 document.getElementById('footer').append('Recorded temperatures: Environment and Climate Change Canada. Model forecasts (GEM, ECMWF IFS, GFS): weather data by ',el('a',{href:'https://open-meteo.com/',text:'Open-Meteo.com'}),' (',el('a',{href:'https://creativecommons.org/licenses/by/4.0/',text:'CC BY 4.0'}),'). Experimental, not an official forecast.');
