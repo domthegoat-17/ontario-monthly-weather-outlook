@@ -25,8 +25,6 @@ evidence/*
 !evidence/awf_v2_holdout_test.json
 !evidence/daily_holdout_evaluation.json
 !evidence/nwp_comparison.json
-!evidence/phase3_verification.json
-!evidence/residual_learner_test.json
 !evidence/weather_graph_summary.json
 
 # Private working notes, kept on disk only

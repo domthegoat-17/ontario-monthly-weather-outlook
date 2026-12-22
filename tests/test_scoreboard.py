@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-from awf import scoreboard
-from awf.storage import write_json
+from awf.scoring import scoreboard
+from awf.sources.storage import write_json
 
 STATIONS = [{"id": "A1", "label": "Alpha", "name": "ALPHA", "lat": 44.0, "lon": -79.0, "role": "target", "source": "eccc"},
             {"id": "B2", "label": "Beta", "name": "BETA", "lat": 45.0, "lon": -76.0, "role": "target", "source": "eccc"}]

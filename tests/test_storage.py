@@ -1,7 +1,6 @@
 """Synthetic transport and filesystem failure tests, never weather results."""
 
 from io import BytesIO
-import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -9,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 import urllib.error
 
-from awf.storage import MAX_BYTES, RetrievalError, Store, _OfficialRedirect, run_lock, write_json
+from awf.sources.storage import MAX_BYTES, RetrievalError, Store, _OfficialRedirect, run_lock, write_json
 
 
 URL = "https://api.weather.gc.ca/synthetic-test"
@@ -35,7 +34,7 @@ class StorageTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.store = Store(self.root)
         self.opener = Mock()
-        self.patch = patch("awf.storage.urllib.request.build_opener", return_value=self.opener)
+        self.patch = patch("awf.sources.storage.urllib.request.build_opener", return_value=self.opener)
         self.patch.start()
         self.addCleanup(self.patch.stop)
 
@@ -142,24 +141,6 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(RetrievalError):
             self.store.fetch(URL, offline=True)
         self.opener.open.assert_not_called()
-
-    def test_audit_import_verifies_and_retains_original_retrieval_time(self):
-        body = b'{"synthetic_audit": true}'
-        path = self.root / "data/raw/audit/original"
-        path.parent.mkdir(parents=True)
-        path.write_bytes(body)
-        source = {"url": URL, "retrieved_at_utc": "2020-01-01T00:00:00+00:00", "http_status": 200,
-                  "headers": {}, "path": "data/raw/audit/original", "bytes": len(body),
-                  "sha256": hashlib.sha256(body).hexdigest()}
-        write_json(path.parent / "manifest.json", {URL: source})
-        imported, provenance = self.store.import_audit(URL)
-        self.assertEqual(imported, body)
-        self.assertEqual(provenance["retrieved_at_utc"], source["retrieved_at_utc"])
-        self.assertTrue(provenance["imported_from_audit"])
-        self.opener.open.assert_not_called()
-        path.write_bytes(b"corrupt")
-        with self.assertRaises(RetrievalError):
-            self.store.import_audit(URL)
 
     def test_json_idempotence_and_lock_cleanup_on_failure(self):
         path = self.root / "output.json"

@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from awf.storage import RetrievalError, _process_alive, run_lock
+from awf.sources.storage import RetrievalError, _process_alive, run_lock
 
 
 class RunLock(unittest.TestCase):

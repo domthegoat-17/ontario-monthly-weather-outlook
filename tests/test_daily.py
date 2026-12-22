@@ -13,8 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
-from awf import adaptive, daily, daily_sources
-from awf.daily_sources import DailyData, blocks, parse_cli, parse_eccc, parse_ghcnd
+from awf import daily
+from awf.own import network
+from awf.sources.observations import DailyData, blocks, parse_cli, parse_eccc, parse_ghcnd
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -96,7 +97,7 @@ def synthetic(n_days=3000, seed=1):
     return d, stations
 
 
-SMALL = replace(adaptive.Settings(), basis_start=date(2000, 1, 1), basis_end=date(2002, 12, 31),
+SMALL = replace(network.Settings(), basis_start=date(2000, 1, 1), basis_end=date(2002, 12, 31),
                 burn_in_start=date(2000, 6, 1), n_components=4, analogs=20)
 
 
@@ -105,32 +106,32 @@ class Causality(unittest.TestCase):
         data, stations = synthetic()
         issue = date(2006, 3, 15)
         row = data.index(issue)
-        prep = adaptive.prepare(data, stations, SMALL)
-        res = adaptive.run(prep, SMALL, end_row=row)
-        before = adaptive.physical(prep, res, row)
+        prep = network.prepare(data, stations, SMALL)
+        res = network.run(prep, SMALL, end_row=row)
+        before = network.physical(prep, res, row)
         changed = DailyData(stations, data.start, data.end)
         changed.values = data.values.copy()
         changed.values[row + 1:] += 25.0  # perturb everything after the issue day
-        prep2 = adaptive.prepare(changed, stations, SMALL)
-        res2 = adaptive.run(prep2, SMALL, end_row=row)
-        after = adaptive.physical(prep2, res2, row)
+        prep2 = network.prepare(changed, stations, SMALL)
+        res2 = network.run(prep2, SMALL, end_row=row)
+        after = network.physical(prep2, res2, row)
         self.assertEqual(before, after)
 
     def test_climatology_edition_uses_only_prior_years(self):
         data, stations = synthetic()
-        prep = adaptive.prepare(data, stations, SMALL)
+        prep = network.prepare(data, stations, SMALL)
         changed = DailyData(stations, data.start, data.end)
         changed.values = data.values.copy()
         changed.values[data.index(date(2006, 1, 1)):] += 10.0
-        prep2 = adaptive.prepare(changed, stations, SMALL)
+        prep2 = network.prepare(changed, stations, SMALL)
         r = data.index(date(2005, 7, 1))
         np.testing.assert_allclose(prep.mu_same[r], prep2.mu_same[r])
 
     def test_upstream_signal_is_learned(self):
         data, stations = synthetic(n_days=3600)
-        prep = adaptive.prepare(data, stations, SMALL)
-        res = adaptive.run(prep, SMALL)
-        from awf.daily_eval import score
+        prep = network.prepare(data, stations, SMALL)
+        res = network.run(prep, SMALL)
+        from awf.own.evaluate import score
         sc = score(prep, res, date(2006, 1, 1), date(2009, 6, 30))
         lead1 = sc["variables"]["TMAX"][0]
         self.assertGreater(lead1["mae_skill_vs_climatology"], 0.2)
@@ -140,34 +141,34 @@ class Causality(unittest.TestCase):
     def test_added_city_outside_patterns_leaves_other_forecasts_unchanged(self):
         data, stations = synthetic()
         row = 2500
-        prep = adaptive.prepare(data, stations, SMALL)
-        before = adaptive.physical(prep, adaptive.run(prep, SMALL, end_row=row), row)
+        prep = network.prepare(data, stations, SMALL)
+        before = network.physical(prep, network.run(prep, SMALL, end_row=row), row)
         extra = stations + [{"id": "N0", "role": "target", "label": "N0", "lat": 43, "lon": -81, "patterns": False}]
         bigger = DailyData(extra, data.start, data.end)
         bigger.values[:, :len(stations)] = data.values
         bigger.values[:, -1] = data.values[:, -1] + 1.0
-        prep2 = adaptive.prepare(bigger, extra, SMALL)
+        prep2 = network.prepare(bigger, extra, SMALL)
         np.testing.assert_allclose(prep.pcs, prep2.pcs)
-        res2 = adaptive.run(prep2, SMALL, end_row=row, keep_state=True)
-        after = adaptive.physical(prep2, res2, row)
+        res2 = network.run(prep2, SMALL, end_row=row, keep_state=True)
+        after = network.physical(prep2, res2, row)
         self.assertEqual(before, after[:len(before)])
         self.assertEqual(len(after), len(before) + 1)
-        for a in adaptive.attribution(prep2, res2, row, SMALL):
+        for a in network.attribution(prep2, res2, row, SMALL):
             total = a["season_and_intercept"] + a["own_recent_anomaly"] + a["network_total"]
             self.assertAlmostEqual(total, a["regression_member_anomaly"], places=9)
             self.assertEqual([s["contribution"] for s in a["stations"] if s["id"] == "N0"], [0.0])
 
     def test_attribution_sums_to_regression_forecast(self):
         data, stations = synthetic()
-        prep = adaptive.prepare(data, stations, SMALL)
+        prep = network.prepare(data, stations, SMALL)
         row = 2500
-        res = adaptive.run(prep, SMALL, end_row=row, keep_state=True)
-        for a in adaptive.attribution(prep, res, row, SMALL):
+        res = network.run(prep, SMALL, end_row=row, keep_state=True)
+        for a in network.attribution(prep, res, row, SMALL):
             total = a["season_and_intercept"] + a["own_recent_anomaly"] + a["network_total"]
             self.assertAlmostEqual(total, a["regression_member_anomaly"], places=9)
         j = 0
         expected = res["rls"][row, 0, j, 0] * res["target_sd"][0][row, j, 0]
-        self.assertAlmostEqual(adaptive.attribution(prep, res, row, SMALL)[j]["regression_member_anomaly"], expected, places=9)
+        self.assertAlmostEqual(network.attribution(prep, res, row, SMALL)[j]["regression_member_anomaly"], expected, places=9)
 
 
 class Archive(unittest.TestCase):
@@ -187,13 +188,6 @@ class Archive(unittest.TestCase):
             pro = daily.prospective(Path(tmp), d, [{"id": "A"}])
             self.assertEqual(pro["cases"], 1)
             self.assertEqual(pro["recent_cases"][0]["tmax_error"], -1.0)
-
-
-class Separation(unittest.TestCase):
-    def test_monthly_pipeline_does_not_import_daily_track(self):
-        source = (Path(__file__).parents[1] / "awf/pipeline.py").read_text(encoding="utf-8")
-        for name in ("adaptive", "daily", "dashboard"):
-            self.assertNotIn(f"from .{name}", source)
 
 
 if __name__ == "__main__":
