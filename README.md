@@ -29,7 +29,8 @@ In plain terms: the blend clearly beats each model on its own. Its lead over a c
 
 ## Pages
 
-- **Forecast**: city forecasts, a regional map and what shaped each forecast. Cities using a backup forecast are labelled.
+- **Forecast**: city forecasts, the next 48 hours, a regional map and what shaped each forecast. Cities using a backup forecast are labelled.
+- **Farm**: cold and heat stress, spraying windows, freezing, wind and humidity, day by day. New, and not scored yet.
 - **Scoreboard**: every forecast scored against the recorded temperature, next to the models it has to beat.
 - **Weather web**: a research snapshot linking unusual Ontario weather to large-scale patterns. It does not affect the forecast.
 

@@ -1,6 +1,6 @@
 """Render the daily forecast page as one self-contained HTML file.
 
-Order of the page: today for one city, the coming days, how accurate AWF is, the
+Order of the page: today for one city, the next 48 hours, the coming days, how accurate AWF is, the
 temperature chart, then the regional map. Detail sits behind "Show more" or a tapped day.
 
 Every number comes from the latest published forecast, the scoreboard file or the holdout
@@ -11,6 +11,7 @@ numbers it affects, and an old forecast says how old it is.
 import json
 from pathlib import Path
 
+from .. import hourly
 from .common import page
 from .map import MAP_CSS, map_js
 
@@ -36,12 +37,15 @@ CSS = MAP_CSS + r"""
 .go{margin-top:24px}
 @media (max-width:760px){.finder{flex:1 1 100%}.now{gap:20px 36px;margin-top:24px}.now .n{font-size:80px}.now .pop{grid-column:1/-1}.now .pop .n{font-size:44px;letter-spacing:-.02em}
 .day{grid-template-columns:78px 78px 34px minmax(24px,1fr) 34px 14px;gap:8px}.day .p{line-height:1.2}}
+@media (max-width:374px){.now{grid-template-columns:1fr 1fr;gap:20px 16px}.now .n{font-size:64px}}
 """
 
 BODY = r"""<main id="main" class="wrap">
 <section aria-labelledby="city"><div id="alerts"></div>
 <div class="top"><div><h1 id="city"></h1><p id="when" class="sub" style="margin-top:6px"></p></div><div class="finder" id="finder"></div></div>
 <div aria-live="polite"><p class="lead" id="gist"></p></div><div id="cityalert" class="group"></div><dl class="now" id="now"></dl><p class="meta sub" id="meta"></p></section>
+<section aria-labelledby="hhour" id="hoursec"><h2 id="hhour">Hour by hour</h2><p class="sub">The next 48 hours. Tap the chart, or use the arrow keys, to read any hour.</p><div id="hourseg" class="group"></div><div id="hours"></div><div class="group" id="hourtable"></div>
+<p class="sub" id="hournote"></p><p class="go"><a class="btn" href="../farm/index.html" id="farmlink">What this means on a farm</a></p></section>
 <section aria-labelledby="hdays"><h2 id="hdays">The coming days</h2><p class="sub">Tap a day for its likely range and what each weather model said.</p><ol class="days" id="days"></ol></section>
 <section aria-labelledby="hacc"><h2 id="hacc">How accurate is it?</h2><p class="lead" id="acc"></p><p id="how"></p>
 <p class="go"><a class="btn main" href="../scoreboard/index.html">See the Scoreboard</a></p><div class="group" id="about"></div></section>
@@ -107,10 +111,29 @@ function week(p){const ls=days(p),v=ls.flatMap(l=>[l.tmin_c,l.tmax_c]).filter(ok
     b.onclick=()=>{const was=b.getAttribute('aria-expanded')==='true';ol.querySelectorAll('.day').forEach(x=>{x.setAttribute('aria-expanded','false');$(x.getAttribute('aria-controls')).classList.add('hide')});openDay=was?null:l.valid_date;if(!was){b.setAttribute('aria-expanded','true');detail(box,l);box.classList.remove('hide')}};
     ol.append(el('li',{},b,box))})}
 
+// Hour by hour, from the visitor's current hour. Values are averages of the weather models.
+const HR=DATA.hourly||{cities:{}},T0=HR.start?Date.parse(HR.start):0;let measure='temp';
+const MEASURES={temp:['Temperature',v=>num(v,0)+'°','°C'],rain:['Rain or snow',v=>num(v,1),' mm'],rh:['Humidity',v=>num(v,0)+'%','%'],wind:['Wind',v=>num(v,0),' km/h']};
+const htime=(t,o)=>new Date(t).toLocaleString('en-US',{timeZone:'America/Toronto',...o});
+function hourly(p){const c=HR.cities[p.station_identifier],from=c?Math.max(0,Math.floor((Date.now()-T0)/36e5)):0,ix=c?[...Array(48).keys()].map(i=>i+from).filter(i=>i<c.temp.length&&ok(c.temp[i])):[];
+  $('hoursec').classList.toggle('hide',ix.length<6);if(ix.length<6)return;
+  const has=k=>ix.some(i=>ok(c[k][i])),keys=Object.keys(MEASURES).filter(has);if(!keys.includes(measure))measure='temp';
+  const time=i=>htime(T0+i*36e5,{hour:'numeric'}).toLowerCase(),dayOf=i=>htime(T0+i*36e5,{weekday:'short'}),host=$('hours');host.replaceChildren();
+  seg($('hourseg'),'What to show',keys.map(k=>[k,MEASURES[k][0]]),measure,k=>{measure=k;hourly(p)});
+  const [name,unit,u]=MEASURES[measure],v=ix.map(i=>c[measure][i]);
+  const say=n=>{const i=ix[n];return[el('b',{text:dayOf(i)+' '+time(i)+': '}),[num(c.temp[i],0)+'°C',ok(c.rh[i])?'humidity '+c.rh[i]+'%':null,ok(c.rain[i])?(c.models_wet[i]?num(c.rain[i])+' mm of rain or melted snow, shown by '+c.models_wet[i]+' of '+c.model_count+' models':'dry'):null,ok(c.snow[i])&&c.snow[i]>=.1?num(c.snow[i])+' cm of snow':null,ok(c.wind[i])?'wind '+num(c.wind[i],0)+' km/h'+(ok(c.gust[i])?', gusts '+num(c.gust[i],0):''):null].filter(Boolean).join(', ')+'.']};
+  const series=[{name,short:measure==='temp'?'Temp':name,kind:'accent',values:v}];if(measure==='wind'&&has('gust'))series.push({name:'Gusts',kind:'ink',values:ix.map(i=>c.gust[i])});
+  const top=Math.max(...series.flatMap(s=>s.values).filter(ok));
+  lineChart(host,{label:name+' hour by hour for '+p.label,n:ix.length,x:n=>time(ix[n]),ticks:ix.map((_,n)=>n).filter(n=>n%6===0),unit,say,start:0,series,...(measure==='temp'?{}:{lo:0,hi:measure==='rh'?100:Math.max(measure==='rain'?2:20,Math.ceil(top*1.1))})});
+  $('hourtable').replaceChildren(more('Show the hours as a table',x=>x.append(tableOf('Next 48 hours for '+p.label,['Hour','°C','Humidity %','Rain, mm','Snow, cm','Wind, km/h','Gusts, km/h'],ix.map(i=>[dayOf(i)+' '+time(i),num(c.temp[i],0),num(c.rh[i],0),num(c.rain[i]),num(c.snow[i]),num(c.wind[i],0),num(c.gust[i],0)])))));
+  $('hournote').textContent='Temperatures are shaped to follow AWF’s daily high and low. '+(keys.includes('rh')?'Humidity, wind and rain are':'Rain is')+' a plain average of the weather models.'+(keys.includes('rh')?'':' Humidity and wind did not arrive with this update.')+' Hourly values are new and have not been checked against what happened yet.';
+  $('farmlink').href='../farm/index.html#'+encodeURIComponent(p.label)}
+
 function detail(box,l){box.replaceChildren();const n=sourceNote(l),mixed=new Set(days(CITIES[cur]).map(x=>x.source)).size>1;if(n&&mixed)box.append(notice(...n));const kv=el('dl',{cls:'kv'}),add=(k,v)=>{if(v)kv.append(el('dt',{text:k}),el('dd',{text:v}))};
   if(n&&!mixed)add('Source',n[0]);
   add('High',ok(l.tmax_c)?num(l.tmax_c)+'°C'+(range(l.tmax_c,l.tmax_sd_c)?', likely '+range(l.tmax_c,l.tmax_sd_c):''):'not available');add('Low',ok(l.tmin_c)?num(l.tmin_c)+'°C'+(range(l.tmin_c,l.tmin_sd_c)?', likely '+range(l.tmin_c,l.tmin_sd_c):''):'not available');
   add('Rain or snow',ok(l.pop)?pct(l.pop)+' chance of 1 mm or more'+(ok(l.precip_expected_mm)?', about '+num(l.precip_expected_mm)+' mm on average':''):'not available');
+  const fd=((HR.cities[CITIES[cur].station_identifier]||{}).days||{})[l.valid_date];if(fd&&ok(fd[1]))add('Humidity',fd[0]+'% to '+fd[1]+'%');if(fd&&ok(fd[2]))add('Wind','up to '+num(fd[2],0)+' km/h'+(ok(fd[3])?', gusts up to '+num(fd[3],0)+' km/h':''));
   add('Snow or ice',ok(l.frozen_precip_chance_derived)?pct(l.frozen_precip_chance_derived)+' chance, a rough estimate':null);
   add('Normal for the date',ok(l.tmax_climatology_c)&&ok(l.tmin_climatology_c)?'high '+deg(l.tmax_climatology_c)+', low '+deg(l.tmin_climatology_c):null);
   const ms=MODELS.filter(([k])=>ok(l[k+'_tmax_c']));ms.forEach(([k,name])=>add(name,'high '+num(l[k+'_tmax_c'])+'°C, low '+num(l[k+'_tmin_c'])+'°C, before AWF’s correction'));
@@ -168,10 +191,11 @@ function about(p){const host=$('about');host.replaceChildren();
 
 const pick=picker($('finder'),{id:'cityfind',label:'Search '+count(CITIES.length,'city','cities'),none:q=>'No forecast for “'+q+'”. AWF covers '+count(CITIES.length,'city','cities')+'.',
   items:CITIES.map((p,i)=>({v:i,label:p.label,find:DATA.nearby[p.label]||'',note:isBackup(days(p)[0])?'(backup forecast)':''})),on:i=>setCity(i)});
-function setCity(i,keep){if(i!==cur)openDay=null;cur=i;pick.set(i);if(!keep)history.replaceState(null,'','#'+encodeURIComponent(CITIES[i].label));render()}
-function render(){const p=CITIES[cur];document.title=p.label+' forecast, AWF';top_(p);week(p);accuracy(p);about(p);chart(p);if(mapSetup.city)mapSetup.city(p)}
+function setCity(i,keep){if(i!==cur)openDay=null;cur=i;pick.set(i);if(!keep){history.replaceState(null,'','#'+encodeURIComponent(CITIES[i].label));try{localStorage.setItem('awf-city',CITIES[i].label)}catch(e){}}render()}
+function render(){const p=CITIES[cur];document.title=p.label+' forecast, AWF';top_(p);hourly(p);week(p);accuracy(p);about(p);chart(p);if(mapSetup.city)mapSetup.city(p)}
 mapSetup();addEventListener('hashchange',()=>{const i=named();if(i>=0&&i!==cur)setCity(i,true)});
-const first=named(),toronto=CITIES.findIndex(p=>p.label==='Toronto');setCity(first>=0?first:Math.max(0,toronto),true);
+let kept=-1;try{const n=localStorage.getItem('awf-city');kept=CITIES.findIndex(p=>p.label===n)}catch(e){}
+const first=named()>=0?named():kept,toronto=CITIES.findIndex(p=>p.label==='Toronto');setCity(first>=0?first:Math.max(0,toronto),true);
 matchMedia('(max-width:760px)').addEventListener('change',()=>week(CITIES[cur]));
 $('foot').append(el('p',{},'Measured weather: Environment and Climate Change Canada (',el('a',{href:'https://eccc-msc.github.io/open-data/licence/readme_en/',text:'licence'}),'), NOAA NCEI and the US National Weather Service. Model forecasts by ',el('a',{href:'https://open-meteo.com/',text:'Open-Meteo.com'}),' (',el('a',{href:'https://creativecommons.org/licenses/by/4.0/',text:'CC BY 4.0'}),'). Not affiliated with or endorsed by any of them. Experimental, not an official forecast.'));
 """
@@ -213,6 +237,19 @@ def accuracy(root):
         return {}
 
 
+def hourly_view(root):
+    """The hourly lists as published, plus each day's humidity and wind range."""
+    data = hourly.load(root)
+    if not data:
+        return None
+    cities = {}
+    for sid, c in data["cities"].items():
+        cities[sid] = {k: c[k] for k in (*hourly.FIELDS, "model_count")}
+        cities[sid]["days"] = {d["date"]: [d["rh_min"], d["rh_max"], d["wind_max"], d["gust_max"]]
+                               for d in c["farm"] if d["hours_covered"] == 24}
+    return {"start": data["start_utc"], "cities": cities}
+
+
 def render(root, offline_sample=False):
     root = Path(root)
     latest = json.loads((root / "outputs/daily/latest.json").read_text(encoding="utf-8"))
@@ -225,7 +262,7 @@ def render(root, offline_sample=False):
     health = _read(root / "outputs/daily/health.json") or {}
     tests = "evidence/awf_v2_holdout_test.json"
     data = {"forecast": shown, "health": {"status": health.get("status")}, "accuracy": accuracy(root), "offline_sample": offline_sample,
-            "nearby": NEARBY,
+            "nearby": NEARBY, "hourly": hourly_view(root),
             "links": {"json": "../../../" + latest["json"], "csv": "../../../" + latest["csv"],
                       "tests": "../../../" + tests if (root / tests).exists() else None}}
     out = root / "outputs/daily/dashboard/index.html"

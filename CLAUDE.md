@@ -26,7 +26,8 @@ python -m awf.blend.evaluate evaluate         # blend back-test (slow)
 - `awf/own/`: own model (`network.py`), observations only.
 - `awf/blend/`: correction of GEM, ECMWF and GFS (`correction.py`), model-change check (`drift.py`).
 - `awf/scoring/`: `scoreboard.py` and the pass mark, `gate.py`.
-- `awf/site/`: the three pages, each a self-contained HTML template.
+- `awf/hourly.py`: hour by hour values, shaped to follow the daily highs and lows. `awf/farm.py`: farm measures worked out from them, with sources.
+- `awf/site/`: the four pages, each a self-contained HTML template.
 - `research/`: offline studies. Never imported by the daily run. `own_model_upgrades.py` needs `requirements-research.txt`; its result is `evidence/own_model_upgrades.json`.
 - `config/`, `evidence/`: frozen settings and saved results. The site reads both holdout files in `evidence/`.
 - `data/`, `outputs/`, `logs/`: created at run time, never committed.
@@ -43,6 +44,10 @@ python -m awf.blend.evaluate evaluate         # blend back-test (slow)
 Exit codes: 0 fine, 2 published with some sources missing, 3 already complete (nothing is saved, but the site is deployed again in case an earlier deployment failed), 1 failed (the last good forecast stays online). The release holds the only copy of the forecast archives: never delete it.
 
 Fallback order per city, set in each forecast's `source`: `awf_v2`, then `awf_v2_previous_run` (saved model run up to two days old), then `statistical_fallback` (own model). The site must label the last two.
+
+The hourly and farm step runs after the daily forecast and never blocks it. Humidity, wind and snow come from one extra Open-Meteo request; without it those values show as not available. Hourly forecasts are archived in `data/daily/hourly_archive` and have not been scored yet, and the pages must say so until they are.
+
+The free Open-Meteo service is for non-commercial use. Commercial use of this data needs a paid plan.
 
 ## Pass mark
 
