@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
+import http.client
 import json
 import os
 import sys
@@ -285,6 +286,10 @@ class Store:
                 if attempt == 0 and transient:
                     continue
                 raise RetrievalError(f"Source request failed for {url}: {error}") from error
+            except http.client.HTTPException as error:         # reply cut off partway
+                if attempt == 0:
+                    continue
+                raise RetrievalError(f"Source request failed for {url}: {error}") from error
             except (OSError, ValueError) as error:
                 raise RetrievalError(f"Source request or archive failed for {url}: {error}") from error
         raise RetrievalError(f"Source request failed for {url}")
@@ -303,7 +308,7 @@ class Store:
             with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
                 _validate_url(response.geturl())
                 body = response.read(MAX_BYTES + 1)
-        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as error:
+        except (http.client.HTTPException, OSError) as error:
             raise RetrievalError(f"Index request failed for {url}: {error}") from error
         if len(body) > MAX_BYTES:
             raise RetrievalError("Index response exceeds the 20 MB limit")

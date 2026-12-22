@@ -23,6 +23,7 @@ would need previous_day8, which the archive does not keep; it reuses the day-6 i
 and is labelled as not separately tested.
 """
 
+import http.client
 import json
 import time
 import urllib.error
@@ -102,7 +103,7 @@ def load_history(root, station_ids, through=None):
             out[(model, p["station_identifier"])][k].update(days)
     for path in sorted((root / LIVE_DIR).glob("*.json")):
         p = json.loads(path.read_text(encoding="utf-8"))
-        if p["station_identifier"] not in station_ids:
+        if p["station_identifier"] not in station_ids or "hourly" not in p["response"]:
             continue
         retrieved = datetime.fromisoformat(p["retrieved_utc"].replace("Z", "+00:00"))
         if through and issue_date_for(retrieved) > through:
@@ -126,6 +127,33 @@ def live_url(station):
             f"&models={','.join(MODELS)}&past_days={LIVE_PAST_DAYS}&forecast_days={LIVE_FORECAST_DAYS}&timezone=GMT")
 
 
+RETRY_WAITS = (5, 20)       # seconds between attempts for one city
+TIMEOUT_SECONDS = 45
+DOWNLOAD_ERRORS = (OSError, ValueError, http.client.HTTPException)
+
+
+def _download(url):
+    """Response body, retrying time-outs, dropped connections and busy replies."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as r:
+                return json.loads(r.read())
+        except DOWNLOAD_ERRORS as exc:
+            if isinstance(exc, urllib.error.HTTPError) and exc.code not in (429, 500, 502, 503, 504):
+                raise
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _covers(payload, day):
+    """True when at least one model in a response has a complete forecast for ``day``."""
+    try:
+        return any(day in days for days in live_inputs(payload)[0].values())
+    except (KeyError, IndexError, TypeError):
+        return False
+
+
 def fetch_live(root, stations, today=None, offline=False, progress=None):
     """Fetch (or, offline, reuse) one live response per target for the run day.
 
@@ -138,27 +166,33 @@ def fetch_live(root, stations, today=None, offline=False, progress=None):
     folder.mkdir(parents=True, exist_ok=True)
     today = today or issue_date_for(datetime.now(timezone.utc))
     out, errors = {}, []
-    for s in stations:
-        path = folder / f"{s['id']}_{today}.json"
-        if not offline and not path.exists():
+    waiting = [] if offline else [s for s in stations if not (folder / f"{s['id']}_{today}.json").exists()]
+    # Two passes: a city that still fails after its own retries gets another chance once
+    # the rest are done. If the first pass gets nothing at all, the source is down.
+    for last_pass in (False, True):
+        failed = []
+        for s in waiting:
             try:
-                for attempt in range(4):
-                    try:
-                        with urllib.request.urlopen(live_url(s), timeout=90) as r:
-                            body = r.read()
-                        break
-                    except urllib.error.HTTPError as e:
-                        if e.code == 429 and attempt < 3:
-                            time.sleep(30); continue
-                        raise
+                response = _download(live_url(s))
                 payload = {"retrieved_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "url": live_url(s),
                            "station_identifier": s["id"], "source": "Open-Meteo Previous Runs API, CC BY 4.0",
-                           "response": json.loads(body)}
-                path.write_text(json.dumps(payload), encoding="utf-8")
+                           "response": response}
+                if not _covers(payload, today + timedelta(days=1)):
+                    raise ValueError("response has no complete forecast for tomorrow")
+                (folder / f"{s['id']}_{today}.json").write_text(json.dumps(payload), encoding="utf-8")
                 if progress:
-                    progress(f"nwp {s['label']}")
-            except (OSError, ValueError) as exc:
-                errors.append({"station": s["id"], "source": "nwp", "error": str(exc)[:200]})
+                    progress(f"model forecast {s['label']}")
+            except DOWNLOAD_ERRORS as exc:
+                failed.append((s, {"station": s["id"], "source": "nwp", "error": str(exc)[:200]}))
+                if len(failed) >= 5 and len(failed) == waiting.index(s) + 1:
+                    failed += [(r, {"station": r["id"], "source": "nwp", "error": "skipped: source not responding"})
+                               for r in waiting[waiting.index(s) + 1:]]
+                    break
+        if last_pass or len(failed) == len(waiting):
+            errors += [e for _, e in failed]
+            break
+        waiting = [s for s, _ in failed]
+    for s in stations:
         candidates = sorted(p for p in folder.glob(f"{s['id']}_*.json") if p.stem.split("_")[-1] <= str(today))
         if candidates:
             out[s["id"]] = json.loads(candidates[-1].read_text(encoding="utf-8"))

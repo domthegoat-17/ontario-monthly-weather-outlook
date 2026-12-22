@@ -35,7 +35,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "daily-2.0.0"
 MIN_TARGET_COVERAGE = 0.7
 MIN_NETWORK_COVERAGE = 0.6
-ANCHOR_SEARCH_DAYS = 10
+ANCHOR_SEARCH_DAYS = 30      # long enough to ride out an extended outage of an observation source
+MAX_RUN_AGE_DAYS = 2         # oldest saved model run used for a city whose download failed
 
 
 def choose_anchor(data, stations):
@@ -145,21 +146,27 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
     seven days, or (None, errors, info).
 
     The correction layer is replayed from its first issue day through today with the
-    frozen settings, then applied to the newest model run. A station whose model
-    response is not from today gets no v2 forecast (its inputs would be older than the
-    tested lead mapping assumes); the statistical forecast is used for it instead.
+    frozen settings, then applied to the newest model run. A city whose download failed
+    uses its saved run from the last MAX_RUN_AGE_DAYS days, corrected as a forecast made
+    that much further ahead (source ``awf_v2_previous_run``). Without one, AWF's own
+    station model fills in (source ``statistical_fallback``).
     """
     settings, manifest, digest = blend_evaluate.settings_from_manifest(root)
     if not manifest.get("frozen"):
         return None, [{"source": "awf_v2", "error": "correction layer manifest is not frozen"}], None
     targets = [s for s in observations.load_network(root)["stations"] if s["role"] == "target"]
     payloads, errors = model_forecasts.fetch_live(root, targets, today=today, offline=offline, progress=progress)
-    live_days, retrieved = {}, {}
+    live_days, retrieved, age = {}, {}, {}
     for sid, payload in payloads.items():
         got = model_forecasts.issue_date_for(datetime.fromisoformat(payload["retrieved_utc"].replace("Z", "+00:00")))
-        if got != today:
-            errors.append({"station": sid, "source": "nwp", "error": f"newest model response belongs to issue date {got}, not {today}"})
-            continue
+        days_old = (today - got).days
+        if days_old:
+            usable = 0 < days_old <= MAX_RUN_AGE_DAYS
+            errors.append({"station": sid, "source": "nwp", "used_previous_run": usable,
+                           "error": f"newest model response belongs to issue date {got}, not {today}"})
+            if not usable:
+                continue
+        age[sid] = days_old
         live_days[sid], retrieved[sid] = model_forecasts.live_inputs(payload)
     if not live_days:
         return None, errors, None
@@ -167,7 +174,8 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
     inp = correction.build_inputs(prep, history, res)
     issue = inp.dates.index(today)
     start = inp.dates.index(blend_evaluate.FIRST_ISSUE)
-    out = correction.run(inp, settings, start, issue, live=correction.live_array(inp, issue, live_days))
+    out = correction.run(inp, settings, start, issue, live=correction.live_array(inp, issue, live_days),
+                         live_age=[age.get(sid, 0) for sid in inp.stations])
     stat = {p["station_identifier"]: {l["valid_date"]: l for l in p["leads"]} for p in (statistical or [])}
     fin = lambda x: float(x) if x is not None and np.isfinite(x) else None
     forecasts, drivers = [], {}
@@ -185,7 +193,12 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
             sx, sn = out["sd"][issue, L, j]
             cx, cn = out["clim"][issue, L, j]
             pop = fin(out["pop"][issue, L, j])
-            entry = {"lead_days": L, "valid_date": valid, "source": "awf_v2",
+            bx, bn = out["bc_mean"][issue, L, j]
+            entry = {"lead_days": L, "valid_date": valid, "source": "awf_v2_previous_run" if age[sid] else "awf_v2",
+                     "model_run_age_days": age[sid],
+                     # The bar for the scoreboard, only where it rests on a fresh run.
+                     "corrected_average_tmax_c": None if age[sid] else fin(bx),
+                     "corrected_average_tmin_c": None if age[sid] else fin(bn),
                      "tmax_c": float(tx), "tmax_sd_c": float(sx), "tmin_c": float(tn), "tmin_sd_c": float(sn),
                      "tmax_climatology_c": fin(cx), "tmin_climatology_c": fin(cn),
                      "pop": pop, "pop_climatology": fin(out["pop_clim"][issue, L, j]),
@@ -199,7 +212,8 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
             if st:
                 entry["statistical_tmax_c"], entry["statistical_tmin_c"], entry["statistical_pop"] = st.get("tmax_c"), st.get("tmin_c"), st.get("pop")
             leads.append(entry)
-        forecasts.append({"station_identifier": sid, "leads": leads})
+        if leads:
+            forecasts.append({"station_identifier": sid, "leads": leads})
         if sid in live_days and 1 in out.get("terms", {}):
             terms = out["terms"][1][j, 0]
             drivers[sid] = {"lead_days": 1, "valid_date": str(inp.dates[issue + 1]), "variable": "TMAX",
@@ -217,6 +231,20 @@ def forecast_v2(root, prep, res, today, offline=False, progress=None, statistica
             "stations_with_model_inputs": len(live_days), "stations": len(inp.stations)}
     # The causal replay above also feeds the scoreboard's full record (awf/scoreboard.py).
     return forecasts, errors, {"info": info, "drivers": drivers, "replay": (inp, out)}
+
+
+def own_model_only(forecasts, issue_date):
+    """The own model's forecasts as a stand-in for the whole blend: leads counted from the
+    issue date, past days dropped, every entry marked as a fallback."""
+    out = []
+    for point in forecasts:
+        leads = [dict(l, lead_days=(date.fromisoformat(l["valid_date"]) - issue_date).days, source="statistical_fallback",
+                      tested_lead=False) for l in point["leads"] if l["valid_date"] >= str(issue_date)]
+        if leads:
+            out.append(dict(point, leads=leads))
+    if not out:
+        raise ValueError("No source could provide a forecast for today or later")
+    return out
 
 
 def flat_rows(result):
@@ -301,7 +329,13 @@ def update(root, offline=False, today=None, progress=None, render=True):
         observed_recent.append({"station_identifier": sid, "days": days})
     latest_path = root / "outputs/daily/latest.json"
     previous = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else None
-    if previous and previous["anchor_date"] > str(anchor):
+    published_forecasts = v2_forecasts or own_model_only(forecasts, issue_date)
+    newer_issue = False
+    if previous:
+        # Older observations do not matter when the model forecasts are newer.
+        last = json.loads((root / previous["json"]).read_text(encoding="utf-8")).get("issue_date")
+        newer_issue = last is None or str(issue_date) > last
+    if previous and previous["anchor_date"] > str(anchor) and not newer_issue:
         # Less data than the published forecast (for example a source outage): keep it.
         health = {"status": "stale", "checked_at": now.isoformat(), "run_id": previous["run_id"],
                   "anchor_date": previous["anchor_date"], "attempted_anchor": str(anchor),
@@ -314,23 +348,22 @@ def update(root, offline=False, today=None, progress=None, render=True):
              "issued_at_utc": now.isoformat(), "settings": settings.as_dict(), "forecasts": forecasts}
     archived = archive_forecast(root, issue)
     pro = prospective(root, data, stations)
-    archived_v2, pro_v2 = None, {"status": "no_archived_forecasts", "cases": 0}
-    if v2_forecasts:
-        issue_v2 = {"schema_version": SCHEMA, "model_version": __version__, "model": "awf_v2",
-                    "issue_date": v2["info"]["issue_date"], "issued_at_utc": now.isoformat(),
-                    "settings": v2["info"]["settings"], "forecasts": v2_forecasts}
-        archived_v2 = archive_forecast(root, issue_v2, archive="forecast_archive_v2", key="issue_date")
+    # Everything visitors see is archived under its issue date, fallbacks included.
+    issue_v2 = {"schema_version": SCHEMA, "model_version": __version__, "model": "awf_v2" if v2_forecasts else "own_model_fallback",
+                "issue_date": str(issue_date), "issued_at_utc": now.isoformat(),
+                "settings": v2["info"]["settings"] if v2_forecasts else settings.as_dict(), "forecasts": published_forecasts}
+    archived_v2 = archive_forecast(root, issue_v2, archive="forecast_archive_v2", key="issue_date")
     pro_v2 = prospective(root, data, stations, archive="forecast_archive_v2", key="issue_date")
     result = {
         "schema_version": SCHEMA, "model_version": __version__, "status": "experimental",
         "anchor_date": str(anchor), "checked_at_utc": now.isoformat(),
         "anchor_note": "Forecasts start the day after the latest day with enough reporting stations. Leads are counted from that anchor, not from the run time.",
         "coverage_at_anchor": {"targets": t_cov, "network": n_cov},
-        "issue_date": v2["info"]["issue_date"] if v2_forecasts else None,
+        "issue_date": str(issue_date),
         "forecast_source": "awf_v2" if v2_forecasts else "statistical",
         "awf_v2": v2["info"] if v2_forecasts else None, "awf_v2_errors": v2_errors,
         "settings": settings.as_dict(), "tuning_manifest": "config/daily_model.json",
-        "forecasts": v2_forecasts or forecasts, "forecasts_statistical": forecasts,
+        "forecasts": published_forecasts, "forecasts_statistical": forecasts,
         "observed_recent": observed_recent, "network_state": upstream,
         "drivers": dict(drivers, awf_v2_lead1_tmax=v2["drivers"] if v2_forecasts else None),
         "trailing_365_day_walk_forward": trailing, "prospective_verification": {k: v for k, v in pro.items() if k != "recent_cases"},
@@ -338,7 +371,7 @@ def update(root, offline=False, today=None, progress=None, render=True):
         "archived_issue": archived, "archived_issue_v2": archived_v2, "source_errors": errors, "source_log": log,
         "source_count": len(sources), "execution_mode": "offline_cached" if offline else "source_refresh",
         "labels": {
-            "temperature": "AWF v2: adaptive correction of the newest GEM, ECMWF and GFS forecasts, learned daily from ECCC observations and tested on a frozen holdout (evidence/awf_v2_holdout_test.json); experimental. Entries with source statistical_fallback come from the station-network model alone.",
+            "temperature": "AWF v2: adaptive correction of the newest GEM, ECMWF and GFS forecasts, learned daily from ECCC observations and tested on a frozen holdout (evidence/awf_v2_holdout_test.json); experimental. Entries with source awf_v2_previous_run use a saved model run one or two days old; entries with source statistical_fallback come from the station-network model alone.",
             "precipitation": "probability of at least 1.0 mm, corrected from the three models; expected amount is a corrected model mean and is experimental",
             "lead_days": "0 is the issue day itself; day 7 reuses day-6 test inputs and is not separately tested",
             "frozen_precip_chance_derived": "derived from forecast probability of precipitation and forecast mean temperature; not a snowfall amount and not verified",
@@ -382,11 +415,34 @@ def update(root, offline=False, today=None, progress=None, render=True):
             "archived_issue_v2": archived_v2}
 
 
+NOTHING_TO_DO = 3
+
+
+def already_complete(root, now=None, cities=None):
+    """True when the current issue date is published with a fresh model run for every city."""
+    try:
+        latest = json.loads((Path(root) / "outputs/daily/latest.json").read_text(encoding="utf-8"))
+        forecast = json.loads((Path(root) / latest["json"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return False
+    if cities is None:
+        cities = sum(s["role"] == "target" for s in observations.load_network(root)["stations"])
+    today = model_forecasts.issue_date_for(now or datetime.now(timezone.utc))
+    # Look at tomorrow only: the last days can lack a value for reasons a retry cannot fix.
+    tomorrow = [l.get("source") for p in forecast["forecasts"] for l in p["leads"] if l["lead_days"] == 1]
+    return forecast.get("issue_date") == str(today) and len(tomorrow) == cities and all(s == "awf_v2" for s in tomorrow)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--if-needed", action="store_true",
+                        help=f"Exit with code {NOTHING_TO_DO} when today's forecast is already complete")
     parser.add_argument("--offline", action="store_true", help="Use archived responses only")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
+    if args.if_needed and already_complete(ROOT):
+        print("Today's forecast is already complete.")
+        return NOTHING_TO_DO
     try:
         with run_lock(ROOT / "data/daily_update.lock"):
             result = update(ROOT, offline=args.offline, progress=None if args.quiet else (lambda m: print(m, file=sys.stderr)))

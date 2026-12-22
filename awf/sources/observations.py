@@ -222,6 +222,39 @@ def _get(store, url, refresh, offline, errors=None, station=None):
         return body, source
 
 
+def _older_copy(store, station, start, end, make_url, parse):
+    """The best archived version of a block that cannot be downloaded.
+
+    The newest block ends today, so its URL changes daily; the block saved on an earlier
+    day still holds all but the latest observations. A finished year or five-year period
+    gets a new, longer block, so its months or years are put back together instead.
+    Returns (rows, meta, source) or None.
+    """
+    def saved(a, b):
+        for back in range(0, min((b - a).days, 31) + 1):
+            try:
+                body, source = store.fetch(make_url(station, a, b - timedelta(days=back)), offline=True)
+                rows, meta = parse(body, station, a, b) if body.strip() else ({}, {})
+            except (RetrievalError, ValueError, KeyError):
+                continue
+            if rows:
+                return rows, meta, source
+        return None
+
+    whole = saved(start, end)
+    if whole or (end - start).days <= 31:
+        return whole
+    rows, meta, source, cursor = {}, {}, None, start
+    by_year = (end - start).days > 366
+    while cursor <= end:
+        nxt = date(cursor.year + 1, 1, 1) if by_year else date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
+        part = _older_copy(store, station, cursor, min(end, nxt - timedelta(days=1)), make_url, parse)
+        if part:
+            rows.update(part[0]); meta, source = part[1] or meta, part[2]
+        cursor = nxt
+    return (rows, meta, source) if rows else None
+
+
 def cli_reports(store, code, after, through, offline, log):
     """Fetch final NWS CLI reports for dates after ``after`` through ``through``.
 
@@ -231,13 +264,20 @@ def cli_reports(store, code, after, through, offline, log):
     rows, sources = {}, []
     if after >= through:
         return rows, sources
-    if offline:
+    listing = None
+    if not offline:
+        try:
+            listing = json.loads(store.fetch_index(f"https://api.weather.gov/products/types/CLI/locations/{code}"))
+        except RetrievalError as exc:
+            # Reports saved on earlier days still count when the service is down.
+            log.append({"source": "nws_cli", "location": code, "error": str(exc)[:200]})
+            offline = True
+    if listing is None:
         manifest = store._manifest()
         urls = [u for u in manifest["latest"] if u.startswith("https://api.weather.gov/products/")
                 and manifest["latest"][u].get("cli_location") == code]
         candidates = [(manifest["latest"][u].get("issuance_time", ""), u) for u in urls]
     else:
-        listing = json.loads(store.fetch_index(f"https://api.weather.gov/products/types/CLI/locations/{code}"))
         candidates = [(g["issuanceTime"], g["@id"]) for g in listing.get("@graph", [])]
     wanted = {after + timedelta(days=k) for k in range(1, (through - after).days + 1)}
     for issued, url in sorted(candidates, reverse=True):
@@ -285,24 +325,34 @@ def _station(store, station, start, today, offline, use_cli):
     sid = station["id"]
     out = {"puts": [], "sources": {}, "errors": [], "meta": None, "log": []}
     last_good = None
+    eccc = station["source"] == "eccc"
+    make_url = eccc_url if eccc else ghcnd_url
+    parse = (lambda *a: (parse_eccc(*a), {})) if eccc else parse_ghcnd
+
+    def keep(rows, meta, source):
+        nonlocal last_good
+        if meta:
+            out["meta"] = meta
+        out["puts"].append((rows, False))
+        out["sources"][source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
+        filled = [d for d, v in rows.items() if "TMAX" in v]
+        if filled:
+            last_good = max(filled + ([last_good] if last_good else []))
+
     for b_start, b_end, refresh in blocks(start, today):
-        url = (eccc_url if station["source"] == "eccc" else ghcnd_url)(sid, b_start, b_end)
+        url = make_url(sid, b_start, b_end)
         try:
             body, source = _get(store, url, refresh, offline, out["errors"], sid)
-            if station["source"] == "eccc":
+            if eccc:
                 body, source = store.stable_observation_source(body, source)
-                rows = parse_eccc(body, sid, b_start, b_end)
-            else:
-                rows, m = parse_ghcnd(body, sid, b_start, b_end) if body.strip() else ({}, {})
-                if m:
-                    out["meta"] = m
-            out["puts"].append((rows, False))
-            out["sources"][source["sha256"]] = {k: source[k] for k in ("url", "retrieved_at_utc", "sha256", "bytes")}
-            filled = [d for d, v in rows.items() if "TMAX" in v]
-            if filled:
-                last_good = max(filled + ([last_good] if last_good else []))
+            rows, meta = parse(body, sid, b_start, b_end) if body.strip() else ({}, {})
+            keep(rows, meta, source)
         except (RetrievalError, ValueError, KeyError) as exc:
-            out["errors"].append({"station": sid, "block": f"{b_start}/{b_end}", "error": str(exc)[:300]})
+            older = _older_copy(store, sid, b_start, b_end, make_url, parse)
+            if older:
+                keep(*older)
+            out["errors"].append({"station": sid, "block": f"{b_start}/{b_end}", "error": str(exc)[:300],
+                                  "used_archived_copy": bool(older)})
     if use_cli and station.get("cli"):
         try:
             after = last_good or today - timedelta(days=10)

@@ -105,11 +105,13 @@ def _logit(p):
     return np.log(p / (1 - p))
 
 
-def run(inp, settings, start, last_issue, live=None):
+def run(inp, settings, start, last_issue, live=None, live_age=None):
     """Walk forward from issue row ``start`` to ``last_issue`` inclusive.
 
     ``live``: optional array [M, LEADS, J, 3] of latest-run values used for the final
-    issue row instead of the archive (the live forecast). Returns a dict of arrays
+    issue row instead of the archive (the live forecast). ``live_age``: optional [J] days
+    by which each city's live run is older than the issue date. A run one day old is
+    corrected with what was learned for one day further ahead. Returns a dict of arrays
     indexed [issue row, lead, station, ...].
     """
     n, J = len(inp.dates), len(inp.stations)
@@ -224,18 +226,23 @@ def run(inp, settings, start, last_issue, live=None):
                     Aa[L][oka] = lam * Aa[L][oka] + xa[oka][:, :, None] * xa[oka][:, None, :]
                     ba[L][oka] = lam * ba[L][oka] + xa[oka] * pr_obs[oka][:, None]
 
-            # 2. Forecast the target L days after the issue day.
+        # 2. Forecast the target L days after the issue day.
+        for L in range(LEADS):
             t = i + L
             if t >= n:
                 continue
             raw, clim_t, popc, x, cnt, xp, xa, frac, amean = features(i, t, L)
             Xc[i, L], XPc[i, L], XAc[i, L] = x, xp, xa
-            W = np.linalg.solve(A[L] + alpha * eye, (b[L] + alpha * w0)[..., None])[..., 0]   # [J, 2, d]
+            learned = lambda stat: stat[L]
+            if live_age is not None and i == last_issue:
+                older = np.minimum(L + np.asarray(live_age), LEADS - 1)
+                learned = lambda stat: stat[older, np.arange(J)]
+            W = np.linalg.solve(learned(A) + alpha * eye, (learned(b) + alpha * w0)[..., None])[..., 0]   # [J, 2, d]
             out["fc"][i, L] = clim_t + np.einsum("jvd,jvd->jv", W, x)
             if i == last_issue:
                 # Exact decomposition of the final issue: forecast = climatology + sum of terms.
                 out.setdefault("terms", {})[L] = W * x                     # [J, 2, d]
-            out["sd"][i, L] = np.sqrt(sd2[L])
+            out["sd"][i, L] = np.sqrt(learned(sd2))
             out["clim"][i, L] = clim_t
             out["n_models"][i, L] = cnt
             out["raw_model"][i, L] = np.moveaxis(raw[:, :, :2], 0, 1)
@@ -250,11 +257,11 @@ def run(inp, settings, start, last_issue, live=None):
                 fin = np.isfinite(bc)
                 out["bc_mean"][i, L] = np.where(fin.any(0), np.where(fin, bc, 0).sum(0) / np.maximum(fin.sum(0), 1), np.nan)
             okp = np.isfinite(xp).all(-1)
-            p = 1 / (1 + np.exp(-np.einsum("jd,jd->j", Wl[L], np.nan_to_num(xp))))
+            p = 1 / (1 + np.exp(-np.einsum("jd,jd->j", learned(Wl), np.nan_to_num(xp))))
             out["pop"][i, L] = np.where(okp, np.clip(p, 0.01, 0.99), np.nan)
             out["pop_models"][i, L] = frac
             out["pop_clim"][i, L] = popc
-            wa = np.linalg.solve(Aa[L] + alpha * np.eye(2), (ba[L] + alpha * wa0)[..., None])[..., 0]
+            wa = np.linalg.solve(learned(Aa) + alpha * np.eye(2), (learned(ba) + alpha * wa0)[..., None])[..., 0]
             out["amount"][i, L] = np.where(np.isfinite(xa).all(-1), np.clip((wa * np.nan_to_num(xa)).sum(-1), 0, None), np.nan)
             out["amount_models"][i, L] = amean
     out["start"], out["last_issue"] = start, last_issue

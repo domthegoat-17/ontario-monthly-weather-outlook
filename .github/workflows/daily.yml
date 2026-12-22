@@ -6,7 +6,11 @@ name: Daily forecast
 
 on:
   schedule:
-    - cron: "30 14 * * *"   # 09:30 Toronto in winter (EST), 10:30 in summer (EDT)
+    # GitHub often starts scheduled runs hours late, and a source can be down for a while.
+    # The later attempts stop straight away when today's forecast is already complete.
+    - cron: "10 11 * * *"   # 06:10 Toronto in winter (EST), 07:10 in summer (EDT)
+    - cron: "40 14 * * *"
+    - cron: "20 18 * * *"
   workflow_dispatch:
 
 permissions:
@@ -48,9 +52,15 @@ jobs:
         id: daily
         run: |
           set +e
-          python -m awf.daily
+          flag=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then flag="--if-needed"; fi
+          python -m awf.daily $flag
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 3 ]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # 0: all sources fine. 2: some sources unavailable, forecast still published.
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then
             echo "::error::Daily update failed (exit $code). The last good forecast stays online."
@@ -59,14 +69,17 @@ jobs:
           if [ "$code" -eq 2 ]; then
             echo "::warning::Some sources were unavailable. The forecast was still published."
           fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Save working data
+        if: steps.daily.outputs.published == 'true'
         run: |
           python scripts/ci_state.py pack awf-state.tar.gz
           cp "$RUNNER_TEMP/awf-state.tar.gz" awf-state-previous.tar.gz
           gh release upload "$STATE_TAG" awf-state-previous.tar.gz --clobber
           gh release upload "$STATE_TAG" awf-state.tar.gz --clobber
 
+      # Also after a skipped update, so a deployment that failed earlier is repaired.
       - name: Build the site
         run: python scripts/ci_state.py site _site
 
