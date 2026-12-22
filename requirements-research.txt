@@ -1,0 +1,2 @@
+# Needed only by research/own_model_upgrades.py
+scikit-learn==1.9.1
