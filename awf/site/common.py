@@ -7,7 +7,8 @@ Each page module supplies its own body and script and gets these helpers in Java
 - ``lineChart``: a chart read by tapping, dragging or with the arrow keys. The values appear
   as text above it, so nothing depends on hovering.
 - ``tableOf`` / ``more``: a table, and a "Show more" section.
-- ``picker``: a search box with a list, usable by touch, mouse and keyboard.
+- ``sheet``: a panel over the page, full screen on a phone.
+- ``picker``: a button that opens a searchable list in a sheet.
 
 Design: flat page, one accent colour (``--accent``), everything else in greys. The accent
 always means AWF or the daily high. Other series differ by shade, dash and a written label,
@@ -99,15 +100,22 @@ dl.kv dt{color:var(--sub)}dl.kv dd{margin:0}
 .plot{position:relative;touch-action:pan-y;cursor:crosshair;border-radius:4px}
 .plot svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{fill:var(--sub);font-size:14px;font-family:inherit}svg text.strong{fill:var(--ink);font-weight:600}
-.pick{position:relative}.pick input{width:100%;padding-right:44px}
-.pick input::-webkit-search-cancel-button{display:none}
-.pick svg.arr{position:absolute;right:14px;bottom:17px;width:14px;height:14px;pointer-events:none}
-.pick ul{position:absolute;z-index:8;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--edge);border-radius:8px;max-height:min(400px,50vh);overflow-y:auto;box-shadow:0 12px 32px rgba(10,20,40,.22)}
-.pick li{min-height:44px;padding:9px 12px;border-radius:5px;cursor:pointer}
-.pick li[aria-selected=true]{font-weight:600}.pick li.on{background:var(--wash);outline:2px solid var(--accent);outline-offset:-2px}
-.pick li.none{cursor:default;color:var(--sub)}
+.field{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;border:1px solid var(--edge);background:var(--surface);border-radius:8px;padding:8px 16px;cursor:pointer;text-align:left}
+.field:hover{border-color:var(--accent)}.field svg{width:20px;height:20px;flex:none}
+html:has(dialog[open]){overflow:hidden}
+dialog.sheet{position:fixed;inset:0 0 auto;margin:32px auto 0;width:min(520px,100%);height:min(720px,calc(100% - 64px));max-width:none;max-height:none;padding:0;border:1px solid var(--edge);border-radius:12px;background:var(--bg);color:var(--ink);overflow:hidden}
+dialog.sheet::backdrop{background:rgba(6,12,24,.6)}
+.sheetin{height:100%;display:flex;flex-direction:column}
+.sheettop{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.sheettop h2{font-size:21px}.sheettop h2:focus{outline:0}
+.sheetbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 20px 32px}
+.sheetbody>:first-child{margin-top:0}
+.choices{list-style:none;margin:12px 0 0;padding:0}
+.choices button{width:100%;min-height:52px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.choices button:hover{color:var(--accent)}.choices button[aria-current]{font-weight:600;color:var(--accent)}
+.sheetbody input[type=search]{width:100%;-webkit-appearance:none;appearance:none}
 footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--sub);font-size:16px}footer p{max-width:80ch}
-@media (max-width:760px){.wrap{padding:0 16px}main.wrap{padding-top:24px}section{padding:32px 0}h1{font-size:36px}h2{font-size:25px}.lead{font-size:20px}
+@media (max-width:760px){dialog.sheet{margin:0;width:100%;height:100%;border:0;border-radius:0}.wrap{padding:0 16px}main.wrap{padding-top:24px}section{padding:32px 0}h1{font-size:36px}h2{font-size:25px}.lead{font-size:20px}
 .bar{column-gap:12px;padding-top:8px}.hnav{order:3;flex-basis:100%;justify-content:space-between;gap:12px}
 .seg.wide{display:flex}.seg.wide button{flex:1 1 auto;padding-inline:6px}dl.kv{column-gap:16px}}
 @media (max-width:420px){dl.kv{grid-template-columns:1fr;gap:0}dl.kv dd{margin-bottom:10px}}
@@ -178,28 +186,30 @@ function lineChart(host,o){
   plot.addEventListener('keydown',e=>{const k={ArrowLeft:at-1,ArrowDown:at-1,ArrowRight:at+1,ArrowUp:at+1,PageDown:at-7,PageUp:at+7,Home:0,End:o.n-1}[e.key];if(k!=null){e.preventDefault();show(k)}});
   let w=0;new ResizeObserver(()=>{if(plot.clientWidth!==w){w=plot.clientWidth;draw()}}).observe(plot);show(at);draw();return box}
 
-/* Search box with a list. items: [{v,label,note,find}], on(v) when one is chosen. */
+/* A panel over the page: full screen on a phone. The browser keeps focus inside and gives it back on closing.
+   No text box is focused on touch screens, so the keyboard never opens over the content unasked. */
+const touch=matchMedia('(pointer:coarse)').matches;
+function sheet(title,build){
+  const h=el('h2',{text:title,tabindex:'-1',id:'sheet-title'}),x=el('button',{type:'button',cls:'btn',text:'Close'}),body=el('div',{cls:'sheetbody'}),d=el('dialog',{cls:'sheet','aria-labelledby':'sheet-title'},el('div',{cls:'sheetin'},el('div',{cls:'sheettop'},h,x),body));
+  const vv=window.visualViewport,fit=()=>{const cover=innerHeight-vv.height;d.style.height=vv.scale<1.05&&cover>80?vv.height+'px':''};if(vv)vv.addEventListener('resize',fit);
+  x.onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(vv)vv.removeEventListener('resize',fit);d.remove()});
+  document.body.append(d);build(body,d);d.showModal();const q=body.querySelector('input[type=search]');(q&&!touch?q:h).focus({preventScroll:true});return d}
+const plain=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+
+/* A button that opens a searchable list. items: [{v,label,note,find}], on(v) when one is chosen. */
 function picker(host,o){
-  const id=o.id,input=el('input',{id,type:'search',role:'combobox','aria-expanded':'false','aria-controls':id+'-list','aria-autocomplete':'list',autocomplete:'off',spellcheck:'false',enterkeyhint:'go'}),ul=el('ul',{id:id+'-list',role:'listbox','aria-label':o.label,cls:'hide'}),say=el('span',{cls:'vh','aria-live':'polite'});
-  const arr=S('svg',{viewBox:'0 0 14 14',class:'arr','aria-hidden':'true'});arr.append(S('path',{d:'M2 4.5l5 5 5-5',fill:'none',stroke:'currentColor','stroke-width':2}));
-  host.append(el('label',{for:id,text:o.label}),el('div',{cls:'pick'},input,arr,ul),say);
-  const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-  let cur=null,shown=[],on=-1;const name=()=>(o.items.find(x=>x.v===cur)||{label:''}).label;
-  const mark=i=>{on=i;[...ul.children].forEach((li,j)=>{li.classList.toggle('on',j===i);if(j===i)li.scrollIntoView({block:'nearest'})});if(i>=0)input.setAttribute('aria-activedescendant',id+'-o'+i);else input.removeAttribute('aria-activedescendant')};
-  const close=()=>{ul.classList.add('hide');input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');on=-1};
-  const choose=x=>{cur=x.v;input.value=x.label;close();o.on(x.v)};
-  const open=q=>{const p=plain(q||'');const rank=x=>{const a=plain(x.label);return a.startsWith(p)?0:(' '+a).includes(' '+p)?1:(' '+plain(x.find||'')).includes(' '+p)?2:a.includes(p)?3:9};
-    shown=p?o.items.map((x,i)=>[rank(x),i,x]).filter(r=>r[0]<9).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(r=>r[2]):o.items;
-    ul.replaceChildren(...shown.map((x,i)=>{const near=p&&rank(x)===2?(x.find||'').split('|').find(n=>(' '+plain(n)).includes(' '+p)):null;const li=el('li',{id:id+'-o'+i,role:'option','aria-selected':String(x.v===cur)},x.label+(near?' (near '+near+')':''),x.note?el('span',{cls:'sub',text:' '+x.note}):null);
-      li.addEventListener('pointerdown',e=>e.preventDefault());li.onclick=()=>choose(x);return li}));
-    if(!shown.length)ul.append(el('li',{cls:'none',role:'option','aria-disabled':'true','aria-selected':'false',text:o.none(q)}));
-    ul.classList.remove('hide');input.setAttribute('aria-expanded','true');if(p)say.textContent=shown.length?count(shown.length,'match','matches'):o.none(q);mark(shown.length?(p?0:Math.max(0,shown.findIndex(x=>x.v===cur))):-1)};
-  const isOpen=()=>!ul.classList.contains('hide');
-  input.addEventListener('focus',()=>input.select());input.addEventListener('click',()=>{if(!isOpen())open('')});input.addEventListener('input',()=>open(input.value));
-  input.addEventListener('blur',()=>{close();input.value=name()});
-  input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!isOpen()){open('');return}const n=shown.length;if(n)mark((on+(e.key==='ArrowDown'?1:-1)+n)%n)}
-    else if(e.key==='Enter'){e.preventDefault();if(isOpen()&&shown[on])choose(shown[on])}else if(e.key==='Escape'){e.preventDefault();close();input.value=name();input.select()}});
-  return{set:v=>{cur=v;input.value=name()}}}
+  const icon=S('svg',{viewBox:'0 0 20 20','aria-hidden':'true'});icon.append(S('circle',{cx:8.5,cy:8.5,r:5.5,fill:'none',stroke:'currentColor','stroke-width':2}),S('path',{d:'M12.8 12.8 18 18',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round'}));
+  const b=el('button',{type:'button',cls:'field',id:o.id,'aria-haspopup':'dialog'},icon,o.label);host.append(b);let cur=null;
+  b.onclick=()=>sheet(o.title,(body,d)=>{const q=el('input',{type:'search',id:o.id+'-q',autocomplete:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'go'}),ul=el('ul',{cls:'choices'}),say=el('p',{cls:'sub',role:'status'});let shown=[];
+    const choose=x=>{d.close();o.on(x.v)};
+    const draw=()=>{const p=plain(q.value),near=x=>(x.find||'').split('|').find(n=>n&&(' '+plain(n)).includes(' '+p)),rank=x=>{const a=plain(x.label);return a.startsWith(p)?0:(' '+a).includes(' '+p)?1:near(x)?2:a.includes(p)?3:9};
+      shown=p?o.items.map((x,i)=>[rank(x),i,x]).filter(r=>r[0]<9).sort((a,c)=>a[0]-c[0]||a[1]-c[1]).map(r=>r[2]):o.items.slice().sort((a,c)=>a.label<c.label?-1:1);
+      ul.replaceChildren(...shown.map(x=>{const e=el('button',{type:'button','aria-current':x.v===cur?'true':null},x.label+(p&&rank(x)===2?' (near '+near(x)+')':''),x.note?el('span',{cls:'sub',text:' '+x.note}):null);e.onclick=()=>choose(x);return el('li',{},e)}));
+      say.textContent=!shown.length?o.none(q.value):p?count(shown.length,'match','matches'):''};
+    q.addEventListener('input',draw);q.addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();choose(shown[0])}else if(e.key==='ArrowDown'&&shown.length){e.preventDefault();ul.querySelector('button').focus()}});
+    ul.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const all=[...ul.querySelectorAll('button')],n=all.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1);(all[n]||(n<0?q:all[all.length-1])).focus()});
+    body.append(el('label',{for:o.id+'-q',text:'Type a name, or choose from the list'}),q,say,ul);draw()});
+  return{set:v=>cur=v}}
 
 // Light or dark: follows the device until the switch is used, and again once both agree.
 {const b=$('theme'),dev=matchMedia('(prefers-color-scheme: dark)'),root=document.documentElement,now=()=>root.dataset.theme||(dev.matches?'dark':'light');
