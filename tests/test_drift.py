@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from awf import drift
+from awf.blend import drift
 from tests.test_awf_v2 import synthetic
 
 

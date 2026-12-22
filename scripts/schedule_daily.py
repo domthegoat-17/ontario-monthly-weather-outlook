@@ -1,7 +1,7 @@
 """Windows Task Scheduler support for the daily AWF update.
 
 Default is a dry run that prints exactly what would be registered and changes nothing.
-Installing requires --install --yes (approved by the user on 2026-12-08).
+Installing requires --install --yes.
 
 The task runs daily at --time (local), for the current user, without administrator
 rights. If the computer is off or asleep at that time, it runs as soon as it is next

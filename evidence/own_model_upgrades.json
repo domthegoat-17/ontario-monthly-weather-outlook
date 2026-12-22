@@ -1,0 +1,239 @@
+{
+  "caution": "The test period had been looked at before, for the blend and for these upgrades. Gains are likely optimistic.",
+  "fit": [
+    "2003-01-01",
+    "2022-01-01"
+  ],
+  "interval": "95%, resampling 10-day blocks",
+  "observation_delay_days": 1,
+  "question": "How much can the observations-only model gain from the data already collected?",
+  "results": [
+    {
+      "chosen_gain": 0.0068,
+      "chosen_gain_ci95": [
+        0.0013,
+        0.0122
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 1,
+      "fresher_observations": {
+        "gain": 0.2824,
+        "gain_ci95": [
+          0.2577,
+          0.3059
+        ],
+        "mae_one_day_old": 3.076,
+        "mae_same_day": 2.208
+      },
+      "n_test": 13680,
+      "own_weight_in_mix": 0.8,
+      "selection_mae": {
+        "mix": 2.986,
+        "normal": 3.938,
+        "own_model": 2.995,
+        "trees": 3.107,
+        "trees_on_own": 3.009
+      },
+      "test_mae": {
+        "mix": 3.048,
+        "normal": 3.824,
+        "own_model": 3.069,
+        "trees": 3.131,
+        "trees_on_own": 3.026
+      },
+      "variable": "high"
+    },
+    {
+      "chosen_gain": 0.0033,
+      "chosen_gain_ci95": [
+        -0.008,
+        0.015
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 1,
+      "fresher_observations": {
+        "gain": 0.2826,
+        "gain_ci95": [
+          0.2572,
+          0.3053
+        ],
+        "mae_one_day_old": 2.848,
+        "mae_same_day": 2.043
+      },
+      "n_test": 13680,
+      "own_weight_in_mix": 0.5,
+      "selection_mae": {
+        "mix": 2.952,
+        "normal": 4.002,
+        "own_model": 2.992,
+        "trees": 3.01,
+        "trees_on_own": 2.956
+      },
+      "test_mae": {
+        "mix": 2.839,
+        "normal": 3.661,
+        "own_model": 2.849,
+        "trees": 2.924,
+        "trees_on_own": 2.87
+      },
+      "variable": "low"
+    },
+    {
+      "chosen_gain": 0.0112,
+      "chosen_gain_ci95": [
+        0.0052,
+        0.018
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 2,
+      "fresher_observations": {
+        "gain": 0.1227,
+        "gain_ci95": [
+          0.0996,
+          0.1453
+        ],
+        "mae_one_day_old": 3.507,
+        "mae_same_day": 3.077
+      },
+      "n_test": 13658,
+      "own_weight_in_mix": 0.7,
+      "selection_mae": {
+        "mix": 3.474,
+        "normal": 3.938,
+        "own_model": 3.487,
+        "trees": 3.566,
+        "trees_on_own": 3.514
+      },
+      "test_mae": {
+        "mix": 3.457,
+        "normal": 3.826,
+        "own_model": 3.496,
+        "trees": 3.478,
+        "trees_on_own": 3.454
+      },
+      "variable": "high"
+    },
+    {
+      "chosen_gain": 0.0105,
+      "chosen_gain_ci95": [
+        0.0015,
+        0.0194
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 2,
+      "fresher_observations": {
+        "gain": 0.1448,
+        "gain_ci95": [
+          0.1215,
+          0.1684
+        ],
+        "mae_one_day_old": 3.331,
+        "mae_same_day": 2.849
+      },
+      "n_test": 13658,
+      "own_weight_in_mix": 0.6,
+      "selection_mae": {
+        "mix": 3.417,
+        "normal": 3.997,
+        "own_model": 3.44,
+        "trees": 3.486,
+        "trees_on_own": 3.443
+      },
+      "test_mae": {
+        "mix": 3.298,
+        "normal": 3.664,
+        "own_model": 3.333,
+        "trees": 3.336,
+        "trees_on_own": 3.314
+      },
+      "variable": "low"
+    },
+    {
+      "chosen_gain": 0.0109,
+      "chosen_gain_ci95": [
+        0.0014,
+        0.0201
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 3,
+      "fresher_observations": {
+        "gain": 0.0363,
+        "gain_ci95": [
+          0.0147,
+          0.0571
+        ],
+        "mae_one_day_old": 3.632,
+        "mae_same_day": 3.5
+      },
+      "n_test": 13638,
+      "own_weight_in_mix": 0.6,
+      "selection_mae": {
+        "mix": 3.672,
+        "normal": 3.934,
+        "own_model": 3.7,
+        "trees": 3.716,
+        "trees_on_own": 3.742
+      },
+      "test_mae": {
+        "mix": 3.582,
+        "normal": 3.824,
+        "own_model": 3.621,
+        "trees": 3.607,
+        "trees_on_own": 3.636
+      },
+      "variable": "high"
+    },
+    {
+      "chosen_gain": 0.005,
+      "chosen_gain_ci95": [
+        -0.0016,
+        0.0112
+      ],
+      "chosen_upgrade": "mix",
+      "days_ahead": 3,
+      "fresher_observations": {
+        "gain": 0.0515,
+        "gain_ci95": [
+          0.0299,
+          0.0716
+        ],
+        "mae_one_day_old": 3.509,
+        "mae_same_day": 3.328
+      },
+      "n_test": 13638,
+      "own_weight_in_mix": 0.7,
+      "selection_mae": {
+        "mix": 3.66,
+        "normal": 3.993,
+        "own_model": 3.67,
+        "trees": 3.74,
+        "trees_on_own": 3.743
+      },
+      "test_mae": {
+        "mix": 3.487,
+        "normal": 3.662,
+        "own_model": 3.505,
+        "trees": 3.572,
+        "trees_on_own": 3.541
+      },
+      "variable": "low"
+    }
+  ],
+  "selection": [
+    "2022-01-01",
+    "2025-04-01"
+  ],
+  "test": [
+    "2025-04-01",
+    "2026-12-18"
+  ],
+  "tree_settings": {
+    "l2_regularization": 10,
+    "learning_rate": 0.05,
+    "max_features": 0.3,
+    "max_iter": 250,
+    "max_leaf_nodes": 23,
+    "min_samples_leaf": 300,
+    "random_state": 0
+  }
+}

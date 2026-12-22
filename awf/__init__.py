@@ -1,3 +1,3 @@
-"""Ontario monthly outlook, evidence-gated local pipeline."""
+"""AWF: Adaptive Weather Forecasting for Ontario."""
 
 __version__ = "0.2.0"

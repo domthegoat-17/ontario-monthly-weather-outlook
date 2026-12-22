@@ -1,5 +1,2 @@
-# Weather web research layer and residual learner (approved 2026-12-08)
+# Needed only by research/own_model_upgrades.py
 scikit-learn==1.9.1
-scipy==1.18.1
-joblib==1.6.0
-threadpoolctl==3.8.0
