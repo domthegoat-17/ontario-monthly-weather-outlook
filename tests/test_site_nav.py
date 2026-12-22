@@ -1,4 +1,4 @@
-"""The three website pages are one family: same header, links that resolve, readable colours, nothing fetched."""
+"""The website pages are one family: same header, links that resolve, readable colours, nothing fetched."""
 
 import json
 import posixpath
@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from awf.site import common, dashboard, scoreboard_page, weather_web
+from awf.site import common, dashboard, farm_page, scoreboard_page, weather_web
 
-LABELS = ["Forecast", "Scoreboard", "Weather web"]
+LABELS = ["Forecast", "Farm", "Scoreboard", "Weather web"]
 DAY = {"lead_days": 1, "valid_date": "2026-12-20", "source": "awf_v2", "tmax_c": 1.0, "tmin_c": -3.0, "tmax_sd_c": 1.0, "tmin_sd_c": 1.0, "pop": 0.4}
 FORECAST = {"anchor_date": "2026-12-18", "checked_at_utc": "2026-12-19T18:40:22+00:00",
             "forecasts": [{"label": "Toronto", "station_identifier": "1", "leads": [DAY]}],
@@ -30,7 +30,7 @@ def render_all(root, board=None):
     (root / "outputs/daily/latest.json").write_text(json.dumps({"json": "outputs/daily/run/f.json", "csv": "outputs/daily/run/f.csv"}))
     (root / "outputs/daily/run/f.json").write_text(json.dumps(FORECAST))
     (root / "outputs/graph/weather_graph.json").write_text(json.dumps(GRAPH))
-    paths = (dashboard.render(root), scoreboard_page.render_page(root, board or {}), weather_web.render(root))
+    paths = (dashboard.render(root), farm_page.render(root), scoreboard_page.render_page(root, board or {}), weather_web.render(root))
     return {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8") for p in paths}
 
 
@@ -45,7 +45,7 @@ class SiteNav(unittest.TestCase):
             cls.pages = render_all(tmp)
 
     def test_page_addresses(self):
-        self.assertEqual(set(self.pages), {"outputs/daily/dashboard/index.html", "outputs/daily/scoreboard/index.html", "outputs/graph/index.html"})
+        self.assertEqual(set(self.pages), {"outputs/daily/dashboard/index.html", "outputs/daily/farm/index.html", "outputs/daily/scoreboard/index.html", "outputs/graph/index.html"})
 
     def test_every_page_links_to_every_page(self):
         for out, html in self.pages.items():

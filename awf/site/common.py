@@ -18,13 +18,15 @@ import json
 
 PAGES = [  # key, label, address from the site root
     ("forecast", "Forecast", "outputs/daily/dashboard/index.html"),
+    ("farm", "Farm", "outputs/daily/farm/index.html"),
     ("scoreboard", "Scoreboard", "outputs/daily/scoreboard/index.html"),
     ("web", "Weather web", "outputs/graph/index.html"),
 ]
 LINKS = {  # page -> relative links in PAGES order
-    "forecast": ("index.html", "../scoreboard/index.html", "../../graph/index.html"),
-    "scoreboard": ("../dashboard/index.html", "index.html", "../../graph/index.html"),
-    "web": ("../daily/dashboard/index.html", "../daily/scoreboard/index.html", "index.html"),
+    "forecast": ("index.html", "../farm/index.html", "../scoreboard/index.html", "../../graph/index.html"),
+    "farm": ("../dashboard/index.html", "index.html", "../scoreboard/index.html", "../../graph/index.html"),
+    "scoreboard": ("../dashboard/index.html", "../farm/index.html", "index.html", "../../graph/index.html"),
+    "web": ("../daily/dashboard/index.html", "../daily/farm/index.html", "../daily/scoreboard/index.html", "index.html"),
 }
 
 LIGHT = """color-scheme:light;--bg:#F6F8FB;--surface:#FFFFFF;--ink:#142033;--sub:#4A586C;--line:#D9E0E9;--edge:#77859A;
@@ -110,6 +112,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--sub);fon
 @media (max-width:760px){.wrap{padding:0 16px}main.wrap{padding-top:24px}section{padding:32px 0}h1{font-size:36px}h2{font-size:25px}.lead{font-size:20px}
 .bar{column-gap:12px;padding-top:8px}.hnav{order:3;flex-basis:100%;justify-content:space-between;gap:12px}
 .seg.wide{display:flex}.seg.wide button{flex:1 1 auto;padding-inline:6px}dl.kv{column-gap:16px}}
+@media (max-width:374px){.hnav{flex-wrap:wrap;column-gap:16px;row-gap:0}.hnav a{min-height:44px}}
 @media (max-width:420px){dl.kv{grid-template-columns:1fr;gap:0}dl.kv dd{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (forced-colors:active){.seg button[aria-pressed=true],.hnav a[aria-current=page]{forced-color-adjust:none;background:Highlight;color:HighlightText}}

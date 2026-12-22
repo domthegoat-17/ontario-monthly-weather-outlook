@@ -393,6 +393,13 @@ def update(root, offline=False, today=None, progress=None, render=True):
               "error_count": len(errors)}
     write_json(root / "outputs/daily/health.json", health)
     try:
+        # Hour by hour values and the farm measures. Never blocks the daily forecast.
+        from .hourly import build as build_hourly
+        for e in build_hourly(root, [s for s in stations if s["role"] == "target"], published_forecasts, issue_date, now, offline=offline):
+            print(f"Hourly forecast incomplete: {e['error']}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Hourly forecast not updated: {exc}", file=sys.stderr)
+    try:
         # Score archived forecasts against new observations. Never blocks a forecast.
         from .scoring.scoreboard import build as build_scoreboard
         build_scoreboard(root, replay=(v2 or {}).get("replay"), rebuild_missing=True)
@@ -401,6 +408,11 @@ def update(root, offline=False, today=None, progress=None, render=True):
     if render:
         from .site.dashboard import render as render_dashboard
         render_dashboard(root)
+        try:
+            from .site.farm_page import render as render_farm
+            render_farm(root)
+        except Exception as exc:  # noqa: BLE001
+            print(f"Farm page not updated: {exc}", file=sys.stderr)
         try:
             # Re-render the weather web page so it carries the site's current header and nav.
             # The graph itself is built by the research layer (research/weather_graph.py), not here.

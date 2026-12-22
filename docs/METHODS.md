@@ -39,6 +39,12 @@ The own model becomes the main forecast once it beats the corrected average on a
 
 The last two are labelled on the site.
 
+## Hour by hour and farm measures (`awf/hourly.py`, `awf/farm.py`)
+
+Hourly values average GEM, ECMWF and GFS. Temperatures are then shaped to follow AWF's daily high and low, and humidity follows the shaped temperature at an unchanged dew point. Rain, snow, wind and gusts get no local correction. A city on a backup forecast has no hourly values.
+
+Farm measures apply published rules of thumb to that outdoor air. The page lists each rule and its source. None of this has been scored: every hourly forecast is archived so it can be.
+
 ## Weather web (`research`)
 
 A research snapshot linking unusual Ontario weather since 2000 to patterns such as El Nino and the Arctic Oscillation. Links show what happened together, not cause. It is not updated daily and does not affect the forecast. Rebuild it with `python -m research.weather_graph`.
@@ -49,4 +55,4 @@ A research snapshot linking unusual Ontario weather since 2000 to patterns such 
 - Replays use observations as later published, not as first received.
 - Same-day forecasts can be issued late in the day, which makes them easier.
 - The blend depends on Open-Meteo.
-- Snowfall amounts are not forecast. The chance of frozen precipitation is an untested estimate.
+- Hourly values, humidity, wind, snowfall amounts and farm measures are unscored. The chance of frozen precipitation is an untested estimate.

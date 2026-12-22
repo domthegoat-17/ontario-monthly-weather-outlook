@@ -25,8 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 STATE_DIRS = ["data/raw/daily", "data/raw/nwp_comparison", "data/raw/nwp_live", "data/daily",
-              "outputs/daily/dashboard", "outputs/daily/scoreboard"]
-STATE_FILES = ["outputs/daily/latest.json", "outputs/daily/health.json", "outputs/graph/index.html",
+              "outputs/daily/dashboard", "outputs/daily/farm", "outputs/daily/scoreboard"]
+STATE_FILES = ["outputs/daily/latest.json", "outputs/daily/hourly.json", "outputs/daily/health.json", "outputs/graph/index.html",
                "outputs/graph/weather_graph.json"]
 KEEP_RUNS = 14
 
@@ -69,7 +69,7 @@ def site(out):
         shutil.rmtree(out)
     daily = ROOT / "outputs/daily"
     latest = json.loads((daily / "latest.json").read_text(encoding="utf-8"))
-    copies = [daily / "dashboard", daily / "scoreboard", daily / "latest.json", daily / "health.json",
+    copies = [daily / "dashboard", daily / "farm", daily / "hourly.json", daily / "scoreboard", daily / "latest.json", daily / "health.json",
               ROOT / Path(latest["json"]).parent, ROOT / "outputs/graph/index.html",
               ROOT / "evidence/awf_v2_holdout_test.json", ROOT / "evidence/daily_holdout_evaluation.json"]
     for src in copies:
